@@ -102,7 +102,7 @@ For Python development:
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-pip install -e ".[dev]"
+pip install -e ".[dev,agents]"
 pytest
 ruff check .
 ```
