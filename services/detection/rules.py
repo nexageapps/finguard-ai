@@ -45,7 +45,7 @@ def assess_demo_invoice(request: DemoAssessmentRequest) -> RiskAssessment:
         score += 40
 
     score = min(score, 100)
-    level = "high" if score >= 60 else "medium" if score >= 30 else "low"
+    level = "high" if score >= 40 else "medium" if score >= 30 else "low"
     recommendation = (
         "Route for human investigation before payment processing."
         if level != "low"
