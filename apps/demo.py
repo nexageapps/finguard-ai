@@ -35,7 +35,7 @@ def run_demo(
             f"**Case:** {result.case_id}\n\n{result.recommendation}"
         )
         return summary, signals, result.decision_boundary
-    except Exception as exc:
+    except (TypeError, ValueError) as exc:
         return "### Unable to assess this example", str(exc), "Use synthetic data only."
 
 
