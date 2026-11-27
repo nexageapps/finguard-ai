@@ -1,5 +1,5 @@
 install:
-	pip install -e ".[dev,agents]"
+	pip install -e ".[dev,agents,demo]"
 
 lint:
 	ruff check .
