@@ -20,3 +20,11 @@ def health() -> HealthResponse:
 def create_demo_assessment(request: DemoAssessmentRequest) -> RiskAssessment:
     """Run deterministic demo checks over synthetic invoice fields."""
     return assess_demo_invoice(request)
+
+
+# Mount the public Gradio demo at the root while keeping the FastAPI routes available.
+import gradio as gr
+
+from apps.demo import demo
+
+app = gr.mount_gradio_app(app, demo, path="/")
