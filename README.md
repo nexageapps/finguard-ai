@@ -123,7 +123,7 @@ ruff check .
 
 1. Create a new **Docker Space** named `finguard-ai-demo` under your Hugging Face account.
 2. In the GitHub repository settings, add an Actions secret named `HF_TOKEN` containing a Hugging Face write token.
-3. Add a repository Actions variable named `HF_SPACE_REPO` with the value `nexageapps/finguard-ai-demo` (or your actual Space ID).
+3. Add a repository Actions variable named `HF_SPACE_REPO` with the value `<your-hugging-face-username>/finguard-ai-demo` (use the exact Space ID shown by Hugging Face).
 4. Push to `main` or manually run **Deploy Hugging Face Space** under GitHub Actions. The workflow uploads the app source to your Space.
 5. The Space reads the Dockerfile and starts the app on port 7860.
 6. Configure future integration credentials as Space Secrets only when those integrations are implemented. Do not put secrets in GitHub files or README content.
