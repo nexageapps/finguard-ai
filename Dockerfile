@@ -9,6 +9,7 @@ COPY agents ./agents
 COPY packages ./packages
 COPY services ./services
 
-RUN pip install --no-cache-dir .
-EXPOSE 8000
-CMD ["uvicorn", "apps.api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+RUN pip install --no-cache-dir ".[agents,demo]"
+
+EXPOSE 7860
+CMD ["uvicorn", "apps.api.main:app", "--host", "0.0.0.0", "--port", "7860"]
