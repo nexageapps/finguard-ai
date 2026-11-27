@@ -1,3 +1,13 @@
+---
+title: FinGuard AI
+emoji: 🛡️
+colorFrom: blue
+colorTo: indigo
+sdk: docker
+app_port: 7860
+pinned: false
+---
+
 # FinGuard AI
 
 **An intelligence-driven, agentic finance fraud investigation platform.**
@@ -5,6 +15,10 @@
 FinGuard AI correlates public financial-crime intelligence with accounts-payable evidence to help investigate suspicious invoices, purchase orders, supplier changes and payment requests.
 
 > **Status:** Early architecture and development scaffold. This is not a production fraud-detection system. It does not prove fraud and must never independently release, block or amend payments.
+
+## Live demonstration
+
+This repository is configured for deployment as a Hugging Face Docker Space. The public demo uses synthetic invoice data and transparent deterministic rules. It does not connect to a real SAP tenant, bank, supplier master or payment system.
 
 ## Problem
 
@@ -61,51 +75,57 @@ Agents expose typed contracts. They must not directly mutate ERP financial recor
 - LangChain – model adapters, tools and structured output.
 - LangSmith – optional tracing and evaluation.
 - FastAPI + Pydantic – typed service boundary.
+- Gradio – public interactive demonstration.
 - PostgreSQL + pgvector – cases, evidence and retrieval.
 - PaddleOCR – optional self-hosted OCR adapter.
 - scikit-learn / XGBoost – optional anomaly models.
 - n8n – ingestion schedules, API orchestration, notifications and approvals.
-- React + TypeScript – planned investigation UI.
-- Docker Compose – local development.
 - Rust – optional later component only when profiling demonstrates a need.
 
 ## Repository layout
 
 ```text
-apps/api/                 FastAPI application
-agents/                   Specialist agent modules
-packages/contracts/       Shared Pydantic schemas
-services/detection/       Deterministic detection baseline
-integrations/n8n/         n8n workflow definitions
-integrations/sap/         SAP adapter boundary
-infra/postgres/           Database initialization
-evaluations/              Synthetic fraud evaluation cases
-docs/                     Architecture and security notes
-tests/                    Automated tests
+apps/demo.py               Hugging Face Gradio demo
+apps/api/                  FastAPI application
+agents/                    Specialist agent modules
+packages/contracts/        Shared Pydantic schemas
+services/detection/        Deterministic detection baseline
+integrations/n8n/          n8n workflow definitions
+integrations/sap/          SAP adapter boundary
+infra/postgres/            Database initialization
+evaluations/               Synthetic fraud evaluation cases
+docs/                      Architecture and security notes
+tests/                     Automated tests
 ```
 
-## Quick start
+## Run locally
 
-Requirements: Docker and Docker Compose. For local Python development, use Python 3.12.
+Requirements: Docker and Docker Compose.
 
 ```bash
-cp .env.example .env
 docker compose up --build
 ```
 
-Open API documentation at http://localhost:8000/docs.
-
-The starter API uses synthetic invoice fields only. No real supplier, bank or ERP connection is enabled by default.
+Open the demo at http://localhost:8000 and API documentation at http://localhost:8000/docs.
 
 For Python development:
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-pip install -e ".[dev,agents]"
+pip install -e ".[dev,agents,demo]"
 pytest
 ruff check .
 ```
+
+## Hugging Face deployment
+
+1. Create a new **Docker Space** named `finguard-ai-demo` under your Hugging Face account.
+2. Connect or push this repository to the Space repository.
+3. The Space reads the Dockerfile and starts the app on port 7860.
+4. Configure required API credentials as Space Secrets only when later integrations are enabled. Do not put secrets in GitHub or README files.
+
+The GitHub repository remains the source of truth. The demo can be deployed independently and should contain only synthetic data.
 
 ## MVP milestones
 
