@@ -1,5 +1,7 @@
+import gradio as gr
 from fastapi import FastAPI
 
+from apps.demo import demo
 from packages.contracts.health import HealthResponse
 from packages.contracts.risk import DemoAssessmentRequest, RiskAssessment
 from services.detection.rules import assess_demo_invoice
@@ -22,9 +24,5 @@ def create_demo_assessment(request: DemoAssessmentRequest) -> RiskAssessment:
     return assess_demo_invoice(request)
 
 
-# Mount the public Gradio demo at the root while keeping the FastAPI routes available.
-import gradio as gr
-
-from apps.demo import demo
-
+# Keep the API endpoints available while serving the interactive demo at /.
 app = gr.mount_gradio_app(app, demo, path="/")
