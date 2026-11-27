@@ -12,7 +12,7 @@ def test_bank_change_is_flagged_for_human_verification() -> None:
             bank_account_changed=True,
         )
     )
-    assert result.risk_level == "medium"
+    assert result.risk_level == "high"
     assert any(s.code == "BANK_CHANGE_REQUIRES_VERIFICATION" for s in result.signals)
     assert "human" in result.recommendation.lower()
 
