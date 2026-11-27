@@ -103,6 +103,7 @@ tests/                     Automated tests
 Requirements: Docker and Docker Compose.
 
 ```bash
+cp .env.example .env
 docker compose up --build
 ```
 
