@@ -1,7 +1,3 @@
-import pytest
-
-pytest.importorskip("langgraph")
-
 from agents.orchestrator.graph import build_graph
 from packages.contracts.risk import DemoAssessmentRequest
 
