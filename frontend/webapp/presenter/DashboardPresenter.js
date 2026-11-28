@@ -107,7 +107,7 @@ sap.ui.define([
             
             this._oCaseModel.fetchCases(this._oDataModel)
                 .then(function() {
-                    MessageToast.show("Cases loaded successfully");
+                    console.log("Cases loaded successfully");
                 })
                 .catch(function(oError) {
                     MessageBox.error("Failed to load cases: " + oError.message);

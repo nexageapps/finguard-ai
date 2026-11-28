@@ -1,0 +1,81 @@
+<core:FragmentDefinition
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core"
+    xmlns:form="sap.ui.layout.form">
+    
+    <Dialog
+        id="newCaseDialog"
+        title="Create New Investigation"
+        contentWidth="500px"
+        draggable="true"
+        resizable="true">
+        
+        <content>
+            <form:SimpleForm
+                editable="true"
+                layout="ResponsiveGridLayout"
+                labelSpanXL="4"
+                labelSpanL="4"
+                labelSpanM="4"
+                labelSpanS="12"
+                adjustLabelSpan="false"
+                emptySpanXL="0"
+                emptySpanL="0"
+                emptySpanM="0"
+                emptySpanS="0"
+                columnsXL="1"
+                columnsL="1"
+                columnsM="1"
+                singleContainerFullSize="false">
+                
+                <form:content>
+                    <Label text="Invoice ID" required="true"/>
+                    <Input
+                        value="{newCase>/invoiceId}"
+                        placeholder="e.g. INV-12345"
+                        required="true"/>
+                    
+                    <Label text="Supplier ID" required="true"/>
+                    <Input
+                        value="{newCase>/supplierId}"
+                        placeholder="e.g. VEND-1234"
+                        required="true"/>
+                    
+                    <Label text="Supplier Name" required="true"/>
+                    <Input
+                        value="{newCase>/supplierName}"
+                        placeholder="e.g. Acme Corp"
+                        required="true"/>
+                    
+                    <Label text="Invoice Amount" required="true"/>
+                    <Input
+                        value="{newCase>/invoiceAmount}"
+                        type="Number"
+                        placeholder="0.00"
+                        required="true"/>
+                    
+                    <Label text="Invoice Date" required="true"/>
+                    <DatePicker
+                        value="{newCase>/invoiceDate}"
+                        valueFormat="yyyy-MM-dd"
+                        displayFormat="MMM dd, yyyy"
+                        required="true"/>
+                </form:content>
+            </form:SimpleForm>
+        </content>
+        
+        <beginButton>
+            <Button
+                text="Create"
+                type="Emphasized"
+                press="onCreateCase"/>
+        </beginButton>
+        
+        <endButton>
+            <Button
+                text="Cancel"
+                press="onCancelNewCase"/>
+        </endButton>
+    </Dialog>
+    
+</core:FragmentDefinition>

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Button Test - FinGuard AI</title>
+    <script
+        src="https://sdk.openui5.org/resources/sap-ui-core.js"
+        data-sap-ui-theme="sap_horizon"
+        data-sap-ui-libs="sap.m">
+    </script>
+    <script>
+        sap.ui.getCore().attachInit(function() {
+            // Test: Fetch cases
+            fetch('/api/v1/Cases')
+                .then(r => r.json())
+                .then(data => {
+                    console.log('✅ Cases loaded:', data.value.length);
+                    
+                    const app = new sap.m.App();
+                    const page = new sap.m.Page({
+                        title: "API Test",
+                        content: [
+                            new sap.m.Text({ text: `Loaded ${data.value.length} cases` }),
+                            new sap.m.Button({
+                                text: "Test Button Click",
+                                press: function() {
+                                    sap.m.MessageToast.show("Button works!");
+                                }
+                            }),
+                            new sap.m.Button({
+                                text: "Test Create Case API",
+                                press: function() {
+                                    fetch('/api/v1/createInvestigation', {
+                                        method: 'POST',
+                                        headers: { 'Content-Type': 'application/json' },
+                                        body: JSON.stringify({
+                                            invoiceId: 'TEST-001',
+                                            supplierId: 'VEND-TEST',
+                                            supplierName: 'Test Supplier',
+                                            invoiceAmount: 1000,
+                                            invoiceDate: '2024-01-01'
+                                        })
+                                    })
+                                    .then(r => r.json())
+                                    .then(d => {
+                                        sap.m.MessageToast.show("Case created: " + d.caseNumber);
+                                    })
+                                    .catch(e => {
+                                        sap.m.MessageBox.error("Error: " + e.message);
+                                    });
+                                }
+                            })
+                        ]
+                    });
+                    app.addPage(page);
+                    app.placeAt("content");
+                })
+                .catch(e => console.error('❌ Failed to load:', e));
+        });
+    </script>
+</head>
+<body class="sapUiBody" id="content"></body>
+</html>
