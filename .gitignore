@@ -1,7 +1,15 @@
+# Environment & Credentials
 .env
+.env.local
+.env.production
+*.pem
+*.key
+
+# Python
 .venv/
 __pycache__/
 *.py[cod]
+*$py.class
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
@@ -9,9 +17,52 @@ __pycache__/
 htmlcov/
 dist/
 build/
+*.egg-info/
+
+# Node.js
 node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+package-lock.json
+.npm
+
+# IDE & Editor
 .DS_Store
 .idea/
 .vscode/
+*.swp
+*.swo
+*~
+
+# Kiro AI IDE
+.kiro/
+.cursor/
+
+# Private Data
 data/private/
 data/real-invoices/
+backend/db/data/*.csv.backup
+
+# Logs
+*.log
+app.log
+logs/
+
+# SAP CAP
+.cdsrc-private.json
+gen/
+default-*.db
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# OS
+Thumbs.db
+.AppleDouble
+.LSOverride
+
+# Archive (old/unused files)
+archive/
