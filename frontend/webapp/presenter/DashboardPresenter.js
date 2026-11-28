@@ -5,9 +5,10 @@ sap.ui.define([
 ], function (BaseObject, MessageBox, MessageToast) {
     "use strict";
 
-    return BaseObject.extend("finguard.presenter.DashboardPresenter", {
+    var DashboardPresenter = BaseObject.extend("finguard.presenter.DashboardPresenter", {
 
         constructor: function(oView, oCaseModel) {
+            BaseObject.call(this);
             this._oView = oView;
             this._oCaseModel = oCaseModel;
             this._oDataModel = oCaseModel.createCaseModel();
@@ -168,4 +169,6 @@ sap.ui.define([
             });
         }
     });
+    
+    return DashboardPresenter;
 });
