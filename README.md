@@ -26,12 +26,21 @@
 ## <img src="https://api.iconify.design/lucide/target.svg?color=%230FAAFF" width="20" height="20" align="absmiddle" alt="" /> Features
 
 ### Implemented Capabilities
+- **SAP CAP Native AI Integration**: Built-in AI capabilities using `@cap-js/ai-core` and `cap-llm-plugin` with native embedding generation, vector search, LLM-powered chat assistant, and semantic fraud pattern matching. Supports both mocked (local development) and production AI services (SAP AI Core, Azure OpenAI).
 - **SAP UI5 / Fiori Dashboard (`frontend/webapp/`)**: OpenUI5 (`sap_horizon` theme) interface using an MVP (`Model-View-Presenter`) structure with KPI tiles, case table, risk/status badges, and a New Investigation modal with synthetic invoice auto-lookup (`INV-50001` – `INV-50005`).
 - **Node.js / Express + CAP Service Layer (`backend/server.js`, `backend/srv/`, `backend/db/`)**:
   - Serves the UI5 frontend and OData-style REST API on port `4004`.
+  - **CAP Native AI Services** (`backend/srv/ai-service.cds`, `backend/srv/ai-service.js`):
+    - `generateEmbedding`: Vector embeddings for invoice text using CAP AI
+    - `searchSimilarFraud`: Semantic search with cosine similarity on fraud intelligence
+    - `assessRisk`: AI-powered risk assessment combining rules + LLM reasoning
+    - `generateSummary`: LLM-generated investigation summaries
+    - `investigationChat`: Interactive fraud investigation assistant
+  - Mocked AI implementations for local development (`backend/lib/mocked-embeddings.js`, `backend/lib/mocked-chat.js`)
+  - Production-ready integration with SAP AI Core and Azure OpenAI
   - Connects to PostgreSQL (`finguard_Cases`, `finguard_RiskSignals`, `finguard_Vendors`, `finguard_AuditEntries`, `finguard_Assessments`, `finguard_Documents`, `finguard_FraudIntelligence`).
   - Runs deterministic invoice risk scoring on investigation creation and records risk signals and audit trail entries.
-  - Includes SAP CAP CDS models (`backend/db/schema.cds`) and service definitions (`backend/srv/finguard-service.cds`).
+  - Includes SAP CAP CDS models (`backend/db/schema.cds`) and service definitions (`backend/srv/finguard-service.cds`, `backend/srv/ai-service.cds`).
 - **Python FastAPI Service (`backend/main.py`)**:
   - Provides `/health`, `POST /api/v1/assessments/demo` (deterministic rules in `shared/services/detection/rules.py`), and `POST /api/v1/assessments/` (full LangGraph multi-agent workflow).
   - Exposes `/api/v1/cases` routes as `501 Not Implemented` stubs pending PostgreSQL repository wiring.
@@ -44,39 +53,329 @@
 - **PostgreSQL + `pgvector` Schemas (`infra/postgres/`, `backend/db/`)**: Relational schemas and sample data scripts for cases, signals, vendors, audit entries, and vector-enabled fraud intelligence.
 
 ### Planned / Next Enhancements
-- **PostgreSQL Case Persistence & Live `pgvector` Queries**: Wire `backend/api/routes/cases.py`, `middleware/database/repositories/`, and `pgvector` SQL queries for `finguard_FraudIntelligence`.
-- **Node.js Async Agent Bridge**: Connect `POST /api/v1/runAssessment` in `backend/server.js` to FastAPI `POST /api/v1/assessments/`.
+- **Production AI Service Configuration**: Configure SAP AI Core destination or Azure OpenAI endpoints for production deployment
+- **Enhanced Vector Search**: Implement native PostgreSQL `pgvector` integration with CAP for high-performance semantic search
+- **Advanced LLM Features**: Fine-tuned fraud detection models, multi-step reasoning chains, and automated investigation workflows
+
+---
+
+## <img src="https://api.iconify.design/lucide/sparkles.svg?color=%230FAAFF" width="20" height="20" align="absmiddle" alt="" /> CAP Native AI Features
+
+FinGuard AI leverages **SAP Cloud Application Programming Model (CAP) Native AI** capabilities for intelligent fraud detection:
+
+### AI Services Architecture
+
+```mermaid
+flowchart LR
+    APP[CAP Application]
+    AI[CAP AI Service]
+    EMB[Embeddings Service]
+    CHAT[Chat/LLM Service]
+    MOCK[Mocked Services - Dev]
+    PROD[SAP AI Core - Prod]
+    AZURE[Azure OpenAI]
+    
+    APP --> AI
+    AI --> EMB
+    AI --> CHAT
+    EMB --> MOCK
+    CHAT --> MOCK
+    EMB --> PROD
+    CHAT --> PROD
+    PROD --> AZURE
+```
+
+### Key Capabilities
+
+| Feature | Development Mode | Production Mode |
+|---------|-----------------|-----------------|
+| **Text Embeddings** | Hash-based deterministic vectors | Azure OpenAI `text-embedding-ada-002` or SAP AI Core |
+| **Chat/LLM** | Rule-based fraud responses | GPT-4, Claude 3.5, or custom models via SAP AI Core |
+| **Vector Search** | In-memory cosine similarity | Native PostgreSQL `pgvector` with CAP integration |
+| **Configuration** | Automatic mocked services | Destination-based (SAP BTP) or direct API keys |
+
+### AI Service APIs
+
+#### 1. Generate Embeddings
+```javascript
+POST /api/v1/ai/generateEmbedding
+{
+  "text": "Urgent: Please update payment to new bank account IBAN..."
+}
+
+Response:
+{
+  "embedding": [0.023, -0.456, 0.789, ...],  // 1536 dimensions
+  "model": "text-embedding-ada-002",
+  "dimensions": 1536
+}
+```
+
+#### 2. Semantic Fraud Search
+```javascript
+POST /api/v1/ai/searchSimilarFraud
+{
+  "query": "bank account change with urgency language",
+  "limit": 5
+}
+
+Response: [
+  {
+    "ID": "uuid",
+    "fraudType": "Business Email Compromise",
+    "description": "Unauthorized bank account changes...",
+    "similarity": 0.89,
+    "severity": "high",
+    "source": "CERT NZ Advisory"
+  }
+]
+```
+
+#### 3. AI-Powered Risk Assessment
+```javascript
+POST /api/v1/ai/assessRisk
+{
+  "invoiceId": "INV-50002",
+  "invoiceText": "Urgent request: please remit to new bank details...",
+  "amount": 45000,
+  "supplierInfo": "Global Tech Solutions"
+}
+
+Response:
+{
+  "riskScore": 85,
+  "riskLevel": "high",
+  "signals": [
+    {
+      "code": "BANK_CHANGE_DETECTED",
+      "severity": "high",
+      "description": "Potential bank account change detected",
+      "confidence": 0.85
+    }
+  ],
+  "reasoning": "The combination of urgency language and bank account change...",
+  "recommendations": [
+    "Immediately contact supplier via verified phone number",
+    "Hold payment pending out-of-band verification"
+  ]
+}
+```
+
+#### 4. Investigation Summary Generation
+```javascript
+POST /api/v1/ai/generateSummary
+{
+  "caseId": "case-uuid"
+}
+
+Response:
+{
+  "summary": "High-risk invoice from Global Tech Solutions showing...",
+  "keyFindings": [
+    "Bank account change detected with 85% confidence",
+    "Urgency language consistent with BEC fraud patterns"
+  ],
+  "nextSteps": [
+    "Verify bank details via independent channel",
+    "Contact supplier security team"
+  ],
+  "confidenceLevel": "high"
+}
+```
+
+#### 5. Investigation Chat Assistant
+```javascript
+POST /api/v1/ai/investigationChat
+{
+  "caseId": "case-uuid",
+  "message": "What should I do about the bank account change?",
+  "history": []
+}
+
+Response:
+{
+  "response": "Based on the detected bank account change signal...",
+  "suggestions": [
+    "What other fraud indicators should I look for?",
+    "How should I verify the supplier information?"
+  ],
+  "relevantSignals": ["BANK_CHANGE_DETECTED", "URGENCY_LANGUAGE"]
+}
+```
+
+### Configuration
+
+#### Local Development (Automatic)
+```json
+// backend/.cdsrc.json
+{
+  "requires": {
+    "embeddings": {
+      "[development]": {
+        "impl": "./lib/mocked-embeddings"
+      }
+    },
+    "chat": {
+      "[development]": {
+        "impl": "./lib/mocked-chat"
+      }
+    }
+  }
+}
+```
+
+#### Production with Azure OpenAI
+```json
+// backend/.cdsrc.json
+{
+  "requires": {
+    "AI": {
+      "[production]": {
+        "kind": "azure-openai",
+        "endpoint": "${env:AZURE_OPENAI_ENDPOINT}",
+        "apiKey": "${env:AZURE_OPENAI_KEY}"
+      }
+    },
+    "embeddings": {
+      "model": "text-embedding-ada-002",
+      "deployment_id": "text-embedding-ada-002"
+    },
+    "chat": {
+      "model": "gpt-4",
+      "deployment_id": "gpt-4"
+    }
+  }
+}
+```
+
+#### Production with SAP AI Core (BTP)
+```json
+// backend/.cdsrc.json
+{
+  "requires": {
+    "AI": {
+      "[production]": {
+        "kind": "generic",
+        "destinationName": "AI-CORE-DESTINATION",
+        "resourceGroup": "default"
+      }
+    }
+  }
+}
+```
+
+### Dependencies
+
+Install CAP AI packages:
+```bash
+cd backend
+npm install @sap/cds@^8.5.0 @cap-js/ai-core@^1.3.0 cap-llm-plugin@^1.4.0
+```
+
+For production vector search with PostgreSQL:
+```bash
+npm install pgvector@^0.2.0
+```
+
+### Environment Variables
+
+```bash
+# Azure OpenAI (Production)
+AZURE_OPENAI_ENDPOINT=https://your-instance.openai.azure.com
+AZURE_OPENAI_KEY=your-api-key
+
+# SAP AI Core (Production - uses destination)
+AI_CORE_DESTINATION=AI-CORE-DESTINATION
+AI_CORE_RESOURCE_GROUP=default
+
+# Local Development (no configuration needed - uses mocks)
+NODE_ENV=development
+```
 
 ---
 
 ## <img src="https://api.iconify.design/lucide/layers.svg?color=%230FAAFF" width="20" height="20" align="absmiddle" alt="" /> Architecture
 
-The repository currently contains two complementary backend entry points sharing the PostgreSQL database and UI5 frontend:
+The repository leverages **SAP CAP Native AI** for intelligent fraud detection:
 
 ```mermaid
 flowchart TB
-    UI["SAP UI5 Frontend (frontend/webapp - OpenUI5 MVP)"]
-    CAP["Node.js / Express + SAP CAP (backend/server.js - Port 4004)"]
-    API["Python FastAPI Backend (backend/main.py - Port 8000)"]
-    ORCH["LangGraph Orchestrator (Document -> Vendor, Detect, Intel -> Risk -> Audit)"]
-    HF["Hugging Face Inference API / Embeddings & Anthropic LLM (Optional)"]
-    SAP["SAP S/4HANA OData APIs (Optional Read-Only)"]
-    DB["PostgreSQL 16 + pgvector (infra/postgres & backend/db)"]
-
-    UI -->|"Port 4004 (UI + OData API)"| CAP
-    UI -->|"Port 8000 (REST API)"| API
-    API --> ORCH
-    ORCH --> HF
-    ORCH --> SAP
-    CAP --> DB
+    UI["SAP UI5 Frontend<br/>(OpenUI5 MVP - frontend/webapp)"]
+    
+    subgraph "SAP CAP Backend (Port 4004)"
+        CAP["Express + CAP Services<br/>(backend/server.js)"]
+        FING["FinGuard Service<br/>(finguard-service.cds)"]
+        AI_SVC["🤖 AI Service<br/>(ai-service.cds)"]
+    end
+    
+    subgraph "CAP AI Framework"
+        EMB["Embeddings Service<br/>(1536-dim vectors)"]
+        CHAT["Chat/LLM Service<br/>(GPT-4 / Claude)"]
+        VSEARCH["Vector Search<br/>(cosine similarity)"]
+    end
+    
+    subgraph "Development Mode"
+        MOCK["Mocked AI Services<br/>(lib/mocked-*.js)"]
+    end
+    
+    subgraph "Production AI"
+        AZURE["Azure OpenAI"]
+        SAP_AI["SAP AI Core"]
+        CUSTOM["Custom Models"]
+    end
+    
+    API["Python FastAPI Backend<br/>(backend/main.py - Port 8000)<br/>LangGraph Multi-Agent"]
+    
+    DB["PostgreSQL 16 + pgvector<br/>(Cases, Signals, Vendors, Intelligence)"]
+    SAP["SAP S/4HANA OData<br/>(Optional Read-Only)"]
+    
+    UI -->|"OData v4 API"| CAP
+    UI -->|"REST API (Legacy)"| API
+    
+    CAP --> FING
+    CAP --> AI_SVC
+    
+    AI_SVC --> EMB
+    AI_SVC --> CHAT
+    AI_SVC --> VSEARCH
+    
+    EMB -.->|"dev"| MOCK
+    CHAT -.->|"dev"| MOCK
+    
+    EMB -->|"prod"| AZURE
+    EMB -->|"prod"| SAP_AI
+    CHAT -->|"prod"| AZURE
+    CHAT -->|"prod"| CUSTOM
+    
+    FING --> DB
+    AI_SVC --> DB
     API --> DB
+    
+    API --> SAP
+    
+    style AI_SVC fill:#0FAAFF,stroke:#003366,color:#fff
+    style EMB fill:#00A4EF,stroke:#003366
+    style CHAT fill:#00A4EF,stroke:#003366
+    style MOCK fill:#90EE90,stroke:#006400
+    style AZURE fill:#0078D4,stroke:#003366,color:#fff
+    style SAP_AI fill:#0FAAFF,stroke:#003366,color:#fff
 ```
 
-For detailed design and mathematical specifications, see [docs/TECHNICAL_SPEC.md](docs/TECHNICAL_SPEC.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and [docs/SAP_INTEGRATION.md](docs/SAP_INTEGRATION.md).
+### Architecture Highlights
+
+- **CAP Native AI**: Unified AI framework with development mocks and production backends
+- **Dual Backend**: CAP (Node.js) for UI/AI services + FastAPI (Python) for LangGraph agents
+- **Vector Search**: PostgreSQL pgvector for semantic fraud pattern matching
+- **Flexible AI**: Supports Azure OpenAI, SAP AI Core, or custom model endpoints
+- **Zero Config Dev**: Mocked AI services work offline without API keys
+
+For detailed design and mathematical specifications, see [docs/TECHNICAL_SPEC.md](docs/TECHNICAL_SPEC.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/CAP_NATIVE_AI.md](docs/CAP_NATIVE_AI.md), and [docs/SAP_INTEGRATION.md](docs/SAP_INTEGRATION.md).
 
 ---
 
 ## <img src="https://api.iconify.design/lucide/rocket.svg?color=%230FAAFF" width="20" height="20" align="absmiddle" alt="" /> Quick Start
+
+> **🤖 New: CAP Native AI Integration** - For AI-powered features, see [CAP_AI_QUICKSTART.md](CAP_AI_QUICKSTART.md)
 
 ### Prerequisites
 - **Python 3.12+** (for FastAPI, LangGraph, and `pyproject.toml` dependencies)

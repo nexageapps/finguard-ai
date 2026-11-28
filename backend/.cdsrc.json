@@ -1,0 +1,68 @@
+{
+  "requires": {
+    "db": {
+      "kind": "sql",
+      "[production]": {
+        "kind": "postgres",
+        "credentials": {
+          "host": "${env:POSTGRES_HOST}",
+          "port": "${env:POSTGRES_PORT}",
+          "database": "${env:POSTGRES_DB}",
+          "user": "${env:POSTGRES_USER}",
+          "password": "${env:POSTGRES_PASSWORD}"
+        }
+      }
+    },
+    "AI": {
+      "kind": "generic",
+      "[development]": {
+        "impl": "@cap-js/ai-core/src/mocked"
+      },
+      "[production]": {
+        "destinationName": "AI-CORE-DESTINATION",
+        "resourceGroup": "default"
+      }
+    },
+    "embeddings": {
+      "kind": "AI",
+      "model": "text-embedding-ada-002",
+      "deployment_id": "text-embedding-ada-002",
+      "[development]": {
+        "impl": "./lib/mocked-embeddings"
+      }
+    },
+    "chat": {
+      "kind": "AI",
+      "model": "gpt-4",
+      "deployment_id": "gpt-4",
+      "[development]": {
+        "impl": "./lib/mocked-chat"
+      }
+    }
+  },
+  "plugins": {
+    "ai": {
+      "enabled": true,
+      "vectorSearch": {
+        "enabled": true,
+        "table": "FraudIntelligence",
+        "dimension": 1536,
+        "distanceFunction": "cosine"
+      },
+      "embeddings": {
+        "cacheEnabled": true,
+        "cacheTTL": 86400
+      }
+    }
+  },
+  "features": {
+    "fetch_csrf": true,
+    "assert_integrity": "db"
+  },
+  "odata": {
+    "version": "v4"
+  },
+  "i18n": {
+    "default_language": "en"
+  }
+}
