@@ -41,9 +41,7 @@ sap.ui.define([
 
         onNavBack: function () {
             this.getOwnerComponent().getRouter().navTo("dashboard");
-        },
-
-        onRefresh: function () {
+        },        onRefresh: function () {
             this._loadAll();
             MessageToast.show("Admin settings and service health refreshed");
         },

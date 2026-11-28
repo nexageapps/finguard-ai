@@ -8,17 +8,23 @@
     
     <Page id="dashboardPage" title="FinGuard AI - Fraud Investigation Dashboard">
         <headerContent>
+            <ToolbarSpacer/>
             <Button
                 id="refreshBtn"
                 icon="sap-icon://refresh"
-                tooltip="Refresh"
-                press="onRefresh"/>
+                tooltip="Refresh Dashboard"
+                press=".onRefresh"/>
             <Button
                 id="newCaseBtn"
                 icon="sap-icon://add"
                 text="New Investigation"
                 type="Emphasized"
-                press="onNewCase"/>
+                press=".onNewCase"/>
+            <Button
+                id="settingsBtn"
+                icon="sap-icon://action-settings"
+                tooltip="Settings"
+                press=".onNavigateToSettings"/>
         </headerContent>
         
         <content>

@@ -154,7 +154,19 @@ sap.ui.define([
             }
             
             const oCase = oContext.getObject();
-            this._createCaseDetailDialog(oCase);
+            const sCaseId = oCase.ID;
+            
+            // Navigate to case detail page
+            this.getOwnerComponent().getRouter().navTo("caseDetail", {
+                caseId: sCaseId
+            });
+        },
+        
+        /**
+         * Navigate to Settings page
+         */
+        onNavigateToSettings: function() {
+            this.getOwnerComponent().getRouter().navTo("settings");
         },
         
         /**
