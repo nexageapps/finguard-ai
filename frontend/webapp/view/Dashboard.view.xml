@@ -181,12 +181,12 @@
                                                             icon="sap-icon://detail-view"
                                                             type="Transparent"
                                                             tooltip="View Details"
-                                                            press="onViewCase"/>
+                                                            press=".onViewCase"/>
                                                         <Button
                                                             icon="sap-icon://begin"
                                                             type="Transparent"
                                                             tooltip="Run Assessment"
-                                                            press="onAssess"/>
+                                                            press=".onAssess"/>
                                                     </HBox>
                                                 </cells>
                                             </ColumnListItem>

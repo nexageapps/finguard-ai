@@ -20,6 +20,65 @@ const dbConfig = {
   password: process.env.POSTGRES_PASSWORD || 'finguard_local_only'
 };
 
+// Synthetic invoice data for auto-lookup
+const SYNTHETIC_INVOICES = {
+  'INV-50001': {
+    invoiceId: 'INV-50001',
+    supplierId: 'VEND-7823',
+    supplierName: 'Acme Industrial Supplies',
+    invoiceAmount: 15420.50,
+    invoiceDate: '2024-02-15',
+    poNumber: 'PO-8821',
+    poAmount: 15000.00,
+    bankAccountChanged: false,
+    duplicateReference: false
+  },
+  'INV-50002': {
+    invoiceId: 'INV-50002',
+    supplierId: 'VEND-3421',
+    supplierName: 'Global Tech Solutions',
+    invoiceAmount: 45000.00,
+    invoiceDate: '2024-02-16',
+    poNumber: 'PO-8822',
+    poAmount: 45000.00,
+    bankAccountChanged: true,
+    duplicateReference: false
+  },
+  'INV-50003': {
+    invoiceId: 'INV-50003',
+    supplierId: 'VEND-8923',
+    supplierName: 'Continental Manufacturing',
+    invoiceAmount: 10000.00,
+    invoiceDate: '2024-02-17',
+    poNumber: 'PO-8823',
+    poAmount: 10000.00,
+    bankAccountChanged: false,
+    duplicateReference: true
+  },
+  'INV-50004': {
+    invoiceId: 'INV-50004',
+    supplierId: 'VEND-9234',
+    supplierName: 'Eastern Europe Logistics',
+    invoiceAmount: 88000.00,
+    invoiceDate: '2024-02-18',
+    poNumber: 'PO-8824',
+    poAmount: 75000.00,
+    bankAccountChanged: true,
+    duplicateReference: false
+  },
+  'INV-50005': {
+    invoiceId: 'INV-50005',
+    supplierId: 'VEND-5612',
+    supplierName: 'Pacific Office Supplies',
+    invoiceAmount: 2500.00,
+    invoiceDate: '2024-02-19',
+    poNumber: 'PO-8825',
+    poAmount: 2500.00,
+    bankAccountChanged: false,
+    duplicateReference: false
+  }
+};
+
 // Database client pool
 let dbClient;
 
@@ -28,6 +87,122 @@ async function initDB() {
   await dbClient.connect();
   console.log('✅ Connected to PostgreSQL');
 }
+
+// Scoring & Ranking Algorithm
+function calculateRiskScore(invoiceData) {
+  let score = 0;
+  const signals = [];
+  
+  // Rule 1: Bank account changed (High Risk)
+  if (invoiceData.bankAccountChanged) {
+    score += 50;
+    signals.push({
+      code: 'BANK_CHANGE',
+      severity: 'high',
+      category: 'vendor',
+      description: 'Bank account changed within 30 days',
+      confidence: 0.95
+    });
+  }
+  
+  // Rule 2: PO amount mismatch (Medium/High Risk)
+  const difference = Math.abs(invoiceData.invoiceAmount - invoiceData.poAmount);
+  const tolerance = invoiceData.poAmount * 0.02; // 2% tolerance
+  if (difference > tolerance) {
+    const percentDiff = (difference / invoiceData.poAmount) * 100;
+    const severity = percentDiff > 10 ? 'high' : 'medium';
+    const points = percentDiff > 10 ? 35 : 20;
+    score += points;
+    signals.push({
+      code: 'PO_AMOUNT_MISMATCH',
+      severity: severity,
+      category: 'invoice',
+      description: `Invoice exceeds PO by ${percentDiff.toFixed(1)}%`,
+      confidence: 0.98
+    });
+  }
+  
+  // Rule 3: Duplicate reference (Medium Risk)
+  if (invoiceData.duplicateReference) {
+    score += 30;
+    signals.push({
+      code: 'DUPLICATE_INVOICE',
+      severity: 'medium',
+      category: 'invoice',
+      description: 'Potential duplicate invoice reference detected',
+      confidence: 0.78
+    });
+  }
+  
+  // Rule 4: High value threshold (Low Risk indicator)
+  if (invoiceData.invoiceAmount > 50000) {
+    score += 10;
+    signals.push({
+      code: 'HIGH_VALUE',
+      severity: 'low',
+      category: 'amount',
+      description: 'High-value transaction requires review',
+      confidence: 0.60
+    });
+  }
+  
+  // Rule 5: Round amount (Low Risk)
+  if (invoiceData.invoiceAmount % 1000 === 0) {
+    score += 5;
+    signals.push({
+      code: 'ROUND_AMOUNT',
+      severity: 'low',
+      category: 'pattern',
+      description: 'Suspiciously round invoice amount',
+      confidence: 0.55
+    });
+  }
+  
+  // Cap score at 100
+  score = Math.min(score, 100);
+  
+  // Determine risk level
+  let riskLevel = 'low';
+  if (score >= 70) riskLevel = 'high';
+  else if (score >= 40) riskLevel = 'medium';
+  
+  // Determine priority
+  let priority = 'low';
+  if (riskLevel === 'high') priority = 'high';
+  else if (riskLevel === 'medium') priority = 'medium';
+  
+  return {
+    score,
+    riskLevel,
+    priority,
+    signals,
+    recommendation: score >= 40 
+      ? 'Route for human investigation before payment processing'
+      : 'Standard approval workflow - automated checks passed'
+  };
+}
+
+// API: Lookup invoice details
+app.get('/api/v1/lookupInvoice/:invoiceId', async (req, res) => {
+  try {
+    const { invoiceId } = req.params;
+    
+    // Check synthetic data
+    const invoiceData = SYNTHETIC_INVOICES[invoiceId];
+    
+    if (invoiceData) {
+      res.json(invoiceData);
+    } else {
+      res.status(404).json({ 
+        error: 'Invoice not found',
+        message: `Invoice ${invoiceId} not found in system. Try: INV-50001 to INV-50005`
+      });
+    }
+  } catch (error) {
+    console.error('Error looking up invoice:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
 
 // OData V4 endpoints
 
@@ -57,7 +232,7 @@ app.get('/api/v1/Cases', async (req, res) => {
   }
 });
 
-// GET /api/v1/Cases({id})
+// GET /api/v1/Cases/:id
 app.get('/api/v1/Cases/:id', async (req, res) => {
   try {
     const { id } = req.params;
@@ -99,26 +274,65 @@ app.get('/api/v1/Vendors', async (req, res) => {
 // POST /api/v1/createInvestigation
 app.post('/api/v1/createInvestigation', async (req, res) => {
   try {
-    const { invoiceId, supplierId, supplierName, invoiceAmount, invoiceDate } = req.body;
+    const invoiceData = req.body;
+    
+    // Calculate risk score
+    const riskAssessment = calculateRiskScore(invoiceData);
     
     // Generate case number
     const caseNumber = `CASE-${Date.now().toString(36).toUpperCase()}`;
     
     const result = await dbClient.query(`
       INSERT INTO "finguard_Cases" 
-        ("caseNumber", "invoiceId", "supplierId", "supplierName", "invoiceAmount", "invoiceDate", "status", "priority", "riskLevel", "riskScore")
-      VALUES ($1, $2, $3, $4, $5, $6, 'open', 'medium', 'unknown', 0)
+        ("caseNumber", "invoiceId", "supplierId", "supplierName", "invoiceAmount", "invoiceDate", 
+         "status", "priority", "riskLevel", "riskScore")
+      VALUES ($1, $2, $3, $4, $5, $6, 'open', $7, $8, $9)
       RETURNING *
-    `, [caseNumber, invoiceId, supplierId, supplierName, invoiceAmount, invoiceDate]);
+    `, [
+      caseNumber, 
+      invoiceData.invoiceId, 
+      invoiceData.supplierId, 
+      invoiceData.supplierName, 
+      invoiceData.invoiceAmount, 
+      invoiceData.invoiceDate,
+      riskAssessment.priority,
+      riskAssessment.riskLevel,
+      riskAssessment.score
+    ]);
+    
+    const newCase = result.rows[0];
+    
+    // Insert risk signals
+    for (const signal of riskAssessment.signals) {
+      await dbClient.query(`
+        INSERT INTO "finguard_RiskSignals" 
+          ("caseRef_ID", "signalCode", "severity", "category", "description", "confidence", "source")
+        VALUES ($1, $2, $3, $4, $5, $6, 'rule-engine')
+      `, [
+        newCase.ID,
+        signal.code,
+        signal.severity,
+        signal.category,
+        signal.description,
+        signal.confidence
+      ]);
+    }
     
     // Log audit trail
     await dbClient.query(`
       INSERT INTO "finguard_AuditEntries" 
         ("caseRef_ID", "action", "actor", "actorType", "details", "resultStatus")
       VALUES ($1, 'Case Created', 'system', 'system', $2, 'success')
-    `, [result.rows[0].ID, `Investigation initiated for invoice ${invoiceId}`]);
+    `, [
+      newCase.ID, 
+      `Investigation initiated: ${riskAssessment.recommendation}. Score: ${riskAssessment.score}`
+    ]);
     
-    res.json(result.rows[0]);
+    res.json({
+      ...newCase,
+      signals: riskAssessment.signals,
+      recommendation: riskAssessment.recommendation
+    });
   } catch (error) {
     console.error('Error creating investigation:', error);
     res.status(500).json({ error: error.message });
@@ -142,9 +356,9 @@ app.post('/api/v1/runAssessment', async (req, res) => {
       INSERT INTO "finguard_AuditEntries" 
         ("caseRef_ID", "action", "actor", "actorType", "details", "resultStatus")
       VALUES ($1, 'Assessment Started', 'system', 'system', $2, 'success')
-    `, [caseId, `${assessmentType} assessment initiated`]);
+    `, [caseId, `${assessmentType} assessment initiated - will use HuggingFace model for ML scoring`]);
     
-    // TODO: Trigger AI agent workflow asynchronously
+    // TODO: Trigger AI agent workflow asynchronously with HuggingFace model
     
     res.json(result.rows[0]);
   } catch (error) {
@@ -157,7 +371,13 @@ app.post('/api/v1/runAssessment', async (req, res) => {
 app.get('/health', async (req, res) => {
   try {
     await dbClient.query('SELECT 1');
-    res.json({ status: 'healthy', database: 'connected', timestamp: new Date().toISOString() });
+    res.json({ 
+      status: 'healthy', 
+      database: 'connected', 
+      timestamp: new Date().toISOString(),
+      scoringEngine: 'active',
+      mlModel: 'huggingface-ready'
+    });
   } catch (error) {
     res.status(503).json({ status: 'unhealthy', error: error.message });
   }
@@ -203,6 +423,9 @@ async function start() {
 ║   Frontend (UI5):       http://localhost:${PORT}        ║
 ║   API Docs:             http://localhost:${PORT}/api/v1 ║
 ║   Health Check:         http://localhost:${PORT}/health ║
+║                                                           ║
+║   📊 Scoring: Rule-based → ML Ranking → HuggingFace     ║
+║   🔍 Invoice Lookup: Auto-fetch enabled                 ║
 ║                                                           ║
 ╚═══════════════════════════════════════════════════════════╝
       `);

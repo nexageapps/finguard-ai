@@ -30,45 +30,66 @@
                 
                 <form:content>
                     <Label text="Invoice ID" required="true"/>
-                    <Input
-                        value="{newCase>/invoiceId}"
-                        placeholder="e.g. INV-12345"
-                        required="true"/>
+                    <HBox>
+                        <Input
+                            id="invoiceIdInput"
+                            value="{newCase>/invoiceId}"
+                            placeholder="e.g. INV-50001"
+                            required="true"
+                            width="80%"
+                            submit="onLookupInvoice"/>
+                        <Button
+                            icon="sap-icon://search"
+                            tooltip="Lookup Invoice"
+                            press="onLookupInvoice"
+                            type="Emphasized"/>
+                    </HBox>
                     
-                    <Label text="Supplier ID" required="true"/>
+                    <Label text="Supplier ID"/>
                     <Input
                         value="{newCase>/supplierId}"
-                        placeholder="e.g. VEND-1234"
-                        required="true"/>
+                        placeholder="Auto-filled from invoice"
+                        editable="false"
+                        enabled="false"/>
                     
-                    <Label text="Supplier Name" required="true"/>
+                    <Label text="Supplier Name"/>
                     <Input
                         value="{newCase>/supplierName}"
-                        placeholder="e.g. Acme Corp"
-                        required="true"/>
+                        placeholder="Auto-filled from invoice"
+                        editable="false"
+                        enabled="false"/>
                     
-                    <Label text="Invoice Amount" required="true"/>
+                    <Label text="Invoice Amount"/>
                     <Input
                         value="{newCase>/invoiceAmount}"
                         type="Number"
-                        placeholder="0.00"
-                        required="true"/>
+                        placeholder="Auto-filled from invoice"
+                        editable="false"
+                        enabled="false"/>
                     
-                    <Label text="Invoice Date" required="true"/>
+                    <Label text="Invoice Date"/>
                     <DatePicker
                         value="{newCase>/invoiceDate}"
                         valueFormat="yyyy-MM-dd"
                         displayFormat="MMM dd, yyyy"
-                        required="true"/>
+                        editable="false"
+                        enabled="false"/>
+                    
+                    <MessageStrip
+                        text="Try: INV-50001, INV-50002, INV-50003, INV-50004, INV-50005"
+                        type="Information"
+                        showIcon="true"
+                        class="sapUiSmallMarginTop"/>
                 </form:content>
             </form:SimpleForm>
         </content>
         
         <beginButton>
             <Button
-                text="Create"
+                text="Create &amp; Analyze"
                 type="Emphasized"
-                press="onCreateCase"/>
+                press="onCreateCase"
+                enabled="{= ${newCase>/invoiceId} !== '' &amp;&amp; ${newCase>/supplierName} !== '' }"/>
         </beginButton>
         
         <endButton>

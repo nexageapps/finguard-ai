@@ -88,6 +88,42 @@ sap.ui.define([
         },
 
         /**
+         * Handle invoice lookup
+         */
+        onLookupInvoice: function() {
+            const oDialogModel = this._oNewCaseDialog.getModel("newCase");
+            const sInvoiceId = oDialogModel.getProperty("/invoiceId");
+            
+            if (!sInvoiceId) {
+                sap.m.MessageToast.show("Please enter an Invoice ID");
+                return;
+            }
+            
+            // Show busy indicator
+            this.getView().setBusy(true);
+            
+            // Call lookup API
+            fetch(`/api/v1/lookupInvoice/${sInvoiceId}`)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`Invoice ${sInvoiceId} not found`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    // Auto-fill the form
+                    oDialogModel.setData(data);
+                    sap.m.MessageToast.show("Invoice details loaded successfully");
+                })
+                .catch(error => {
+                    sap.m.MessageBox.error(error.message + "\n\nTry: INV-50001 to INV-50005");
+                })
+                .finally(() => {
+                    this.getView().setBusy(false);
+                });
+        },
+
+        /**
          * Handle refresh button
          */
         onRefresh: function() {
