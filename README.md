@@ -1,27 +1,27 @@
 <div align="center">
 
-# 🛡️ FinGuard AI
+# <img src="https://api.iconify.design/lucide/shield-check.svg?color=%230FAAFF" width="32" height="32" align="absmiddle" alt="FinGuard AI" /> FinGuard AI
 
 ### Agentic Fraud Investigation & Invoice Verification Platform
 
-[![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
-[![Python](https://img.shields.io/badge/Python-3.12+-3776AB)](pyproject.toml)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688)](backend/main.py)
-[![SAP CAP](https://img.shields.io/badge/SAP-CAP%20%2F%20Express-0FAAFF)](backend/package.json)
-[![OpenUI5](https://img.shields.io/badge/OpenUI5-1.120+-FF9900)](frontend/webapp/manifest.json)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16%20%2B%20pgvector-316192)](docker-compose.yml)
+[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg?style=flat-square)](LICENSE)
+[![Python](https://img.shields.io/badge/Python-3.12+-3776AB?style=flat-square&logo=python&logoColor=white)](pyproject.toml)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?style=flat-square&logo=fastapi&logoColor=white)](backend/main.py)
+[![SAP CAP](https://img.shields.io/badge/SAP-CAP_%2F_Express-0FAAFF?style=flat-square&logo=sap&logoColor=white)](backend/package.json)
+[![OpenUI5](https://img.shields.io/badge/OpenUI5-1.120+-FF9900?style=flat-square&logo=sap&logoColor=white)](frontend/webapp/manifest.json)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16_%2B_pgvector-316192?style=flat-square&logo=postgresql&logoColor=white)](docker-compose.yml)
 
 ---
 
 **FinGuard AI** is an SAP-focused fraud investigation and invoice verification platform combining deterministic fraud scoring, an OpenUI5/Fiori dashboard, SAP S/4HANA OData integration, PostgreSQL (`pgvector`), and a LangGraph multi-agent orchestration workflow.
 
-[Features](#-features) • [Architecture](#-architecture) • [Quick Start](#-quick-start) • [API & Scoring](#-api--scoring) • [Project Structure](#-project-structure) • [Deployment](#-deployment)
+[Features](#features) • [Architecture](#architecture) • [Quick Start](#quick-start) • [API & Scoring](#api--scoring) • [Project Structure](#project-structure) • [Deployment](#deployment)
 
 </div>
 
 ---
 
-## 🎯 Features
+## <img src="https://api.iconify.design/lucide/target.svg?color=%230FAAFF" width="20" height="20" align="absmiddle" alt="" /> Features
 
 ### Implemented Capabilities
 - **SAP UI5 / Fiori Dashboard (`frontend/webapp/`)**: OpenUI5 (`sap_horizon` theme) interface using an MVP (`Model-View-Presenter`) structure with KPI tiles, case table, risk/status badges, and a New Investigation modal with synthetic invoice auto-lookup (`INV-50001` – `INV-50005`).
@@ -42,7 +42,7 @@
 
 ---
 
-## 🏗️ Architecture
+## <img src="https://api.iconify.design/lucide/layers.svg?color=%230FAAFF" width="20" height="20" align="absmiddle" alt="" /> Architecture
 
 The repository currently contains two complementary backend entry points sharing the PostgreSQL database and UI5 frontend:
 
@@ -79,7 +79,7 @@ For detailed design notes, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and 
 
 ---
 
-## 🚀 Quick Start
+## <img src="https://api.iconify.design/lucide/rocket.svg?color=%230FAAFF" width="20" height="20" align="absmiddle" alt="" /> Quick Start
 
 ### Prerequisites
 - **Python 3.12+** (for FastAPI, LangGraph, and `pyproject.toml` dependencies)
@@ -142,7 +142,7 @@ For detailed design notes, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and 
 
 ---
 
-## 📊 API & Scoring
+## <img src="https://api.iconify.design/lucide/bar-chart-3.svg?color=%230FAAFF" width="20" height="20" align="absmiddle" alt="" /> API & Scoring
 
 ### 1. Node.js Rule Engine (`backend/server.js`)
 Used by `POST /api/v1/createInvestigation` and the UI5 New Investigation dialog:
@@ -194,7 +194,7 @@ curl -X POST http://localhost:8000/api/v1/assessments/demo \
 
 ---
 
-## 🗂️ Project Structure
+## <img src="https://api.iconify.design/lucide/folder-tree.svg?color=%230FAAFF" width="20" height="20" align="absmiddle" alt="" /> Project Structure
 
 ```
 finguard-ai/
@@ -243,7 +243,7 @@ finguard-ai/
 
 ---
 
-## 🔧 Configuration
+## <img src="https://api.iconify.design/lucide/sliders-horizontal.svg?color=%230FAAFF" width="20" height="20" align="absmiddle" alt="" /> Configuration
 
 ### Python / FastAPI Environment (`.env`)
 Copy `.env.example` to `.env` to configure:
@@ -258,7 +258,7 @@ Uses `PORT` (default `4004`), `POSTGRES_HOST` (`localhost`), `POSTGRES_PORT` (`5
 
 ---
 
-## 🧪 Linting & Testing
+## <img src="https://api.iconify.design/lucide/flask-conical.svg?color=%230FAAFF" width="20" height="20" align="absmiddle" alt="" /> Linting & Testing
 
 ```bash
 # Lint Python code
@@ -272,7 +272,7 @@ make test           # pytest -v
 
 ---
 
-## 🚢 Deployment
+## <img src="https://api.iconify.design/lucide/cloud-upload.svg?color=%230FAAFF" width="20" height="20" align="absmiddle" alt="" /> Deployment
 
 - **Docker:**
   ```bash
@@ -284,7 +284,7 @@ make test           # pytest -v
 
 ---
 
-## 🤝 Contributing & Security
+## <img src="https://api.iconify.design/lucide/git-pull-request.svg?color=%230FAAFF" width="20" height="20" align="absmiddle" alt="" /> Contributing & Security
 
 - See [CONTRIBUTING.md](CONTRIBUTING.md) for development principles and guidelines.
 - See [SECURITY.md](SECURITY.md) for vulnerability reporting and data handling requirements.
