@@ -1,0 +1,70 @@
+name: Deploy to SAP BTP Cloud Foundry
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Target environment'
+        required: true
+        default: 'dev'
+        type: choice
+        options:
+          - dev
+          - staging
+          - production
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ github.event.inputs.environment }}
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Setup Cloud Foundry CLI
+        run: |
+          wget -q -O - https://packages.cloudfoundry.org/debian/cli.cloudfoundry.org.key | sudo apt-key add -
+          echo "deb https://packages.cloudfoundry.org/debian stable main" | sudo tee /etc/apt/sources.list.d/cloudfoundry-cli.list
+          sudo apt-get update
+          sudo apt-get install cf8-cli
+      
+      - name: Authenticate to Cloud Foundry
+        env:
+          CF_API: ${{ secrets.CF_API }}
+          CF_ORG: ${{ secrets.CF_ORG }}
+          CF_SPACE: ${{ secrets.CF_SPACE }}
+          CF_USERNAME: ${{ secrets.CF_USERNAME }}
+          CF_PASSWORD: ${{ secrets.CF_PASSWORD }}
+        run: |
+          cf api "$CF_API"
+          cf auth "$CF_USERNAME" "$CF_PASSWORD"
+          cf target -o "$CF_ORG" -s "$CF_SPACE"
+      
+      - name: Create PostgreSQL service instance
+        run: |
+          cf marketplace | grep postgresql || echo "PostgreSQL service not available"
+          cf service finguard-postgres || cf create-service postgresql-db small finguard-postgres
+      
+      - name: Deploy application
+        run: cf push -f manifest.yml --strategy rolling
+      
+      - name: Set environment variables
+        env:
+          SAP_BASE_URL: ${{ secrets.SAP_BASE_URL }}
+          SAP_CLIENT_ID: ${{ secrets.SAP_CLIENT_ID }}
+          SAP_CLIENT_SECRET: ${{ secrets.SAP_CLIENT_SECRET }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          LANGSMITH_API_KEY: ${{ secrets.LANGSMITH_API_KEY }}
+        run: |
+          cf set-env finguard-ai SAP_BASE_URL "$SAP_BASE_URL"
+          cf set-env finguard-ai SAP_CLIENT_ID "$SAP_CLIENT_ID"
+          cf set-env finguard-ai SAP_CLIENT_SECRET "$SAP_CLIENT_SECRET"
+          cf set-env finguard-ai ANTHROPIC_API_KEY "$ANTHROPIC_API_KEY"
+          cf set-env finguard-ai LANGSMITH_API_KEY "$LANGSMITH_API_KEY"
+          cf restage finguard-ai
+      
+      - name: Verify deployment
+        run: |
+          cf app finguard-ai
+          APP_URL=$(cf app finguard-ai | grep routes | awk '{print $2}')
+          curl -f "https://${APP_URL}/health" || exit 1

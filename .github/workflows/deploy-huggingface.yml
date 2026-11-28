@@ -1,40 +1,44 @@
-name: Deploy Hugging Face Space
+name: Deploy to Hugging Face Space (Demo Only)
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    
     steps:
       - uses: actions/checkout@v4
-      - name: Check deployment configuration
+      
+      - name: Validate configuration
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
           HF_SPACE_REPO: ${{ vars.HF_SPACE_REPO }}
         run: |
           if [ -z "$HF_TOKEN" ] || [ -z "$HF_SPACE_REPO" ]; then
-            echo "Skipping deployment: configure HF_TOKEN secret and HF_SPACE_REPO repository variable."
-            exit 0
+            echo "ERROR: Configure HF_TOKEN secret and HF_SPACE_REPO repository variable"
+            exit 1
           fi
+          echo "Deploying to: $HF_SPACE_REPO"
+      
       - uses: actions/setup-python@v5
-        if: ${{ vars.HF_SPACE_REPO != '' }}
         with:
           python-version: "3.12"
+      
       - name: Install Hugging Face Hub CLI
-        if: ${{ vars.HF_SPACE_REPO != '' }}
         run: pip install --upgrade huggingface_hub
+      
       - name: Upload Space source
-        if: ${{ vars.HF_SPACE_REPO != '' }}
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
           HF_SPACE_REPO: ${{ vars.HF_SPACE_REPO }}
         run: |
-          if [ -z "$HF_TOKEN" ]; then
-            echo "HF_TOKEN is not configured; deployment skipped."
-            exit 0
-          fi
           hf upload "$HF_SPACE_REPO" . --repo-type space \
-            --exclude ".git/**" ".github/**" ".venv/**" "__pycache__/**" ".env" ".env.*"
+            --exclude ".git/**" ".github/**" ".venv/**" "__pycache__/**" ".env" ".env.*" "tests/**" "docs/**" "evaluations/**"
+      
+      - name: Verify deployment
+        env:
+          HF_SPACE_REPO: ${{ vars.HF_SPACE_REPO }}
+        run: |
+          echo "Demo deployed to: https://huggingface.co/spaces/$HF_SPACE_REPO"
+          echo "⚠️  This is a PUBLIC demo with synthetic data only"

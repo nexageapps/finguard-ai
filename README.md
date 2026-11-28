@@ -85,17 +85,43 @@ Agents expose typed contracts. They must not directly mutate ERP financial recor
 ## Repository layout
 
 ```text
-apps/demo.py               Hugging Face Gradio demo
-apps/api/                  FastAPI application
-agents/                    Specialist agent modules
-packages/contracts/        Shared Pydantic schemas
-services/detection/        Deterministic detection baseline
-integrations/n8n/          n8n workflow definitions
-integrations/sap/          SAP adapter boundary
-infra/postgres/            Database initialization
-evaluations/               Synthetic fraud evaluation cases
-docs/                      Architecture and security notes
-tests/                     Automated tests
+backend/                       FastAPI REST API
+  ├── api/routes/             API endpoint handlers
+  ├── core/                   Config, database, security
+  └── main.py                 Application entry point
+
+middleware/                    Integration layer
+  ├── sap/                    SAP S/4HANA OData client
+  └── database/               PostgreSQL repositories
+
+ai/                            AI agent layer
+  ├── agents/                 LangGraph specialist agents
+  │   ├── orchestrator/       Main workflow coordinator
+  │   ├── document/           Invoice extraction agent
+  │   ├── vendor/             Supplier verification agent
+  │   ├── detect/             Fraud detection agent
+  │   ├── risk/               Risk assessment agent
+  │   ├── intel/              Intelligence search agent
+  │   └── audit/              Audit logging agent
+  ├── chains/                 LangChain processing chains
+  ├── tools/                  LangChain tools for agents
+  └── prompts/                Prompt templates
+
+shared/                        Shared utilities
+  ├── contracts/              Pydantic data models
+  ├── services/               Reusable services
+  └── utils/                  Helper functions
+
+frontend/                      SAP UI5 (future)
+  └── webapp/                 Fiori application
+
+infra/                         Infrastructure
+  ├── postgres/               Database schema
+  └── k8s/                    Kubernetes (optional)
+
+tests/                         Test suite
+docs/                          Documentation
+.github/workflows/             CI/CD pipelines
 ```
 
 ## Run locally
@@ -114,21 +140,37 @@ For Python development:
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-pip install -e ".[dev,agents,demo]"
+pip install -e ".[dev,agents,db]"
 pytest
 ruff check .
 ```
 
-## Hugging Face deployment
+## Deployment
 
-1. Create a new **Docker Space** named `finguard-ai-demo` under your Hugging Face account.
-2. In the GitHub repository settings, add an Actions secret named `HF_TOKEN` containing a Hugging Face write token.
-3. Add a repository Actions variable named `HF_SPACE_REPO` with the value `<your-hugging-face-username>/finguard-ai-demo` (use the exact Space ID shown by Hugging Face).
-4. Push to `main` or manually run **Deploy Hugging Face Space** under GitHub Actions. The workflow uploads the app source to your Space.
-5. The Space reads the Dockerfile and starts the app on port 7860.
-6. Configure future integration credentials as Space Secrets only when those integrations are implemented. Do not put secrets in GitHub files or README content.
+FinGuard AI supports two deployment targets:
 
-The GitHub repository remains the source of truth. The demo can be deployed independently and should contain only synthetic data.
+### SAP BTP Cloud Foundry (Production)
+
+For production deployment with SAP S/4HANA integration:
+
+```bash
+cf login
+cf push -f manifest.yml
+```
+
+Or use GitHub Actions: **Deploy to SAP BTP Cloud Foundry**
+
+See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for complete setup instructions.
+
+### Hugging Face Spaces (Public Demo)
+
+For public demonstration with synthetic data only:
+
+1. Create a Docker Space at https://huggingface.co/new-space
+2. Configure GitHub secrets: `HF_TOKEN` and variable `HF_SPACE_REPO`
+3. Run GitHub Actions: **Deploy to Hugging Face Space (Demo Only)**
+
+⚠️ **Never deploy real customer data or SAP credentials to Hugging Face.**
 
 ## MVP milestones
 

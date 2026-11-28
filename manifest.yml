@@ -1,0 +1,16 @@
+---
+applications:
+  - name: finguard-ai
+    memory: 1G
+    instances: 1
+    buildpacks:
+      - python_buildpack
+    command: uvicorn apps.api.main:app --host 0.0.0.0 --port $PORT
+    services:
+      - finguard-postgres
+    env:
+      PYTHONUNBUFFERED: "1"
+      APP_NAME: FinGuard AI
+      APP_ENV: production
+    routes:
+      - route: finguard-ai.cfapps.sap.hana.ondemand.com
