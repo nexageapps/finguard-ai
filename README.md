@@ -1,6 +1,8 @@
 <div align="center">
 
-# <img src="https://api.iconify.design/lucide/shield-check.svg?color=%230FAAFF" width="32" height="32" align="absmiddle" alt="FinGuard AI" /> FinGuard AI
+<img src="assets/finguard-logo.png" width="120" height="120" alt="FinGuard AI Logo" />
+
+# FinGuard AI
 
 ### Agentic Fraud Investigation & Invoice Verification Platform
 
@@ -198,6 +200,8 @@ curl -X POST http://localhost:8000/api/v1/assessments/demo \
 
 ```
 finguard-ai/
+├── assets/
+│   └── finguard-logo.png         # Project logo
 ├── backend/
 │   ├── api/routes/               # FastAPI routers (health, cases, assessments)
 │   ├── core/                     # Pydantic settings & async psycopg pool

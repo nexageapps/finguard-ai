@@ -144,9 +144,135 @@ sap.ui.define([
          */
         onViewCase: function(oEvent) {
             const oContext = oEvent.getSource().getBindingContext("dashboard");
+            if (!oContext) {
+                sap.m.MessageToast.show("No case data available");
+                return;
+            }
+            
             const oCase = oContext.getObject();
-            sap.m.MessageToast.show("View case: " + oCase.caseNumber);
-            // TODO: Navigate to case detail view
+            
+            // Show detailed dialog with case information
+            if (!this._oCaseDetailDialog) {
+                this._oCaseDetailDialog = new sap.m.Dialog({
+                    title: "Case Details: {caseNumber}",
+                    contentWidth: "700px",
+                    contentHeight: "600px",
+                    resizable: true,
+                    draggable: true,
+                    content: [
+                        new sap.ui.layout.form.SimpleForm({
+                            editable: false,
+                            layout: "ResponsiveGridLayout",
+                            content: [
+                                new sap.m.Label({ text: "Case Number" }),
+                                new sap.m.Text({ text: "{caseNumber}" }),
+                                
+                                new sap.m.Label({ text: "Invoice ID" }),
+                                new sap.m.Text({ text: "{invoiceId}" }),
+                                
+                                new sap.m.Label({ text: "Supplier" }),
+                                new sap.m.Text({ text: "{supplierName} ({supplierId})" }),
+                                
+                                new sap.m.Label({ text: "Amount" }),
+                                new sap.m.ObjectNumber({ 
+                                    number: "{invoiceAmount}", 
+                                    unit: "{currency}",
+                                    state: "Information"
+                                }),
+                                
+                                new sap.m.Label({ text: "Invoice Date" }),
+                                new sap.m.Text({ text: "{invoiceDate}" }),
+                                
+                                new sap.m.Label({ text: "Risk Level" }),
+                                new sap.m.ObjectStatus({
+                                    text: "{riskLevel}",
+                                    state: {
+                                        path: 'riskLevel',
+                                        formatter: this.formatRiskState.bind(this)
+                                    }
+                                }),
+                                
+                                new sap.m.Label({ text: "Risk Score" }),
+                                new sap.m.Text({ text: "{riskScore}/100" }),
+                                
+                                new sap.m.Label({ text: "Status" }),
+                                new sap.m.ObjectStatus({
+                                    text: "{status}",
+                                    state: {
+                                        path: 'status',
+                                        formatter: this.formatStatusState.bind(this)
+                                    }
+                                }),
+                                
+                                new sap.m.Label({ text: "Priority" }),
+                                new sap.m.Text({ text: "{priority}" }),
+                                
+                                new sap.m.Label({ text: "Created" }),
+                                new sap.m.Text({ text: "{createdAt}" })
+                            ]
+                        }),
+                        
+                        new sap.m.IconTabBar({
+                            items: [
+                                new sap.m.IconTabFilter({
+                                    text: "Risk Signals",
+                                    key: "signals",
+                                    icon: "sap-icon://warning",
+                                    content: [
+                                        new sap.m.Text({ 
+                                            text: "Risk signals will be loaded here from the API"
+                                        })
+                                    ]
+                                }),
+                                new sap.m.IconTabFilter({
+                                    text: "Documents",
+                                    key: "documents",
+                                    icon: "sap-icon://document",
+                                    content: [
+                                        new sap.m.Text({ 
+                                            text: "Documents will be loaded here"
+                                        })
+                                    ]
+                                }),
+                                new sap.m.IconTabFilter({
+                                    text: "Audit Trail",
+                                    key: "audit",
+                                    icon: "sap-icon://history",
+                                    content: [
+                                        new sap.m.Text({ 
+                                            text: "Audit trail will be loaded here"
+                                        })
+                                    ]
+                                })
+                            ]
+                        })
+                    ],
+                    buttons: [
+                        new sap.m.Button({
+                            text: "Run Assessment",
+                            type: "Emphasized",
+                            icon: "sap-icon://begin",
+                            press: function() {
+                                const oCaseData = this._oCaseDetailDialog.getModel().getData();
+                                this._oCaseDetailDialog.close();
+                                this.onAssessFromDialog(oCaseData.ID);
+                            }.bind(this)
+                        }),
+                        new sap.m.Button({
+                            text: "Close",
+                            press: function() {
+                                this._oCaseDetailDialog.close();
+                            }.bind(this)
+                        })
+                    ]
+                });
+                this.getView().addDependent(this._oCaseDetailDialog);
+            }
+            
+            // Set the case data to the dialog
+            const oCaseModel = new sap.ui.model.json.JSONModel(oCase);
+            this._oCaseDetailDialog.setModel(oCaseModel);
+            this._oCaseDetailDialog.open();
         },
 
         /**
@@ -154,8 +280,71 @@ sap.ui.define([
          */
         onAssess: function(oEvent) {
             const oContext = oEvent.getSource().getBindingContext("dashboard");
+            if (!oContext) {
+                sap.m.MessageToast.show("No case data available");
+                return;
+            }
+            
             const oCase = oContext.getObject();
-            this._oPresenter.onRunAssessment(oCase.ID, "full");
+            
+            sap.m.MessageBox.confirm(
+                `Run fraud assessment on case ${oCase.caseNumber}?\n\nThis will trigger the AI investigation workflow.`,
+                {
+                    title: "Confirm Assessment",
+                    actions: [sap.m.MessageBox.Action.YES, sap.m.MessageBox.Action.NO],
+                    emphasizedAction: sap.m.MessageBox.Action.YES,
+                    onClose: function(oAction) {
+                        if (oAction === sap.m.MessageBox.Action.YES) {
+                            this._runAssessment(oCase.ID, oCase.caseNumber);
+                        }
+                    }.bind(this)
+                }
+            );
+        },
+        
+        /**
+         * Run assessment from dialog
+         */
+        onAssessFromDialog: function(sCaseId) {
+            this._runAssessment(sCaseId, "this case");
+        },
+        
+        /**
+         * Execute assessment
+         * @private
+         */
+        _runAssessment: function(sCaseId, sCaseName) {
+            this.getView().setBusy(true);
+            
+            fetch('/api/v1/runAssessment', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    caseId: sCaseId,
+                    assessmentType: 'full'
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                sap.m.MessageBox.success(
+                    `Assessment started for ${sCaseName}.\n\nThe AI agents are now investigating this case.`,
+                    {
+                        title: "Assessment Running",
+                        onClose: function() {
+                            // Refresh the cases
+                            this._oPresenter.onInit();
+                        }.bind(this)
+                    }
+                );
+            })
+            .catch(error => {
+                sap.m.MessageBox.error("Failed to start assessment: " + error.message);
+            })
+            .finally(() => {
+                this.getView().setBusy(false);
+            });
         },
 
         /**
