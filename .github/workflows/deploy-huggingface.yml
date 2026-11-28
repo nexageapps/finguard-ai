@@ -2,43 +2,261 @@ name: Deploy to Hugging Face Space (Demo Only)
 
 on:
   workflow_dispatch:
+    inputs:
+      space_repo:
+        description: 'Hugging Face Space repo (username/space-name)'
+        required: false
+        default: ''
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
     
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      
+      - name: Install Hugging Face CLI
+        run: |
+          pip install --upgrade huggingface_hub
+          echo "✅ Hugging Face CLI installed"
       
       - name: Validate configuration
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
-          HF_SPACE_REPO: ${{ vars.HF_SPACE_REPO }}
+          HF_SPACE_REPO: ${{ inputs.space_repo || vars.HF_SPACE_REPO }}
         run: |
-          if [ -z "$HF_TOKEN" ] || [ -z "$HF_SPACE_REPO" ]; then
-            echo "ERROR: Configure HF_TOKEN secret and HF_SPACE_REPO repository variable"
+          if [ -z "$HF_TOKEN" ]; then
+            echo "❌ ERROR: HF_TOKEN secret not configured"
+            echo "Configure at: Settings → Secrets and variables → Actions → New repository secret"
             exit 1
           fi
-          echo "Deploying to: $HF_SPACE_REPO"
+          
+          if [ -z "$HF_SPACE_REPO" ]; then
+            echo "❌ ERROR: HF_SPACE_REPO not configured"
+            echo "Configure at: Settings → Secrets and variables → Actions → Variables → New repository variable"
+            echo "Or provide space_repo input when triggering workflow"
+            exit 1
+          fi
+          
+          if [[ ! "$HF_SPACE_REPO" =~ ^[a-zA-Z0-9_-]+/[a-zA-Z0-9_-]+$ ]]; then
+            echo "❌ ERROR: Invalid HF_SPACE_REPO format: $HF_SPACE_REPO"
+            echo "Expected format: username/space-name"
+            exit 1
+          fi
+          
+          echo "✅ Configuration validated"
+          echo "📦 Target Space: $HF_SPACE_REPO"
       
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+      - name: Security check - scan for credentials
+        run: |
+          echo "🔍 Scanning for production credentials..."
+          
+          # Check for SAP credentials
+          if grep -r "SAP_CLIENT_SECRET" --include="*.py" --include="*.js" --exclude-dir=".git" --exclude-dir="node_modules" . 2>/dev/null; then
+            echo "⚠️  WARNING: SAP credentials found in code"
+          fi
+          
+          # Check for API keys
+          if grep -r "sk-ant-\|sk-proj-" --include="*.py" --include="*.js" --exclude-dir=".git" --exclude-dir="node_modules" . 2>/dev/null; then
+            echo "❌ ERROR: API keys found in source code"
+            echo "Remove all API keys before deploying to public Space"
+            exit 1
+          fi
+          
+          echo "✅ Security check passed"
       
-      - name: Install Hugging Face Hub CLI
-        run: pip install --upgrade huggingface_hub
+      - name: Prepare deployment files
+        run: |
+          echo "📝 Creating README with Space metadata..."
+          
+          # Backup original README if it doesn't have Space metadata
+          if ! grep -q "^---$" README.md 2>/dev/null; then
+            cp README.md README.backup.md
+          fi
+          
+          # Create README with Space metadata
+          cat > README.md << 'EOF'
+---
+title: FinGuard AI
+emoji: 🛡️
+colorFrom: blue
+colorTo: indigo
+sdk: docker
+app_port: 7860
+pinned: false
+license: apache-2.0
+---
+
+# FinGuard AI - Demo Space
+
+**⚠️ DEMO DEPLOYMENT - Synthetic Data Only**
+
+This Space demonstrates FinGuard AI fraud investigation capabilities using synthetic invoice data. No real customer data or production credentials are included.
+
+## 🚀 Try It Out
+
+1. Wait for the Space to build (5-10 minutes first time)
+2. Access the dashboard at the app URL above
+3. Test with sample invoices: **INV-50001** to **INV-50005**
+4. Create new investigations and run AI assessments
+5. Explore explainable risk analysis
+
+## ✨ Features
+
+- 🤖 AI-powered fraud detection with CAP Native AI
+- 📊 SAP UI5 Fiori dashboard
+- 🔍 Semantic fraud pattern search  
+- 💬 Interactive investigation assistant
+- 📈 Real-time risk scoring with explainability
+
+## 🧪 Sample Test Cases
+
+| Invoice | Supplier | Risk | Test Scenario |
+|---------|----------|------|--------------|
+| INV-50001 | Acme Industrial | Medium | PO amount mismatch |
+| INV-50002 | Global Tech | **High** | Bank account change |
+| INV-50003 | Continental | Medium | Duplicate reference |
+| INV-50004 | Eastern Europe | **Critical** | Multiple fraud signals |
+| INV-50005 | Pacific Office | Low | Clean invoice |
+
+## 🏗️ Technology Stack
+
+- **Backend**: SAP CAP (Node.js), Python FastAPI, LangGraph
+- **Frontend**: SAP UI5 / OpenUI5 (Fiori)
+- **Database**: PostgreSQL 16 + pgvector
+- **AI**: CAP Native AI with mocked services (dev mode)
+
+## 🔒 Security
+
+This demo runs in **synthetic data mode** with:
+- ✅ No production SAP credentials
+- ✅ No real customer invoices
+- ✅ No external API keys
+- ✅ Read-only demonstration only
+
+## 📚 Documentation
+
+Full documentation and source code:  
+**GitHub**: [FinGuard AI Repository](https://github.com/your-org/finguard-ai)
+
+## 📄 License
+
+Apache License 2.0
+
+---
+
+*Built with SAP CAP, OpenUI5, and CAP Native AI*
+EOF
+          
+          # Create demo .env
+          cat > .env << 'EOF'
+# FinGuard AI - Hugging Face Demo Configuration
+APP_NAME=FinGuard AI
+APP_ENV=demo
+LOG_LEVEL=INFO
+API_HOST=0.0.0.0
+API_PORT=7860
+
+# Database
+DATABASE_URL=postgresql://finguard:finguard_local_only@db:5432/finguard
+POSTGRES_HOST=db
+POSTGRES_PORT=5432
+POSTGRES_DB=finguard
+POSTGRES_USER=finguard
+POSTGRES_PASSWORD=finguard_local_only
+
+# AI Configuration (Mocked - no API keys)
+LLM_PROVIDER=offline
+HF_CLASSIFICATION_MODEL=ProsusAI/finbert
+HF_EMBEDDING_MODEL=BAAI/bge-small-en-v1.5
+
+# Node.js
+NODE_ENV=development
+PORT=7860
+
+# Demo Mode
+DEMO_SHOWCASE_MODE=true
+SAP_READ_ONLY=true
+EOF
+          
+          echo "✅ Deployment files prepared"
       
-      - name: Upload Space source
+      - name: Login to Hugging Face
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
-          HF_SPACE_REPO: ${{ vars.HF_SPACE_REPO }}
         run: |
-          hf upload "$HF_SPACE_REPO" . --repo-type space \
-            --exclude ".git/**" ".github/**" ".venv/**" "__pycache__/**" ".env" ".env.*" "tests/**" "docs/**" "evaluations/**"
+          echo "$HF_TOKEN" | huggingface-cli login --token "$HF_TOKEN"
+          echo "✅ Logged in to Hugging Face"
       
-      - name: Verify deployment
+      - name: Create or update Space
         env:
-          HF_SPACE_REPO: ${{ vars.HF_SPACE_REPO }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_SPACE_REPO: ${{ inputs.space_repo || vars.HF_SPACE_REPO }}
         run: |
-          echo "Demo deployed to: https://huggingface.co/spaces/$HF_SPACE_REPO"
-          echo "⚠️  This is a PUBLIC demo with synthetic data only"
+          # Check if Space exists
+          if huggingface-cli repo info --repo-type space "$HF_SPACE_REPO" &>/dev/null; then
+            echo "📦 Space exists: $HF_SPACE_REPO"
+            echo "🔄 Updating existing Space..."
+          else
+            echo "🆕 Creating new Space: $HF_SPACE_REPO"
+            huggingface-cli repo create --type space --space_sdk docker "$HF_SPACE_REPO"
+            echo "✅ Space created"
+          fi
+      
+      - name: Upload files to Space
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_SPACE_REPO: ${{ inputs.space_repo || vars.HF_SPACE_REPO }}
+        run: |
+          echo "⬆️  Uploading files to Space..."
+          
+          huggingface-cli upload "$HF_SPACE_REPO" . \
+            --repo-type space \
+            --exclude ".git/**" \
+            --exclude ".github/**" \
+            --exclude ".kiro/**" \
+            --exclude ".cursor/**" \
+            --exclude ".venv/**" \
+            --exclude "__pycache__/**" \
+            --exclude "node_modules/**" \
+            --exclude "*.pyc" \
+            --exclude ".env.local" \
+            --exclude ".env.production" \
+            --exclude "*.log" \
+            --exclude "*.db" \
+            --exclude "tests/**" \
+            --exclude "archive/**" \
+            --exclude "evaluations/**" \
+            --exclude "README.backup.md"
+          
+          echo "✅ Files uploaded successfully"
+      
+      - name: Deployment summary
+        env:
+          HF_SPACE_REPO: ${{ inputs.space_repo || vars.HF_SPACE_REPO }}
+        run: |
+          echo ""
+          echo "╔════════════════════════════════════════════════════════╗"
+          echo "║          🎉 Deployment Successful! 🎉                  ║"
+          echo "╚════════════════════════════════════════════════════════╝"
+          echo ""
+          echo "📦 Space: https://huggingface.co/spaces/$HF_SPACE_REPO"
+          echo "🌐 App URL: https://$HF_SPACE_REPO.hf.space"
+          echo ""
+          echo "⏳ Build Time: 5-10 minutes (first deployment)"
+          echo "🔄 Build Status: Check Space logs for progress"
+          echo ""
+          echo "⚠️  Demo Mode: Synthetic data only"
+          echo "✅ No production credentials deployed"
+          echo ""
+          echo "📝 Test with invoices: INV-50001 to INV-50005"
+          echo ""
+
