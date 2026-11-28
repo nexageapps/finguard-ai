@@ -7,7 +7,7 @@ const config = {
   port: parseInt(process.env.POSTGRES_PORT || '5432'),
   database: process.env.POSTGRES_DB || 'finguard',
   user: process.env.POSTGRES_USER || 'finguard',
-  password: process.env.POSTGRES_PASSWORD || 'finguard123'
+  password: process.env.POSTGRES_PASSWORD || 'finguard_local_only'
 };
 
 async function deploySchema() {
@@ -20,7 +20,7 @@ async function deploySchema() {
     
     // Read and execute schema
     console.log('Reading schema.sql...');
-    const schemaSQL = fs.readFileSync(path.join(__dirname, 'db/schema.sql'), 'utf8');
+    const schemaSQL = fs.readFileSync(path.join(__dirname, 'db/schema-postgres.sql'), 'utf8');
     
     console.log('Deploying schema...');
     await client.query(schemaSQL);
@@ -35,9 +35,9 @@ async function deploySchema() {
     for (const row of caseRows) {
       const [ID, caseNumber, invoiceId, supplierId, supplierName, invoiceAmount, currency, invoiceDate, status, priority, riskLevel, riskScore] = row.split(',');
       await client.query(`
-        INSERT INTO finguard_Cases (ID, caseNumber, invoiceId, supplierId, supplierName, invoiceAmount, currency, invoiceDate, status, priority, riskLevel, riskScore)
+        INSERT INTO "finguard_Cases" ("ID", "caseNumber", "invoiceId", "supplierId", "supplierName", "invoiceAmount", "currency", "invoiceDate", "status", "priority", "riskLevel", "riskScore")
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-        ON CONFLICT (ID) DO NOTHING
+        ON CONFLICT ("ID") DO NOTHING
       `, [ID, caseNumber, invoiceId, supplierId, supplierName, parseFloat(invoiceAmount), currency, invoiceDate, status, priority, riskLevel, parseInt(riskScore)]);
     }
     console.log(`Loaded ${caseRows.length} cases`);
@@ -48,9 +48,9 @@ async function deploySchema() {
     for (const row of vendorRows) {
       const [ID, vendorId, vendorName, taxId, country, city, bankName, bankAccount, riskRating, blacklisted] = row.split(',');
       await client.query(`
-        INSERT INTO finguard_Vendors (ID, vendorId, vendorName, taxId, country, city, bankName, bankAccount, riskRating, blacklisted)
+        INSERT INTO "finguard_Vendors" ("ID", "vendorId", "vendorName", "taxId", "country", "city", "bankName", "bankAccount", "riskRating", "blacklisted")
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-        ON CONFLICT (ID) DO NOTHING
+        ON CONFLICT ("ID") DO NOTHING
       `, [ID, vendorId, vendorName, taxId, country, city, bankName, bankAccount, riskRating, blacklisted === 'true']);
     }
     console.log(`Loaded ${vendorRows.length} vendors`);
@@ -61,9 +61,9 @@ async function deploySchema() {
     for (const row of signalRows) {
       const [ID, caseRef_ID, signalCode, severity, category, description, confidence, source] = row.split(',');
       await client.query(`
-        INSERT INTO finguard_RiskSignals (ID, caseRef_ID, signalCode, severity, category, description, confidence, source)
+        INSERT INTO "finguard_RiskSignals" ("ID", "caseRef_ID", "signalCode", "severity", "category", "description", "confidence", "source")
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-        ON CONFLICT (ID) DO NOTHING
+        ON CONFLICT ("ID") DO NOTHING
       `, [ID, caseRef_ID, signalCode, severity, category, description, parseFloat(confidence), source]);
     }
     console.log(`Loaded ${signalRows.length} risk signals`);

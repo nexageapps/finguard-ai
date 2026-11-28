@@ -1,8 +1,10 @@
 sap.ui.define([
     "sap/ui/core/mvc/Controller",
+    "sap/ui/core/Fragment",
+    "sap/ui/model/json/JSONModel",
     "finguard/presenter/DashboardPresenter",
     "finguard/model/CaseModel"
-], function (Controller, DashboardPresenter, CaseModel) {
+], function (Controller, Fragment, JSONModel, DashboardPresenter, CaseModel) {
     "use strict";
 
     return Controller.extend("finguard.controller.Dashboard", {
@@ -14,9 +16,20 @@ sap.ui.define([
         },
 
         /**
-         * Handle tile press events
+         * Handle tile press events - get type from tile ID
          */
-        onTilePress: function(sTileType) {
+        onTilePress: function(oEvent) {
+            const sTileId = oEvent.getSource().getId();
+            let sTileType = "total";
+            
+            if (sTileId.includes("open")) {
+                sTileType = "open";
+            } else if (sTileId.includes("highRisk")) {
+                sTileType = "highRisk";
+            } else if (sTileId.includes("avgRisk")) {
+                sTileType = "investigating";
+            }
+            
             this._oPresenter.onTilePress(sTileType);
         },
 
@@ -24,7 +37,54 @@ sap.ui.define([
          * Handle new case button
          */
         onNewCase: function() {
-            this._oPresenter.onNewCase();
+            const that = this;
+            
+            if (!this._oNewCaseDialog) {
+                Fragment.load({
+                    name: "finguard.view.NewCaseDialog",
+                    controller: this
+                }).then(function(oDialog) {
+                    that._oNewCaseDialog = oDialog;
+                    that.getView().addDependent(oDialog);
+                    
+                    // Set initial data
+                    const oDialogModel = new JSONModel({
+                        invoiceId: "",
+                        supplierId: "",
+                        supplierName: "",
+                        invoiceAmount: 0,
+                        invoiceDate: new Date()
+                    });
+                    oDialog.setModel(oDialogModel, "newCase");
+                    oDialog.open();
+                }).catch(function(err) {
+                    // Fallback: show simple input dialog
+                    sap.m.MessageBox.show("New Case dialog - Feature coming soon!", {
+                        title: "Create Investigation",
+                        actions: [sap.m.MessageBox.Action.OK]
+                    });
+                });
+            } else {
+                this._oNewCaseDialog.open();
+            }
+        },
+
+        /**
+         * Handle create case from dialog
+         */
+        onCreateCase: function() {
+            const oDialogModel = this._oNewCaseDialog.getModel("newCase");
+            const oData = oDialogModel.getData();
+            
+            this._oPresenter.onCreateInvestigation(oData);
+            this._oNewCaseDialog.close();
+        },
+
+        /**
+         * Handle cancel new case dialog
+         */
+        onCancelNewCase: function() {
+            this._oNewCaseDialog.close();
         },
 
         /**

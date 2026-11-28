@@ -56,15 +56,21 @@ service FinguardService @(path: '/api/v1') {
   function searchSimilarFraud(
     description: String,
     limit: Integer
-  ) returns array of FraudIntelligence;
+  ) returns array of {
+    ID: UUID;
+    fraudType: String;
+    description: String;
+    severity: String;
+  };
   
   function getVendorRiskProfile(
     vendorId: String
   ) returns {
-    vendor: Vendors;
+    vendorId: String;
+    vendorName: String;
     riskScore: Integer;
-    recentCases: array of Cases;
-    signals: array of RiskSignals;
+    totalCases: Integer;
+    highRiskCases: Integer;
   };
 }
 

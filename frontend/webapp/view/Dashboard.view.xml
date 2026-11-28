@@ -56,7 +56,7 @@
                                             id="totalCasesTile"
                                             class="sapUiTinyMarginBegin sapUiTinyMarginTop tileLayout"
                                             header="Total Cases"
-                                            press="onTilePress('total')">
+                                            press="onTilePress">
                                             <TileContent>
                                                 <NumericContent
                                                     value="{dashboard>/statistics/totalCases}"
@@ -70,7 +70,7 @@
                                             id="openCasesTile"
                                             class="sapUiTinyMarginBegin sapUiTinyMarginTop tileLayout"
                                             header="Open Cases"
-                                            press="onTilePress('open')">
+                                            press="onTilePress">
                                             <TileContent>
                                                 <NumericContent
                                                     value="{dashboard>/statistics/openCases}"
@@ -84,7 +84,7 @@
                                             id="highRiskTile"
                                             class="sapUiTinyMarginBegin sapUiTinyMarginTop tileLayout"
                                             header="High Risk"
-                                            press="onTilePress('highRisk')">
+                                            press="onTilePress">
                                             <TileContent>
                                                 <NumericContent
                                                     value="{dashboard>/statistics/highRiskCases}"
@@ -97,7 +97,8 @@
                                         <GenericTile
                                             id="avgRiskTile"
                                             class="sapUiTinyMarginBegin sapUiTinyMarginTop tileLayout"
-                                            header="Avg Risk Score">
+                                            header="Avg Risk Score"
+                                            press="onTilePress">
                                             <TileContent>
                                                 <NumericContent
                                                     value="{dashboard>/statistics/avgRiskScore}"
