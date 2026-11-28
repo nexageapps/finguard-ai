@@ -48,33 +48,21 @@
 
 The repository currently contains two complementary backend entry points sharing the PostgreSQL database and UI5 frontend:
 
-```
-┌──────────────────────────────────────────────────────────────┐
-│                 SAP UI5 Frontend (OpenUI5)                   │
-│             frontend/webapp/ (MVP: Model-View-Presenter)     │
-└───────────────┬──────────────────────────────┬───────────────┘
-                │ Port 4004 (UI + OData API)   │ Port 8000 (REST API)
-┌───────────────▼──────────────┐ ┌─────────────▼───────────────┐
-│  Node.js / Express + SAP CAP │ │   Python FastAPI Backend    │
-│      backend/server.js       │ │       backend/main.py       │
-│  • /api/v1/Cases             │ │  • /health                  │
-│  • /api/v1/RiskSignals       │ │  • /api/v1/assessments/demo │
-│  • /api/v1/Vendors           │ │  • /api/v1/cases (stub)     │
-│  • /api/v1/lookupInvoice/:id │ │  • /api/v1/assessments(stub)│
-│  • /api/v1/createInvestigation│ └─────────────┬───────────────┘
-│  • /api/v1/runAssessment     │               │
-└───────────────┬──────────────┘   ┌───────────▼───────────────┐
-                │                  │ Shared Rules & Contracts  │
-                │                  │ shared/services/detection │
-                │                  │ middleware/sap/odata_client│
-                │                  │ ai/agents/orchestrator    │
-                │                  └───────────┬───────────────┘
-                └──────────────┬───────────────┘
-                               ▼
-              ┌─────────────────────────────────┐
-              │   PostgreSQL 16 + pgvector      │
-              │  infra/postgres/ & backend/db/  │
-              └─────────────────────────────────┘
+```mermaid
+flowchart TB
+    UI["SAP UI5 Frontend (frontend/webapp - OpenUI5 MVP)"]
+    CAP["Node.js / Express + SAP CAP (backend/server.js - Port 4004)"]
+    API["Python FastAPI Backend (backend/main.py - Port 8000)"]
+    CORE["Shared Rules, SAP OData Client & LangGraph Orchestrator"]
+    SAP["SAP S/4HANA OData APIs (Optional Read-Only)"]
+    DB["PostgreSQL 16 + pgvector (infra/postgres & backend/db)"]
+
+    UI -->|"Port 4004 (UI + OData API)"| CAP
+    UI -->|"Port 8000 (REST API)"| API
+    API --> CORE
+    CORE --> SAP
+    CAP --> DB
+    API --> DB
 ```
 
 For detailed design notes, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/SAP_INTEGRATION.md](docs/SAP_INTEGRATION.md).
@@ -212,14 +200,13 @@ finguard-ai/
 │   ├── package.json              # Node.js / CAP dependencies
 │   └── server.js                 # Express server + OData endpoints + scoring engine
 ├── frontend/
-│   ├── webapp/                   # OpenUI5 application (MVP pattern)
-│   │   ├── controller/           # Dashboard, Home, Assessment, App controllers
-│   │   ├── model/                # CaseModel, models, formatter
-│   │   ├── presenter/            # DashboardPresenter
-│   │   ├── view/                 # XML views & NewCaseDialog fragment
-│   │   ├── manifest.json         # UI5 app descriptor
-│   │   └── index.html            # UI5 bootstrap (OpenUI5 CDN)
-│   └── README.md                 # Frontend notes
+│   └── webapp/                   # OpenUI5 application (MVP pattern)
+│       ├── controller/           # Dashboard & App controllers
+│       ├── model/                # CaseModel, models, formatter
+│       ├── presenter/            # DashboardPresenter
+│       ├── view/                 # Dashboard & App XML views, NewCaseDialog fragment
+│       ├── manifest.json         # UI5 app descriptor
+│       └── index.html            # UI5 bootstrap (OpenUI5 CDN)
 ├── ai/
 │   ├── agents/orchestrator/      # LangGraph workflow (graph.py, state.py)
 │   ├── agents/{document,vendor,detect,intel,risk,audit}/  # Agent scaffolds
@@ -234,7 +221,13 @@ finguard-ai/
 │   ├── init.sql                  # FastAPI/pgvector DDL
 │   └── sample_data.sql           # Sample fraud cases, signals & advisories
 ├── tests/                        # Pytest suite
-├── docs/                         # Architecture, deployment, SAP integration guides
+├── docs/                         # All project documentation (.md)
+│   ├── ARCHITECTURE.md           # System architecture & Mermaid diagrams
+│   ├── DEPLOYMENT.md             # Cloud Foundry & local deployment guide
+│   ├── DEPLOY_HUGGINGFACE.md     # Hugging Face Spaces demo deployment guide
+│   ├── FRONTEND.md               # SAP UI5 frontend guide
+│   └── SAP_INTEGRATION.md        # SAP S/4HANA OData integration guide
+├── archive/                      # Archived logs, stale docs, obsolete schemas & prototypes
 ├── .github/workflows/            # CI, Cloud Foundry, and HF Spaces workflows
 ├── Dockerfile                    # Python 3.12 container (port 7860)
 ├── docker-compose.yml            # API + pgvector PostgreSQL 16
@@ -284,7 +277,8 @@ make test           # pytest -v
   docker run -p 7860:7860 finguard-ai
   ```
 - **SAP BTP Cloud Foundry:** See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), `manifest.yml`, and `.github/workflows/deploy-cf.yml`.
-- **Hugging Face Spaces (Demo Only):** See [DEPLOY_HUGGINGFACE.md](DEPLOY_HUGGINGFACE.md), `deploy-hf.sh`, and `.github/workflows/deploy-huggingface.yml`. Never deploy real customer data or SAP credentials to public demos.
+- **Hugging Face Spaces (Demo Only):** See [docs/DEPLOY_HUGGINGFACE.md](docs/DEPLOY_HUGGINGFACE.md), `deploy-hf.sh`, and `.github/workflows/deploy-huggingface.yml`. Never deploy real customer data or SAP credentials to public demos.
+- **Documentation Index:** [Architecture](docs/ARCHITECTURE.md) • [Frontend Guide](docs/FRONTEND.md) • [SAP Integration](docs/SAP_INTEGRATION.md) • [Deployment](docs/DEPLOYMENT.md) • [Hugging Face Demo](docs/DEPLOY_HUGGINGFACE.md)
 
 ---
 

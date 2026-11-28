@@ -6,74 +6,40 @@ FinGuard AI is an intelligence-driven fraud investigation platform specifically 
 
 ## High-Level Architecture
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                     SAP S/4HANA                             │
-│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐     │
-│  │   Supplier   │  │   Invoice    │  │      PO      │     │
-│  │    Master    │  │   Document   │  │   Document   │     │
-│  └──────────────┘  └──────────────┘  └──────────────┘     │
-└──────────────────────┬──────────────────────────────────────┘
-                       │ OData APIs (OAuth2, Read-only)
-┌──────────────────────▼──────────────────────────────────────┐
-│                   MIDDLEWARE LAYER                          │
-│  ┌────────────────────────────────────────────────────────┐ │
-│  │   SAP OData Client (middleware/sap/)                   │ │
-│  │   - Authentication & token management                  │ │
-│  │   - Request/response mapping                           │ │
-│  │   - Error handling & retries                           │ │
-│  └────────────────────────────────────────────────────────┘ │
-└──────────────────────┬──────────────────────────────────────┘
-                       │
-┌──────────────────────▼──────────────────────────────────────┐
-│                    BACKEND (FastAPI)                        │
-│  ┌────────────────────────────────────────────────────────┐ │
-│  │   REST API (backend/api/)                              │ │
-│  │   - /api/v1/cases      - Case management               │ │
-│  │   - /api/v1/assessments - Risk assessment              │ │
-│  │   - /health            - Health check                  │ │
-│  └────────────────────────────────────────────────────────┘ │
-└──────────────────────┬──────────────────────────────────────┘
-                       │
-┌──────────────────────▼──────────────────────────────────────┐
-│                   AI AGENT LAYER                            │
-│  ┌────────────────────────────────────────────────────────┐ │
-│  │   LangGraph Orchestrator (ai/agents/orchestrator/)     │ │
-│  │                                                        │ │
-│  │   ┌──────────────┐  ┌──────────────┐  ┌────────────┐ │ │
-│  │   │  Document    │  │   Vendor     │  │   Detect   │ │ │
-│  │   │    Agent     │  │    Agent     │  │    Agent   │ │ │
-│  │   └──────────────┘  └──────────────┘  └────────────┘ │ │
-│  │                                                        │ │
-│  │   ┌──────────────┐  ┌──────────────┐  ┌────────────┐ │ │
-│  │   │    Intel     │  │     Risk     │  │   Audit    │ │ │
-│  │   │    Agent     │  │     Agent    │  │   Agent    │ │ │
-│  │   └──────────────┘  └──────────────┘  └────────────┘ │ │
-│  └────────────────────────────────────────────────────────┘ │
-│  ┌────────────────────────────────────────────────────────┐ │
-│  │   LangChain Tools (ai/tools/)                          │ │
-│  │   - SAP data retrieval                                 │ │
-│  │   - Vector similarity search                           │ │
-│  │   - Risk calculations                                  │ │
-│  └────────────────────────────────────────────────────────┘ │
-└──────────────────────┬──────────────────────────────────────┘
-                       │
-┌──────────────────────▼──────────────────────────────────────┐
-│              DATA LAYER (PostgreSQL + pgvector)             │
-│  ┌─────────────────────┐  ┌─────────────────────────────┐  │
-│  │   Fraud Cases       │  │   Intelligence Sources      │  │
-│  │   - Case state      │  │   - Publisher info          │  │
-│  │   - Risk level      │  │   - Retrieved articles      │  │
-│  │   - Investigation   │  │   - Vector embeddings       │  │
-│  │     timeline        │  │   - Fraud patterns          │  │
-│  └─────────────────────┘  └─────────────────────────────┘  │
-│  ┌─────────────────────┐  ┌─────────────────────────────┐  │
-│  │   Fraud Signals     │  │   Audit Trail               │  │
-│  │   - Detection code  │  │   - Agent actions           │  │
-│  │   - Severity        │  │   - Evidence chain          │  │
-│  │   - Evidence JSON   │  │   - Reviewer decisions      │  │
-│  └─────────────────────┘  └─────────────────────────────┘  │
-└─────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TB
+    SAP["SAP S/4HANA (Supplier Master, Invoices, Purchase Orders)"]
+    MW["Middleware Layer - SAP OData Client (middleware/sap/odata_client.py)"]
+    UI["SAP UI5 Frontend (frontend/webapp - OpenUI5 MVP)"]
+    CAP["Node.js / Express + SAP CAP (backend/server.js - Port 4004)"]
+    API["Python FastAPI Backend (backend/main.py - Port 8000)"]
+    RULES["Shared Deterministic Rules & Contracts (shared/services/detection/rules.py)"]
+    ORCH["LangGraph Orchestrator (ai/agents/orchestrator/graph.py)"]
+    DOC["Document Agent"]
+    VEND["Vendor Agent"]
+    DET["Detect Agent"]
+    INT["Intel Agent"]
+    RISK["Risk Agent"]
+    AUD["Audit Agent"]
+    DB["PostgreSQL 16 + pgvector (infra/postgres & backend/db)"]
+
+    UI -->|"Port 4004 (UI + OData API)"| CAP
+    UI -->|"Port 8000 (REST API)"| API
+    SAP -->|"OData APIs (OAuth2 Read-only)"| MW
+    MW --> API
+    API --> RULES
+    API --> ORCH
+    ORCH --> DOC
+    DOC --> VEND
+    DOC --> DET
+    DOC --> INT
+    VEND --> RISK
+    DET --> RISK
+    INT --> RISK
+    RISK --> AUD
+    CAP --> DB
+    API --> DB
+    AUD --> DB
 ```
 
 ## Component Responsibilities
@@ -150,10 +116,16 @@ FinGuard AI is an intelligence-driven fraud investigation platform specifically 
 #### `ai/agents/orchestrator/`
 LangGraph workflow that coordinates all specialist agents:
 
-```python
-Document → ┬→ Vendor
-           ├→ Detect    ┬→ Risk → Audit → END
-           └→ Intel     ┘
+```mermaid
+flowchart LR
+    DOC["Document Agent"] --> VEND["Vendor Agent"]
+    DOC --> DET["Detect Agent"]
+    DOC --> INT["Intel Agent"]
+    VEND --> RISK["Risk Agent"]
+    DET --> RISK
+    INT --> RISK
+    RISK --> AUD["Audit Agent"]
+    AUD --> DONE["END"]
 ```
 
 **Workflow:**

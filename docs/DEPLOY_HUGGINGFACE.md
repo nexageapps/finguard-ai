@@ -313,7 +313,7 @@ For demo purposes, **CPU Basic is sufficient**.
 
 - Hugging Face Spaces Docs: https://huggingface.co/docs/hub/spaces
 - Docker Spaces Guide: https://huggingface.co/docs/hub/spaces-sdks-docker
-- FinGuard Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- FinGuard Architecture: [ARCHITECTURE.md](ARCHITECTURE.md)
 
 ---
 
