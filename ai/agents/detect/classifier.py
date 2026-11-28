@@ -1,5 +1,6 @@
 """Tier-2 text fraud classifier with optional Hugging Face Inference / transformers support."""
 
+import logging
 import math
 import re
 from collections.abc import Callable
@@ -8,6 +9,8 @@ import httpx
 
 from backend.core.config import settings
 from shared.contracts.risk import MLSignalScore
+
+logger = logging.getLogger(__name__)
 
 # Transparent baseline logistic weights for offline/demo scoring when HF weights are unavailable.
 _FRAUD_CUE_WEIGHTS: dict[str, float] = {
@@ -93,7 +96,8 @@ class FraudTextClassifier:
                 label="suspicious" if prob >= 0.5 else "normal",
                 matched_cues=self._find_cues(text),
             )
-        except Exception:
+        except (httpx.HTTPError, ValueError, TypeError) as exc:
+            logger.warning("HF inference classification failed, falling back: %s", exc)
             return None
 
     @staticmethod
@@ -131,7 +135,8 @@ class FraudTextClassifier:
                 label="suspicious" if prob >= 0.5 else "normal",
                 matched_cues=self._find_cues(text),
             )
-        except Exception:
+        except (httpx.HTTPError, ValueError, TypeError) as exc:
+            logger.warning("HF inference classification failed, falling back: %s", exc)
             return None
 
     def _score_offline_logistic(self, text: str) -> MLSignalScore:

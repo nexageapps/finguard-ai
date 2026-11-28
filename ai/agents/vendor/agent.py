@@ -2,6 +2,8 @@
 
 from datetime import UTC, datetime
 
+import httpx
+
 from middleware.sap.odata_client import SAPClient
 from shared.contracts.risk import AuditEvent, InvestigationRequest, RiskSignal
 
@@ -21,26 +23,29 @@ def run_vendor_agent(
             try:
                 sap_supplier = client.get_supplier(request.supplier_id)
                 sap_status = "found" if sap_supplier else "not_found"
-            except Exception as exc:  # pragma: no cover - defensive fallback for live SAP
+            except (httpx.HTTPError, ValueError) as exc:  # pragma: no cover - live SAP fallback
                 sap_status = f"error:{type(exc).__name__}"
     finally:
         if owns_client:
             client.close()
 
     signals: list[RiskSignal] = []
-    if request.days_since_bank_change is not None and request.days_since_bank_change <= 30:
-        if not request.bank_account_changed:
-            signals.append(
-                RiskSignal(
-                    code="RECENT_VENDOR_BANK_CHANGE",
-                    severity="high",
-                    explanation=(
-                        f"Supplier bank details changed {request.days_since_bank_change} days ago "
-                        "(within 30-day high-risk window)."
-                    ),
-                    source="vendor-agent",
-                )
+    if (
+        request.days_since_bank_change is not None
+        and request.days_since_bank_change <= 30
+        and not request.bank_account_changed
+    ):
+        signals.append(
+            RiskSignal(
+                code="RECENT_VENDOR_BANK_CHANGE",
+                severity="high",
+                explanation=(
+                    f"Supplier bank details changed {request.days_since_bank_change} days ago "
+                    "(within 30-day high-risk window)."
+                ),
+                source="vendor-agent",
             )
+        )
 
     verification = {
         "status": "flagged" if (request.bank_account_changed or signals) else "verified",

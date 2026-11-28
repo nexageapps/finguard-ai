@@ -1,6 +1,7 @@
 """Semantic fraud advisory store with optional Hugging Face / pgvector integration."""
 
 import hashlib
+import logging
 import math
 import re
 from collections.abc import Callable
@@ -9,6 +10,8 @@ import httpx
 
 from backend.core.config import settings
 from shared.contracts.risk import IntelMatch
+
+logger = logging.getLogger(__name__)
 
 _DEFAULT_ADVISORIES: list[dict[str, str]] = [
     {
@@ -102,8 +105,8 @@ class HFEmbeddingClient:
                     floats = [float(x) for x in vec]
                     norm = math.sqrt(sum(v * v for v in floats))
                     return [v / norm for v in floats] if norm > 0 else floats
-            except Exception:
-                pass
+            except (httpx.HTTPError, ValueError, TypeError) as exc:
+                logger.warning("HF embedding request failed, using offline hash vectors: %s", exc)
         return _hash_embed(text)
 
 

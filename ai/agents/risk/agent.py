@@ -1,11 +1,14 @@
 """Risk synthesis specialist agent (Tier-3 narrative reasoning over Tier-1/2 evidence)."""
 
+import logging
 from datetime import UTC, datetime
 from uuid import uuid4
 
 from pydantic import BaseModel, Field
 
 from backend.core.config import settings
+
+logger = logging.getLogger(__name__)
 from shared.contracts.risk import (
     AuditEvent,
     IntelMatch,
@@ -104,7 +107,8 @@ def _synthesize_with_llm(
         result = llm.invoke(prompt)
         if isinstance(result, _RiskNarrative):
             return result
-    except Exception:
+    except (ImportError, RuntimeError, ValueError) as exc:
+        logger.warning("LLM risk synthesis failed, using deterministic summary: %s", exc)
         return None
     return None
 
