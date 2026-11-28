@@ -384,24 +384,65 @@ sap.ui.define([
             })
             .then(data => {
                 console.log("Assessment data:", data);
-                MessageBox.success(
-                    "Assessment started for " + sCaseName + ".\n\nThe AI agents are now investigating this case.",
-                    {
-                        title: "Assessment Running",
-                        onClose: function() {
-                            // Refresh the cases
-                            this._oPresenter.onInit();
-                        }.bind(this)
-                    }
-                );
+                
+                // Show initial message
+                MessageToast.show("Assessment started - AI agents analyzing...");
+                
+                // Poll for completion after 3 seconds
+                setTimeout(() => {
+                    this._checkAssessmentCompletion(data.ID, sCaseName);
+                }, 3000);
             })
             .catch(error => {
                 console.error("Assessment error:", error);
                 MessageBox.error("Failed to start assessment: " + error.message);
-            })
-            .finally(() => {
                 this.getView().setBusy(false);
             });
+        },
+        
+        /**
+         * Check if assessment completed
+         * @private
+         */
+        _checkAssessmentCompletion: function(sAssessmentId, sCaseName) {
+            fetch('/api/v1/Assessments/' + sAssessmentId)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status === 'completed') {
+                        this.getView().setBusy(false);
+                        
+                        // Parse findings
+                        const findings = typeof data.findings === 'string' 
+                            ? JSON.parse(data.findings) 
+                            : data.findings;
+                        
+                        // Show results dialog
+                        MessageBox.information(
+                            "Assessment Complete!\n\n" +
+                            "Case: " + sCaseName + "\n" +
+                            "ML Score: " + findings.fraudDetection.mlScore.toFixed(1) + "/100\n" +
+                            "Confidence: " + (findings.fraudDetection.confidence * 100).toFixed(0) + "%\n\n" +
+                            "Recommendation: " + data.recommendation,
+                            {
+                                title: "AI Assessment Results",
+                                onClose: () => {
+                                    // Refresh cases
+                                    this._oPresenter.onInit();
+                                }
+                            }
+                        );
+                    } else {
+                        // Still running, check again
+                        setTimeout(() => {
+                            this._checkAssessmentCompletion(sAssessmentId, sCaseName);
+                        }, 1000);
+                    }
+                })
+                .catch(error => {
+                    console.error("Error checking assessment:", error);
+                    this.getView().setBusy(false);
+                    MessageBox.error("Failed to get assessment results");
+                });
         },
 
         /**

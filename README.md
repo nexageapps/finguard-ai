@@ -33,14 +33,19 @@
   - Runs deterministic invoice risk scoring on investigation creation and records risk signals and audit trail entries.
   - Includes SAP CAP CDS models (`backend/db/schema.cds`) and service definitions (`backend/srv/finguard-service.cds`).
 - **Python FastAPI Service (`backend/main.py`)**:
-  - Provides `/health` and `/api/v1/assessments/demo` backed by deterministic Pydantic-validated rules (`shared/services/detection/rules.py`).
-  - Exposes scaffolded routes for `/api/v1/cases` and `/api/v1/assessments` (currently `501 Not Implemented` while agent integration is in progress).
+  - Provides `/health`, `POST /api/v1/assessments/demo` (deterministic rules in `shared/services/detection/rules.py`), and `POST /api/v1/assessments/` (full LangGraph multi-agent workflow).
+  - Exposes `/api/v1/cases` routes as `501 Not Implemented` stubs pending PostgreSQL repository wiring.
+- **LangGraph Multi-Agent Pipeline (`ai/agents/`)**:
+  - Orchestrates `document` → parallel (`vendor`, `detect`, `intel`) → `risk` → `audit` in `ai/agents/orchestrator/graph.py`.
+  - **Tier-1 Rules + Tier-2 Hugging Face Scoring (`ai/agents/detect/`)**: Combines deterministic rules with `FraudTextClassifier` (Hugging Face Inference API / `transformers` / offline logistic fallback) using a rule-floor fusion formula (`blend_risk_scores`).
+  - **Semantic Advisory Search (`ai/agents/intel/`, `shared/services/vectorstore/advisories.py`)**: Correlates invoices against fraud advisories (CERT NZ, Scamwatch AU, FBI IC3) via `HFEmbeddingClient` + `AdvisoryStore`.
+  - **Tier-3 Risk Synthesis & Audit (`ai/agents/risk/`, `ai/agents/audit/`)**: Uses `ChatAnthropic` structured output when `ANTHROPIC_API_KEY` is set (with deterministic summary fallback) and appends timestamped provenance.
 - **SAP S/4HANA OData Client (`middleware/sap/odata_client.py`)**: Read-only `httpx` client for `API_BUSINESS_PARTNER` (`A_Supplier`), `API_SUPPLIERINVOICE_PROCESS_SRV` (`A_SupplierInvoice`), and `API_PURCHASEORDER_PROCESS_SRV` (`A_PurchaseOrder`).
 - **PostgreSQL + `pgvector` Schemas (`infra/postgres/`, `backend/db/`)**: Relational schemas and sample data scripts for cases, signals, vendors, audit entries, and vector-enabled fraud intelligence.
 
-### Scaffolded / In-Progress Capabilities
-- **LangGraph Multi-Agent Workflow (`ai/agents/orchestrator/graph.py`)**: Graph topology connecting `document` → parallel (`vendor`, `detect`, `intel`) → `risk` → `audit`, with placeholder nodes ready for specialist agent implementations under `ai/agents/`.
-- **ML & Vector Similarity Search**: `pgvector` tables (`finguard_FraudIntelligence`, `intelligence_sources`) and `ai/chains/`, `ai/tools/`, `ai/prompts/` packages are scaffolded for future semantic fraud search and ML/LLM scoring.
+### Planned / Next Enhancements
+- **PostgreSQL Case Persistence & Live `pgvector` Queries**: Wire `backend/api/routes/cases.py`, `middleware/database/repositories/`, and `pgvector` SQL queries for `finguard_FraudIntelligence`.
+- **Node.js Async Agent Bridge**: Connect `POST /api/v1/runAssessment` in `backend/server.js` to FastAPI `POST /api/v1/assessments/`.
 
 ---
 
@@ -53,19 +58,21 @@ flowchart TB
     UI["SAP UI5 Frontend (frontend/webapp - OpenUI5 MVP)"]
     CAP["Node.js / Express + SAP CAP (backend/server.js - Port 4004)"]
     API["Python FastAPI Backend (backend/main.py - Port 8000)"]
-    CORE["Shared Rules, SAP OData Client & LangGraph Orchestrator"]
+    ORCH["LangGraph Orchestrator (Document -> Vendor, Detect, Intel -> Risk -> Audit)"]
+    HF["Hugging Face Inference API / Embeddings & Anthropic LLM (Optional)"]
     SAP["SAP S/4HANA OData APIs (Optional Read-Only)"]
     DB["PostgreSQL 16 + pgvector (infra/postgres & backend/db)"]
 
     UI -->|"Port 4004 (UI + OData API)"| CAP
     UI -->|"Port 8000 (REST API)"| API
-    API --> CORE
-    CORE --> SAP
+    API --> ORCH
+    ORCH --> HF
+    ORCH --> SAP
     CAP --> DB
     API --> DB
 ```
 
-For detailed design notes, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/SAP_INTEGRATION.md](docs/SAP_INTEGRATION.md).
+For detailed design and mathematical specifications, see [docs/TECHNICAL_SPEC.md](docs/TECHNICAL_SPEC.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and [docs/SAP_INTEGRATION.md](docs/SAP_INTEGRATION.md).
 
 ---
 
@@ -157,28 +164,28 @@ Used by `POST /api/v1/createInvestigation` and the UI5 New Investigation dialog:
 | `INV-50004` | Eastern Europe Logistics | `$88,000.00` | `$75,000.00` | Bank changed + PO mismatch + high value + round amount |
 | `INV-50005` | Pacific Office Supplies | `$2,500.00` | `$2,500.00` | Clean |
 
-### 2. FastAPI Demo Assessment (`POST /api/v1/assessments/demo`)
-Implemented in `shared/services/detection/rules.py` (`assess_demo_invoice`):
+### 2. FastAPI Assessments (`POST /api/v1/assessments/demo` & `POST /api/v1/assessments/`)
+Implemented in `shared/services/detection/rules.py` and `ai/agents/`:
 
-| Signal Code | Condition | Points | Severity |
-|---|---|---|---|
-| `PO_AMOUNT_MISMATCH` | `|invoice_amount - purchase_order_amount| > max(po * 0.02, 1.0)` | +30 | `medium` |
-| `BANK_CHANGE_REQUIRES_VERIFICATION` | `bank_account_changed` is `true` | +50 | `high` |
-| `POSSIBLE_DUPLICATE` | `duplicate_reference` is `true` | +40 | `high` |
-
+- **Deterministic Rules (`POST /api/v1/assessments/demo`):**
+  - `PO_AMOUNT_MISMATCH`: `+35` (`>10%`) or `+30` (`2–10%`) when variance exceeds `max(po * 0.02, 1.0)`
+  - `BANK_CHANGE_REQUIRES_VERIFICATION`: `+50` (`high`)
+  - `POSSIBLE_DUPLICATE`: `+40` (`high`)
+  - `HIGH_VALUE`: `+10` (`> $50,000`), `ROUND_AMOUNT`: `+5` (`% 1000 == 0`)
+- **Full Agentic Pipeline (`POST /api/v1/assessments/`):**
+  - Adds specialist checks (`RECENT_VENDOR_BANK_CHANGE`, `MISSING_PO_REFERENCE`), Tier-2 `FraudTextClassifier` (`ML_TEXT_ANOMALY` when `p >= 0.65`), semantic advisory matches (`AdvisoryStore`), and hybrid fusion (`max(rule_score, round(0.65 * rule_score + 0.35 * 100 * p_ml))`).
 - **Risk Levels:** `high` (`>= 40`), `medium` (`30–39`), `low` (`< 30`)
 
-Example request:
+Example full-agentic request:
 ```bash
-curl -X POST http://localhost:8000/api/v1/assessments/demo \
+curl -X POST http://localhost:8000/api/v1/assessments/ \
   -H "Content-Type: application/json" \
   -d '{
-    "invoice_reference": "SYN-1003",
-    "supplier_id": "SUP-003",
-    "invoice_amount": 1200,
-    "purchase_order_amount": 1000,
-    "bank_account_changed": false,
-    "duplicate_reference": false
+    "invoice_reference": "SYN-AI-2001",
+    "supplier_id": "VEND-7823",
+    "invoice_amount": 15420.50,
+    "purchase_order_amount": 15000.00,
+    "invoice_text": "Urgent request: please remit to new bank details and updated iban immediately."
   }'
 ```
 
@@ -209,20 +216,28 @@ finguard-ai/
 │       └── index.html            # UI5 bootstrap (OpenUI5 CDN)
 ├── ai/
 │   ├── agents/orchestrator/      # LangGraph workflow (graph.py, state.py)
-│   ├── agents/{document,vendor,detect,intel,risk,audit}/  # Agent scaffolds
-│   ├── chains/, prompts/, tools/ # LangChain scaffolds
+│   ├── agents/document/          # Invoice/PO reconciliation agent
+│   ├── agents/vendor/            # SAP supplier & bank-change agent
+│   ├── agents/detect/            # Tier-1 rules + Tier-2 HF/offline text classifier
+│   ├── agents/intel/             # Semantic fraud advisory retrieval agent
+│   ├── agents/risk/              # Evidence synthesis & LLM/deterministic narrative
+│   ├── agents/audit/             # Provenance logging & human-review routing
+│   └── chains/, prompts/, tools/ # Reserved LangChain extension packages
 ├── middleware/
 │   ├── sap/odata_client.py       # Read-only SAP S/4HANA OData client
 │   └── database/                 # Database repository package
 ├── shared/
 │   ├── contracts/                # Pydantic models (case, risk, health)
-│   └── services/detection/       # Deterministic demo rules (rules.py)
+│   └── services/
+│       ├── detection/rules.py    # Deterministic rules & score-fusion logic
+│       └── vectorstore/          # AdvisoryStore & HFEmbeddingClient
 ├── infra/postgres/
 │   ├── init.sql                  # FastAPI/pgvector DDL
 │   └── sample_data.sql           # Sample fraud cases, signals & advisories
-├── tests/                        # Pytest suite
+├── tests/                        # Pytest suite (agents, API, detection, graph, SAP)
 ├── docs/                         # All project documentation (.md)
 │   ├── ARCHITECTURE.md           # System architecture & Mermaid diagrams
+│   ├── TECHNICAL_SPEC.md         # 3-tier scoring, contracts, HF & evaluation spec
 │   ├── DEPLOYMENT.md             # Cloud Foundry & local deployment guide
 │   ├── DEPLOY_HUGGINGFACE.md     # Hugging Face Spaces demo deployment guide
 │   ├── FRONTEND.md               # SAP UI5 frontend guide
@@ -247,7 +262,7 @@ Copy `.env.example` to `.env` to configure:
 - **App:** `APP_NAME`, `APP_ENV`, `LOG_LEVEL`, `API_HOST`, `API_PORT`
 - **Database:** `DATABASE_URL` (default `postgresql://finguard:finguard_local_only@localhost:5432/finguard`)
 - **SAP S/4HANA (optional):** `SAP_BASE_URL`, `SAP_CLIENT_ID`, `SAP_CLIENT_SECRET`, `SAP_TIMEOUT`
-- **LLM & Observability (optional):** `LLM_PROVIDER`, `LLM_MODEL`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `LANGSMITH_TRACING`, `LANGSMITH_API_KEY`, `LANGSMITH_PROJECT`
+- **LLM, Hugging Face & Observability (optional):** `LLM_PROVIDER`, `LLM_MODEL`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `HUGGINGFACE_API_KEY`, `HF_CLASSIFICATION_MODEL`, `HF_EMBEDDING_MODEL`, `LANGSMITH_TRACING`, `LANGSMITH_API_KEY`, `LANGSMITH_PROJECT`
 - **n8n (optional):** `N8N_BASE_URL`, `N8N_WEBHOOK_SECRET`
 
 ### Node.js Backend (`backend/server.js`)
@@ -265,7 +280,7 @@ make lint           # ruff check .
 make test           # pytest -v
 ```
 
-> **Note:** Several test files under `tests/` still target an earlier package layout (`apps.api.main`, `packages.contracts`, `integrations.sap`, `agents.orchestrator`) and are pending alignment with the `backend/` / `shared/` / `middleware/` / `ai/` structure.
+Test modules under `tests/` cover deterministic rules & score fusion (`test_detection.py`), Hugging Face / semantic intel agents (`test_agents.py`), LangGraph parallel orchestration (`test_graph.py`), FastAPI endpoints (`test_api.py`), and SAP OData configuration (`test_sap_integration.py`).
 
 ---
 
@@ -278,7 +293,7 @@ make test           # pytest -v
   ```
 - **SAP BTP Cloud Foundry:** See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), `manifest.yml`, and `.github/workflows/deploy-cf.yml`.
 - **Hugging Face Spaces (Demo Only):** See [docs/DEPLOY_HUGGINGFACE.md](docs/DEPLOY_HUGGINGFACE.md), `deploy-hf.sh`, and `.github/workflows/deploy-huggingface.yml`. Never deploy real customer data or SAP credentials to public demos.
-- **Documentation Index:** [Architecture](docs/ARCHITECTURE.md) • [Frontend Guide](docs/FRONTEND.md) • [SAP Integration](docs/SAP_INTEGRATION.md) • [Deployment](docs/DEPLOYMENT.md) • [Hugging Face Demo](docs/DEPLOY_HUGGINGFACE.md)
+- **Documentation Index:** [Technical Spec](docs/TECHNICAL_SPEC.md) • [Architecture](docs/ARCHITECTURE.md) • [Frontend Guide](docs/FRONTEND.md) • [SAP Integration](docs/SAP_INTEGRATION.md) • [Deployment](docs/DEPLOYMENT.md) • [Hugging Face Demo](docs/DEPLOY_HUGGINGFACE.md)
 
 ---
 

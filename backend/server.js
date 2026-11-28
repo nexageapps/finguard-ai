@@ -271,6 +271,44 @@ app.get('/api/v1/Vendors', async (req, res) => {
   }
 });
 
+// GET /api/v1/Assessments
+app.get('/api/v1/Assessments', async (req, res) => {
+  try {
+    const result = await dbClient.query(`
+      SELECT a.*, c."caseNumber", c."supplierName" 
+      FROM "finguard_Assessments" a
+      JOIN "finguard_Cases" c ON a."caseRef_ID" = c."ID"
+      ORDER BY a."startedAt" DESC
+    `);
+    res.json({ value: result.rows });
+  } catch (error) {
+    console.error('Error fetching assessments:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// GET /api/v1/Assessments/:id
+app.get('/api/v1/Assessments/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const result = await dbClient.query(`
+      SELECT a.*, c."caseNumber", c."supplierName", c."riskScore"
+      FROM "finguard_Assessments" a
+      JOIN "finguard_Cases" c ON a."caseRef_ID" = c."ID"
+      WHERE a."ID" = $1
+    `, [id]);
+    
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Assessment not found' });
+    }
+    
+    res.json(result.rows[0]);
+  } catch (error) {
+    console.error('Error fetching assessment:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 // POST /api/v1/createInvestigation
 app.post('/api/v1/createInvestigation', async (req, res) => {
   try {

@@ -44,20 +44,16 @@ flowchart TB
 
 ## Component Responsibilities
 
-### 1. Frontend (Future: SAP UI5)
+### 1. Frontend (SAP UI5 / OpenUI5)
 
 **Location:** `frontend/webapp/`
 
 **Technology:** SAP UI5 (OpenUI5), Fiori design principles
 
 **Responsibilities:**
-- Invoice upload and case creation interface
-- Real-time display of agent investigation progress
-- Evidence presentation with drill-down capabilities
-- Reviewer decision workflow
-- Dashboard for case statistics
-
-**Not yet implemented** - Current focus is backend and AI agents.
+- Invoice lookup and case creation interface (`NewCaseDialog.fragment.xml`)
+- Dashboard KPIs and case table (`Dashboard.view.xml`, `DashboardPresenter.js`)
+- Case management integration with `/api/v1/Cases`, `/api/v1/createInvestigation`, and `/api/v1/runAssessment`
 
 ### 2. Backend (FastAPI)
 
@@ -138,58 +134,33 @@ flowchart LR
 
 #### Specialist Agents:
 
-**Document Agent** (`ai/agents/document/`)
-- OCR and PDF extraction
-- Field validation
-- PO-invoice reconciliation
-- Duplicate detection
+**Document Agent** (`ai/agents/document/agent.py`)
+- Invoice-to-PO variance reconciliation
+- Missing PO detection on high-value invoices
 
-**Vendor Agent** (`ai/agents/vendor/`)
-- Supplier identity verification
-- Bank account change detection
-- Domain and email verification
-- Supplier master data anomalies
+**Vendor Agent** (`ai/agents/vendor/agent.py`)
+- Supplier master retrieval via `SAPClient` (when `SAP_BASE_URL` is configured)
+- Bank-change window verification (`<= 30` days)
 
-**Detect Agent** (`ai/agents/detect/`)
-- Deterministic fraud rules
-- ML anomaly detection (optional)
-- Look-alike invoice detection
-- Amount manipulation checks
+**Detect Agent** (`ai/agents/detect/agent.py`, `classifier.py`)
+- Tier-1 deterministic fraud rules (`evaluate_rule_signals`)
+- Tier-2 Hugging Face Inference API / `transformers` / offline logistic text scoring (`FraudTextClassifier`)
+- Rule-floor hybrid score fusion (`blend_risk_scores`)
 
-**Intel Agent** (`ai/agents/intel/`)
-- Vector similarity search in intelligence database
-- Match against known scam patterns
-- Advisory correlation (CERT NZ, Scamwatch, etc.)
+**Intel Agent** (`ai/agents/intel/agent.py`, `shared/services/vectorstore/advisories.py`)
+- Semantic advisory search via `HFEmbeddingClient` + `AdvisoryStore`
+- Correlation against CERT NZ, Scamwatch AU, and FBI IC3 fraud patterns
 
-**Risk Agent** (`ai/agents/risk/`)
-- Aggregates all findings
-- Computes explainable risk score
-- Generates evidence-backed narrative
-- Recommends next actions
+**Risk Agent** (`ai/agents/risk/agent.py`)
+- Computes final score and risk level deterministically
+- Synthesizes evidence via `ChatAnthropic` structured output (when `ANTHROPIC_API_KEY` is configured) or deterministic narrative fallback
 
-**Audit Agent** (`ai/agents/audit/`)
-- Records investigation timeline
-- Captures evidence provenance
-- Logs reviewer decisions
-- Maintains audit trail for compliance
+**Audit Agent** (`ai/agents/audit/agent.py`)
+- Records timestamped `AuditEvent` provenance
+- Routes `medium`/`high` risk cases to `human_review`
 
-#### `ai/chains/`
-LangChain processing chains for reusable operations:
-- `extraction.py` - Document extraction chains
-- `analysis.py` - Analysis and comparison chains
-- `summarization.py` - Summary generation chains
-
-#### `ai/tools/`
-LangChain tools that agents can invoke:
-- `sap_tools.py` - SAP data retrieval tools
-- `vector_search.py` - Semantic search in pgvector
-- `risk_tools.py` - Risk calculation utilities
-
-#### `ai/prompts/`
-Prompt templates for consistent LLM interactions:
-- System prompts for each agent
-- Few-shot examples
-- Output format specifications
+#### `ai/chains/`, `ai/tools/`, `ai/prompts/`
+Reserved scaffolds for reusable LangChain chains, standalone tools, and prompt templates as agent complexity grows.
 
 ### 5. Shared Layer
 
@@ -197,16 +168,14 @@ Prompt templates for consistent LLM interactions:
 
 #### `shared/contracts/`
 Pydantic models shared across layers:
-- `invoice.py` - Invoice data models
-- `supplier.py` - Supplier models
-- `risk.py` - Risk assessment models
-- `case.py` - Fraud case models
-- `health.py` - Health check models
+- `risk.py` - `DemoAssessmentRequest`, `InvestigationRequest`, `RiskSignal`, `MLSignalScore`, `IntelMatch`, `AuditEvent`, `RiskAssessment`
+- `case.py` - Fraud case models (`FraudCase`, `FraudSignal`, `CreateCaseRequest`)
+- `health.py` - Health check model (`HealthResponse`)
 
 #### `shared/services/`
 Reusable business logic:
-- `detection/rules.py` - Deterministic fraud rules
-- `vectorstore/` - Vector database operations
+- `detection/rules.py` - Deterministic fraud rules (`evaluate_rule_signals`, `blend_risk_scores`, `assess_demo_invoice`)
+- `vectorstore/advisories.py` - Semantic advisory retrieval (`HFEmbeddingClient`, `AdvisoryStore`)
 
 #### `shared/utils/`
 Helper functions:
@@ -245,35 +214,20 @@ Helper functions:
 
 ## Data Flow: Invoice Assessment
 
-```
-1. User uploads invoice → POST /api/v1/assessments
-                             ↓
-2. Backend retrieves SAP data → middleware/sap/odata_client
-   - Supplier master
-   - PO reference
-   - Previous invoices
-                             ↓
-3. Launch LangGraph workflow → ai/agents/orchestrator/graph
-                             ↓
-4. Document Agent extracts fields
-   ├→ Compare with PO
-   └→ Detect duplicates
-                             ↓
-5. Parallel execution:
-   ├→ Vendor Agent: Bank change check
-   ├→ Detect Agent: Fraud rules + ML
-   └→ Intel Agent: Vector search
-                             ↓
-6. Risk Agent synthesizes findings
-   └→ Compute risk score + explanation
-                             ↓
-7. Audit Agent logs investigation
-   └→ Store in PostgreSQL
-                             ↓
-8. Return RiskAssessment to user
-   └→ Frontend displays evidence
-                             ↓
-9. If high risk → Human review workflow
+```mermaid
+sequenceDiagram
+    participant Client as UI / API Client
+    participant FastAPI as FastAPI (/api/v1/assessments/)
+    participant Doc as Document Agent
+    participant Parallel as Vendor, Detect & Intel Agents
+    participant Risk as Risk & Audit Agents
+
+    Client->>FastAPI: POST InvestigationRequest
+    FastAPI->>Doc: invoke investigation_graph
+    Doc->>Parallel: Reconciled fields & signals
+    Note over Parallel: Vendor (SAP OData), Detect (Rules + HF Text ML), Intel (Advisory Embeddings)
+    Parallel->>Risk: RuleScore, MLSignalScore, Signals, IntelMatches
+    Risk->>Client: RiskAssessment (score, reasoning, audit_trail, decision_boundary)
 ```
 
 ## Security Architecture
@@ -390,7 +344,10 @@ make cf-logs      # View logs
 
 ## References
 
+- [Technical Specification](TECHNICAL_SPEC.md)
 - [SAP Integration Guide](SAP_INTEGRATION.md)
 - [Deployment Guide](DEPLOYMENT.md)
+- [Hugging Face Demo Guide](DEPLOY_HUGGINGFACE.md)
+- [Frontend Guide](FRONTEND.md)
 - [LangGraph Documentation](https://langchain-ai.github.io/langgraph/)
 - [SAP API Business Hub](https://api.sap.com/)

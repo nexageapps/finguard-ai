@@ -3,7 +3,6 @@ SAP S/4HANA OData client for read-only AP data retrieval.
 Supports supplier master, purchase orders, invoices, and goods receipts.
 """
 
-from typing import Any, Optional
 from urllib.parse import urljoin
 
 import httpx
@@ -17,10 +16,10 @@ class SAPSupplier(BaseModel):
     supplier_id: str
     name: str
     country: str
-    bank_account: Optional[str] = None
-    iban: Optional[str] = None
-    created_date: Optional[str] = None
-    changed_date: Optional[str] = None
+    bank_account: str | None = None
+    iban: str | None = None
+    created_date: str | None = None
+    changed_date: str | None = None
 
 
 class SAPInvoice(BaseModel):
@@ -30,7 +29,7 @@ class SAPInvoice(BaseModel):
     invoice_date: str
     amount: float
     currency: str
-    po_reference: Optional[str] = None
+    po_reference: str | None = None
     status: str
 
 
@@ -81,7 +80,7 @@ class SAPClient:
         response.raise_for_status()
         self._token = response.json()["access_token"]
     
-    def get_supplier(self, supplier_id: str) -> Optional[SAPSupplier]:
+    def get_supplier(self, supplier_id: str) -> SAPSupplier | None:
         """Fetch supplier master data by ID."""
         if not self.config.sap_base_url:
             return None
@@ -108,7 +107,7 @@ class SAPClient:
             changed_date=data.get("LastChangeDate"),
         )
     
-    def get_invoice(self, invoice_id: str) -> Optional[SAPInvoice]:
+    def get_invoice(self, invoice_id: str) -> SAPInvoice | None:
         """Fetch invoice document by ID."""
         if not self.config.sap_base_url:
             return None
@@ -135,7 +134,7 @@ class SAPClient:
             status=data["SupplierInvoiceStatus"],
         )
     
-    def get_purchase_order(self, po_number: str) -> Optional[SAPPurchaseOrder]:
+    def get_purchase_order(self, po_number: str) -> SAPPurchaseOrder | None:
         """Fetch purchase order header by number."""
         if not self.config.sap_base_url:
             return None

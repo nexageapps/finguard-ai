@@ -135,8 +135,8 @@ class FraudTextClassifier:
                 label="suspicious" if prob >= 0.5 else "normal",
                 matched_cues=self._find_cues(text),
             )
-        except (httpx.HTTPError, ValueError, TypeError) as exc:
-            logger.warning("HF inference classification failed, falling back: %s", exc)
+        except (ImportError, RuntimeError, ValueError) as exc:
+            logger.debug("Local transformers classification unavailable: %s", exc)
             return None
 
     def _score_offline_logistic(self, text: str) -> MLSignalScore:
