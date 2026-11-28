@@ -1,0 +1,374 @@
+<mvc:View
+    controllerName="finguard.controller.CaseDetail"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:uxap="sap.uxap"
+    xmlns:layout="sap.ui.layout"
+    xmlns:core="sap.ui.core"
+    displayBlock="true">
+    
+    <uxap:ObjectPageLayout
+        id="caseDetailPage"
+        showTitleInHeaderContent="true"
+        upperCaseAnchorBar="false">
+        
+        <!-- Header Title -->
+        <uxap:headerTitle>
+            <uxap:ObjectPageDynamicHeaderTitle>
+                <uxap:expandedHeading>
+                    <Title text="{detail>/caseNumber}" level="H2"/>
+                </uxap:expandedHeading>
+                <uxap:snappedHeading>
+                    <FlexBox alignItems="Center">
+                        <Title text="{detail>/caseNumber}" level="H3"/>
+                    </FlexBox>
+                </uxap:snappedHeading>
+                <uxap:actions>
+                    <Button
+                        text="Back to Dashboard"
+                        icon="sap-icon://nav-back"
+                        press=".onNavBack"/>
+                    <Button
+                        text="Run Assessment"
+                        icon="sap-icon://begin"
+                        type="Emphasized"
+                        press=".onRunAssessment"/>
+                    <Button
+                        icon="sap-icon://action-settings"
+                        tooltip="More Actions"
+                        press=".onMoreActions"/>
+                </uxap:actions>
+            </uxap:ObjectPageDynamicHeaderTitle>
+        </uxap:headerTitle>
+        
+        <!-- Header Content -->
+        <uxap:headerContent>
+            <layout:VerticalLayout>
+                <ObjectStatus
+                    title="Status"
+                    text="{detail>/status}"
+                    state="{path: 'detail>/status', formatter: '.formatStatusState'}"/>
+                <ObjectStatus
+                    title="Risk Level"
+                    text="{detail>/riskLevel}"
+                    state="{path: 'detail>/riskLevel', formatter: '.formatRiskState'}"/>
+                <Label text="Assigned To"/>
+                <Text text="{detail>/assignedTo}"/>
+            </layout:VerticalLayout>
+            <layout:VerticalLayout>
+                <Label text="Invoice Amount"/>
+                <ObjectNumber
+                    number="{detail>/invoiceAmount}"
+                    unit="{detail>/currency}"
+                    emphasized="true"/>
+                <Label text="Supplier"/>
+                <Text text="{detail>/supplierName}"/>
+            </layout:VerticalLayout>
+            <layout:VerticalLayout>
+                <Label text="Invoice Date"/>
+                <Text text="{path: 'detail>/invoiceDate', type: 'sap.ui.model.type.Date', formatOptions: {pattern: 'MMM dd, yyyy'}}"/>
+                <Label text="Created"/>
+                <Text text="{path: 'detail>/createdAt', type: 'sap.ui.model.type.Date', formatOptions: {pattern: 'MMM dd, yyyy HH:mm'}}"/>
+            </layout:VerticalLayout>
+        </uxap:headerContent>
+        
+        <!-- Sections -->
+        <uxap:sections>
+            
+            <!-- Risk Assessment & Explainability Section -->
+            <uxap:ObjectPageSection
+                title="Risk Assessment &amp; Analysis"
+                titleUppercase="false">
+                <uxap:subSections>
+                    <uxap:ObjectPageSubSection title="Risk Score Breakdown">
+                        <uxap:blocks>
+                            <VBox class="sapUiSmallMargin">
+                                <!-- Risk Score Card -->
+                                <layout:Grid defaultSpan="L6 M12 S12" class="sapUiSmallMarginBottom">
+                                    <Panel headerText="Overall Risk Score" class="sapUiResponsiveMargin">
+                                        <VBox alignItems="Center" class="sapUiMediumMarginTopBottom">
+                                            <HBox alignItems="Center" justifyContent="Center">
+                                                <core:Icon
+                                                    src="{= ${detail>/riskScore} >= 70 ? 'sap-icon://warning' : ${detail>/riskScore} >= 40 ? 'sap-icon://alert' : 'sap-icon://sys-enter-2' }"
+                                                    size="3rem"
+                                                    color="{= ${detail>/riskScore} >= 70 ? 'Error' : ${detail>/riskScore} >= 40 ? 'Critical' : 'Success' }"
+                                                    class="sapUiTinyMarginEnd"/>
+                                                <Title
+                                                    text="{detail>/riskScore}/100"
+                                                    level="H1"/>
+                                            </HBox>
+                                            <ObjectStatus
+                                                text="{detail>/riskLevel}"
+                                                state="{path: 'detail>/riskLevel', formatter: '.formatRiskState'}"
+                                                class="sapUiTinyMarginTop"/>
+                                            <ProgressIndicator
+                                                percentValue="{detail>/riskScore}"
+                                                displayValue="{detail>/riskScore}%"
+                                                state="{= ${detail>/riskScore} >= 70 ? 'Error' : ${detail>/riskScore} >= 40 ? 'Warning' : 'Success' }"
+                                                width="80%"
+                                                class="sapUiMediumMarginTop"/>
+                                        </VBox>
+                                    </Panel>
+                                    
+                                    <!-- ML/AI Analysis Card -->
+                                    <Panel headerText="AI Analysis Summary" class="sapUiResponsiveMargin">
+                                        <VBox class="sapUiSmallMargin">
+                                            <Label text="Assessment Type"/>
+                                            <Text text="{detail>/explainability/summary/backend}" class="sapUiTinyMarginBottom"/>
+                                            
+                                            <Label text="Model Used"/>
+                                            <Text text="{detail>/explainability/summary/model}" class="sapUiTinyMarginBottom"/>
+                                            
+                                            <Label text="Confidence Level"/>
+                                            <ProgressIndicator
+                                                percentValue="{= ${detail>/explainability/summary/confidence} * 100 }"
+                                                displayValue="{= (${detail>/explainability/summary/confidence} * 100).toFixed(0) + '%' }"
+                                                state="Information"
+                                                class="sapUiTinyMarginBottom"/>
+                                            
+                                            <Label text="ML Score Contribution"/>
+                                            <ObjectNumber
+                                                number="{detail>/explainability/summary/mlScore}"
+                                                unit="/100"
+                                                state="{= ${detail>/explainability/summary/mlScore} >= 70 ? 'Error' : ${detail>/explainability/summary/mlScore} >= 40 ? 'Warning' : 'Success' }"/>
+                                        </VBox>
+                                    </Panel>
+                                </layout:Grid>
+                                
+                                <!-- Reasoning & Recommendation -->
+                                <Panel headerText="Risk Analysis Reasoning" class="sapUiResponsiveMargin sapUiMediumMarginBottom">
+                                    <MessageStrip
+                                        text="{detail>/explainability/reasoning}"
+                                        type="{= ${detail>/riskScore} >= 70 ? 'Error' : ${detail>/riskScore} >= 40 ? 'Warning' : 'Success' }"
+                                        showIcon="true"
+                                        class="sapUiSmallMargin"/>
+                                    
+                                    <VBox class="sapUiSmallMargin">
+                                        <Label text="Recommendation" class="sapUiTinyMarginTop"/>
+                                        <Text
+                                            text="{detail>/explainability/recommendation}"
+                                            class="sapUiSmallMarginTop"
+                                            renderWhitespace="true"/>
+                                    </VBox>
+                                </Panel>
+                                
+                                <!-- Detected Signals -->
+                                <Panel headerText="Detected Fraud Signals" class="sapUiResponsiveMargin">
+                                    <Table
+                                        items="{detail>/signals}"
+                                        growing="true"
+                                        growingThreshold="10">
+                                        <columns>
+                                            <Column width="3rem">
+                                                <Text text=""/>
+                                            </Column>
+                                            <Column width="12em">
+                                                <Text text="Signal Code"/>
+                                            </Column>
+                                            <Column width="8em">
+                                                <Text text="Severity"/>
+                                            </Column>
+                                            <Column width="8em">
+                                                <Text text="Confidence"/>
+                                            </Column>
+                                            <Column>
+                                                <Text text="Description"/>
+                                            </Column>
+                                            <Column width="10em">
+                                                <Text text="Source"/>
+                                            </Column>
+                                        </columns>
+                                        <items>
+                                            <ColumnListItem>
+                                                <cells>
+                                                    <core:Icon
+                                                        src="{= ${detail>severity} === 'high' ? 'sap-icon://warning' : ${detail>severity} === 'medium' ? 'sap-icon://alert' : 'sap-icon://information' }"
+                                                        color="{= ${detail>severity} === 'high' ? 'Error' : ${detail>severity} === 'medium' ? 'Critical' : 'Information' }"/>
+                                                    <Text text="{detail>signalCode}" class="sapUiTextBold"/>
+                                                    <ObjectStatus
+                                                        text="{detail>severity}"
+                                                        state="{= ${detail>severity} === 'high' ? 'Error' : ${detail>severity} === 'medium' ? 'Warning' : 'Information' }"/>
+                                                    <ProgressIndicator
+                                                        percentValue="{= ${detail>confidence} * 100 }"
+                                                        displayValue="{= (${detail>confidence} * 100).toFixed(0) + '%' }"
+                                                        state="Information"
+                                                        showValue="true"/>
+                                                    <Text text="{detail>description}"/>
+                                                    <Text text="{detail>source}"/>
+                                                </cells>
+                                            </ColumnListItem>
+                                        </items>
+                                    </Table>
+                                </Panel>
+                            </VBox>
+                        </uxap:blocks>
+                    </uxap:ObjectPageSubSection>
+                </uxap:subSections>
+            </uxap:ObjectPageSection>
+            
+            <!-- Document Analysis Section -->
+            <uxap:ObjectPageSection
+                title="Document Analysis"
+                titleUppercase="false">
+                <uxap:subSections>
+                    <uxap:ObjectPageSubSection>
+                        <uxap:blocks>
+                            <Panel headerText="Invoice Verification" class="sapUiResponsiveMargin">
+                                <layout:Grid defaultSpan="L6 M6 S12" class="sapUiSmallMargin">
+                                    <VBox>
+                                        <Label text="Status"/>
+                                        <ObjectStatus
+                                            text="{detail>/explainability/documentAnalysis/status}"
+                                            state="{= ${detail>/explainability/documentAnalysis/status} === 'completed' ? 'Success' : 'Warning' }"/>
+                                    </VBox>
+                                    <VBox>
+                                        <Label text="Invoice ID"/>
+                                        <Text text="{detail>/explainability/documentAnalysis/invoiceId}"/>
+                                    </VBox>
+                                    <VBox>
+                                        <Label text="Amount"/>
+                                        <Text text="{detail>/explainability/documentAnalysis/amount}"/>
+                                    </VBox>
+                                    <VBox>
+                                        <Label text="PO Mismatch"/>
+                                        <Text text="{= ${detail>/explainability/documentAnalysis/poMismatchDetected} ? 'Yes - Review Required' : 'No - Amounts Match' }"/>
+                                    </VBox>
+                                </layout:Grid>
+                                
+                                <VBox class="sapUiSmallMargin" visible="{= ${detail>/explainability/documentAnalysis/anomalies}.length > 0 }">
+                                    <Label text="Detected Anomalies" class="sapUiTinyMarginTop"/>
+                                    <List items="{detail>/explainability/documentAnalysis/anomalies}">
+                                        <StandardListItem
+                                            title="{detail>}"
+                                            icon="sap-icon://alert"
+                                            type="Inactive"/>
+                                    </List>
+                                </VBox>
+                            </Panel>
+                        </uxap:blocks>
+                    </uxap:ObjectPageSubSection>
+                </uxap:subSections>
+            </uxap:ObjectPageSection>
+            
+            <!-- Vendor Verification Section -->
+            <uxap:ObjectPageSection
+                title="Vendor Verification"
+                titleUppercase="false">
+                <uxap:subSections>
+                    <uxap:ObjectPageSubSection>
+                        <uxap:blocks>
+                            <Panel headerText="Supplier Information" class="sapUiResponsiveMargin">
+                                <layout:Grid defaultSpan="L4 M6 S12" class="sapUiSmallMargin">
+                                    <VBox>
+                                        <Label text="Verification Status"/>
+                                        <ObjectStatus
+                                            text="{detail>/explainability/vendorVerification/status}"
+                                            state="{= ${detail>/explainability/vendorVerification/status} === 'verified' ? 'Success' : 'Error' }"/>
+                                    </VBox>
+                                    <VBox>
+                                        <Label text="Supplier ID"/>
+                                        <Text text="{detail>/explainability/vendorVerification/supplierId}"/>
+                                    </VBox>
+                                    <VBox>
+                                        <Label text="Supplier Name"/>
+                                        <Text text="{detail>/explainability/vendorVerification/supplierName}"/>
+                                    </VBox>
+                                    <VBox>
+                                        <Label text="Risk Rating"/>
+                                        <ObjectStatus
+                                            text="{detail>/explainability/vendorVerification/riskRating}"
+                                            state="{= ${detail>/explainability/vendorVerification/riskRating} === 'high' ? 'Error' : ${detail>/explainability/vendorVerification/riskRating} === 'medium' ? 'Warning' : 'Success' }"/>
+                                    </VBox>
+                                    <VBox>
+                                        <Label text="Country"/>
+                                        <Text text="{detail>/explainability/vendorVerification/country}"/>
+                                    </VBox>
+                                    <VBox>
+                                        <Label text="Blacklisted"/>
+                                        <ObjectStatus
+                                            text="{= ${detail>/explainability/vendorVerification/blacklisted} ? 'Yes - DO NOT PAY' : 'No' }"
+                                            state="{= ${detail>/explainability/vendorVerification/blacklisted} ? 'Error' : 'Success' }"/>
+                                    </VBox>
+                                </layout:Grid>
+                                
+                                <MessageStrip
+                                    visible="{detail>/explainability/vendorVerification/bankChangeDetected}"
+                                    text="⚠️ ALERT: Bank account change detected within 30 days. Verify via independent phone call before payment."
+                                    type="Error"
+                                    showIcon="true"
+                                    class="sapUiSmallMargin"/>
+                            </Panel>
+                        </uxap:blocks>
+                    </uxap:ObjectPageSubSection>
+                </uxap:subSections>
+            </uxap:ObjectPageSection>
+            
+            <!-- Intelligence Matches Section -->
+            <uxap:ObjectPageSection
+                title="Fraud Intelligence Matches"
+                titleUppercase="false"
+                visible="{= ${detail>/explainability/intelligenceSearch/similarCases} > 0 }">
+                <uxap:subSections>
+                    <uxap:ObjectPageSubSection>
+                        <uxap:blocks>
+                            <Panel
+                                headerText="{= 'Found ' + ${detail>/explainability/intelligenceSearch/similarCases} + ' Similar Fraud Pattern(s)' }"
+                                class="sapUiResponsiveMargin">
+                                <List items="{detail>/explainability/intelligenceSearch/matches}">
+                                    <StandardListItem
+                                        title="{detail>title}"
+                                        description="{detail>summary}"
+                                        info="{= 'Similarity: ' + (${detail>similarity} * 100).toFixed(0) + '%' }"
+                                        infoState="Information"
+                                        icon="sap-icon://alert"
+                                        type="Inactive">
+                                        <customData>
+                                            <core:CustomData key="publisher" value="{detail>publisher}"/>
+                                            <core:CustomData key="sourceId" value="{detail>source_id}"/>
+                                        </customData>
+                                    </StandardListItem>
+                                </List>
+                            </Panel>
+                        </uxap:blocks>
+                    </uxap:ObjectPageSubSection>
+                </uxap:subSections>
+            </uxap:ObjectPageSection>
+            
+            <!-- Audit Trail Section -->
+            <uxap:ObjectPageSection
+                title="Audit Trail"
+                titleUppercase="false">
+                <uxap:subSections>
+                    <uxap:ObjectPageSubSection>
+                        <uxap:blocks>
+                            <Panel headerText="Investigation Timeline" class="sapUiResponsiveMargin">
+                                <List items="{detail>/explainability/agentTrace}">
+                                    <CustomListItem>
+                                        <HBox alignItems="Start">
+                                            <VBox width="3rem" alignItems="Center">
+                                                <core:Icon
+                                                    src="{= ${detail>agent} === 'risk' ? 'sap-icon://warning' : ${detail>agent} === 'detect' ? 'sap-icon://search' : 'sap-icon://sys-enter-2' }"
+                                                    size="1.5rem"
+                                                    color="Information"/>
+                                            </VBox>
+                                            <VBox class="sapUiTinyMarginBegin" width="100%">
+                                                <HBox justifyContent="SpaceBetween">
+                                                    <Text text="{detail>action}" class="sapUiTextBold"/>
+                                                    <Text text="{path: 'detail>timestamp', type: 'sap.ui.model.type.Date', formatOptions: {pattern: 'HH:mm:ss'}}"/>
+                                                </HBox>
+                                                <Text text="{detail>details}" class="sapUiTinyMarginTop"/>
+                                            </VBox>
+                                        </HBox>
+                                    </CustomListItem>
+                                </List>
+                            </Panel>
+                        </uxap:blocks>
+                    </uxap:ObjectPageSubSection>
+                </uxap:subSections>
+            </uxap:ObjectPageSection>
+            
+        </uxap:sections>
+        
+    </uxap:ObjectPageLayout>
+    
+</mvc:View>
