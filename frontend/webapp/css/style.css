@@ -1,0 +1,47 @@
+/* FinGuard AI Custom Styles */
+
+.sapUiLargeText {
+    font-size: 2rem;
+    font-weight: 300;
+}
+
+.finguardCard {
+    margin: 1rem;
+}
+
+.riskIndicator {
+    margin-top: 1rem;
+}
+
+/* Fiori 3 spacing utilities */
+.sapUiTinyMarginTop {
+    margin-top: 0.5rem;
+}
+
+.sapUiTinyMarginBottom {
+    margin-bottom: 0.5rem;
+}
+
+.sapUiTinyMarginBegin {
+    margin-left: 0.5rem;
+}
+
+.sapUiTinyMarginEnd {
+    margin-right: 0.5rem;
+}
+
+/* Custom status colors */
+.highRiskStatus {
+    color: #bb0000;
+    font-weight: bold;
+}
+
+.mediumRiskStatus {
+    color: #e78c07;
+    font-weight: bold;
+}
+
+.lowRiskStatus {
+    color: #107e3e;
+    font-weight: bold;
+}

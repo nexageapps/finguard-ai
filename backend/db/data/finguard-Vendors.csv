@@ -1,0 +1,6 @@
+ID,vendorId,vendorName,taxId,country,city,bankName,bankAccount,riskRating,blacklisted
+v1a2b3c4-5678-90ab-cdef-123456789001,VEND-7823,Acme Industrial Supplies,TAX-US-7823,USA,Chicago,First National Bank,****1234,medium,false
+v1a2b3c4-5678-90ab-cdef-123456789002,VEND-3421,Global Tech Solutions,TAX-US-3421,USA,San Francisco,Wells Fargo,****5678,low,false
+v1a2b3c4-5678-90ab-cdef-123456789003,VEND-8923,Continental Manufacturing,TAX-DE-8923,DEU,Munich,Deutsche Bank,****9012,high,false
+v1a2b3c4-5678-90ab-cdef-123456789004,VEND-5612,Pacific Office Supplies,TAX-US-5612,USA,Seattle,Bank of America,****3456,low,false
+v1a2b3c4-5678-90ab-cdef-123456789005,VEND-9234,Eastern Europe Logistics,TAX-RO-9234,ROU,Bucharest,Alpha Bank,****7890,high,false

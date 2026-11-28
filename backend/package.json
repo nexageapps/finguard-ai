@@ -1,0 +1,31 @@
+{
+  "name": "finguard-backend",
+  "version": "0.1.0",
+  "description": "SAP CAP-based fraud investigation backend",
+  "repository": "github:your-org/finguard-ai",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@sap/cds": "^6.2.0",
+    "express": "^4.21.0",
+    "pg": "^8.13.0"
+  },
+  "devDependencies": {
+    "@sap/cds-dk": "^6.2.0"
+  },
+  "scripts": {
+    "start": "cds-serve",
+    "watch": "cds watch",
+    "build": "cds build",
+    "deploy": "node deploy-postgres.js"
+  },
+  "cds": {
+    "requires": {
+      "db": {
+        "kind": "sql"
+      }
+    }
+  }
+}

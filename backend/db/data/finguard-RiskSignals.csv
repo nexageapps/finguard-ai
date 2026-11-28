@@ -1,0 +1,10 @@
+ID,caseRef_ID,signalCode,severity,category,description,confidence,source
+s1a2b3c4-5678-90ab-cdef-123456789001,c1a2b3c4-5678-90ab-cdef-123456789001,BANK_CHANGE,high,vendor,Bank account changed within 30 days of invoice,0.95,vendor-verification
+s1a2b3c4-5678-90ab-cdef-123456789002,c1a2b3c4-5678-90ab-cdef-123456789001,PO_AMOUNT_MISMATCH,medium,invoice,Invoice amount exceeds PO by 12%,0.98,document-analysis
+s1a2b3c4-5678-90ab-cdef-123456789003,c1a2b3c4-5678-90ab-cdef-123456789001,UNUSUAL_TIMING,low,behavioral,Invoice submitted outside business hours,0.65,pattern-detection
+s1a2b3c4-5678-90ab-cdef-123456789004,c1a2b3c4-5678-90ab-cdef-123456789002,DUPLICATE_INVOICE,medium,invoice,Similar invoice reference found in system,0.78,duplicate-check
+s1a2b3c4-5678-90ab-cdef-123456789005,c1a2b3c4-5678-90ab-cdef-123456789003,DOMAIN_MISMATCH,high,vendor,Email domain does not match vendor website,0.92,vendor-verification
+s1a2b3c4-5678-90ab-cdef-123456789006,c1a2b3c4-5678-90ab-cdef-123456789003,ROUND_AMOUNT,low,invoice,Invoice amount is suspiciously round number,0.55,pattern-detection
+s1a2b3c4-5678-90ab-cdef-123456789007,c1a2b3c4-5678-90ab-cdef-123456789003,HIGH_VELOCITY,high,behavioral,Multiple invoices from vendor in short period,0.88,pattern-detection
+s1a2b3c4-5678-90ab-cdef-123456789008,c1a2b3c4-5678-90ab-cdef-123456789005,SANCTIONED_COUNTRY,high,compliance,Vendor bank account in sanctioned jurisdiction,0.99,compliance-check
+s1a2b3c4-5678-90ab-cdef-123456789009,c1a2b3c4-5678-90ab-cdef-123456789005,SHELL_COMPANY,high,vendor,Vendor exhibits shell company characteristics,0.85,intelligence

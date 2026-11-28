@@ -134,46 +134,142 @@ finguard-ai/
 
 ## 🚀 Quick Start
 
-### Option 1: Docker (Recommended)
+### Complete Application (Frontend + Backend + Database)
+
+**Prerequisites:** Docker, Python 3.12+
 
 ```bash
-# Copy environment file
+# 1. Clone and setup
+git clone <your-repo>
+cd finguard-ai
 cp .env.example .env
 
-# Start services (FastAPI + PostgreSQL)
-docker compose up --build
+# 2. Start PostgreSQL database
+docker compose up -d db
 
-# Access API
-open http://localhost:8000
-open http://localhost:8000/docs
+# Wait for database to be ready (15 seconds)
+sleep 15
+
+# 3. Load sample invoice data
+cat infra/postgres/sample_data.sql | docker compose exec -T db psql -U finguard -d finguard
+
+# 4. Start FastAPI backend
+source .venv/bin/activate  # or create: python -m venv .venv
+pip install -e ".[dev,agents,db]"
+uvicorn backend.main:app --host 0.0.0.0 --port 8000 &
+
+# 5. Start SAP UI5 frontend
+cd frontend/webapp
+python3 -m http.server 3000 &
+cd ../..
+
+# 6. Open application
+open http://localhost:3000  # UI
+open http://localhost:8000/docs  # API Docs
 ```
 
-### Option 2: Local Python Development
+### Quick Start (All-in-One Script)
 
 ```bash
-# Create virtual environment
-python -m venv .venv
-source .venv/bin/activate  # Windows: .venv\Scripts\activate
+#!/bin/bash
+# start-finguard.sh
 
-# Install dependencies
-make install
-# or: pip install -e ".[dev,agents,db]"
+echo "Starting FinGuard AI..."
 
-# Run API server
-make run
-# or: uvicorn backend.main:app --reload --port 8000
+# Start database
+docker compose up -d db
+sleep 15
 
-# Run tests
-make test
-make lint
+# Load sample data
+cat infra/postgres/sample_data.sql | docker compose exec -T db psql -U finguard -d finguard
+
+# Start backend
+source .venv/bin/activate 2>/dev/null || python -m venv .venv && source .venv/bin/activate
+pip install -q -e ".[dev,agents,db]"
+nohup uvicorn backend.main:app --host 0.0.0.0 --port 8000 > backend.log 2>&1 &
+echo "Backend PID: $!"
+
+# Start frontend
+cd frontend/webapp
+nohup python3 -m http.server 3000 > ../../frontend.log 2>&1 &
+echo "Frontend PID: $!"
+cd ../..
+
+echo ""
+echo "✅ FinGuard AI is running!"
+echo "🎨 UI:       http://localhost:3000"
+echo "🔧 API:      http://localhost:8000"
+echo "📚 API Docs: http://localhost:8000/docs"
+echo ""
+echo "Stop with: docker compose down && pkill -f 'uvicorn backend.main' && pkill -f 'python3 -m http.server'"
+```
+
+Make executable and run:
+```bash
+chmod +x start-finguard.sh
+./start-finguard.sh
+```
+
+### Stop Application
+
+```bash
+# Stop all services
+docker compose down
+
+# Kill backend
+pkill -f 'uvicorn backend.main'
+
+# Kill frontend
+pkill -f 'python3 -m http.server'
+```
+
+### Individual Components
+
+#### Backend Only
+
+```bash
+source .venv/bin/activate
+uvicorn backend.main:app --reload --port 8000
+```
+
+#### Frontend Only
+
+```bash
+cd frontend/webapp
+python3 -m http.server 3000
+```
+
+#### Database Only
+
+```bash
+docker compose up -d db
 ```
 
 ### Access Points
 
-- **API:** http://localhost:8000
-- **API Docs:** http://localhost:8000/docs
-- **Health Check:** http://localhost:8000/health
-- **PostgreSQL:** localhost:5432
+| Service | URL | Description |
+|---------|-----|-------------|
+| **SAP UI5 Frontend** | http://localhost:3000 | Fiori application |
+| **Backend API** | http://localhost:8000 | REST API |
+| **API Documentation** | http://localhost:8000/docs | Interactive Swagger UI |
+| **Health Check** | http://localhost:8000/health | API status |
+| **PostgreSQL** | localhost:5432 | Database (user: finguard, db: finguard) |
+
+### Verify Installation
+
+```bash
+# Check backend
+curl http://localhost:8000/health
+# Expected: {"status":"ok","service":"finguard-api"}
+
+# Check database
+docker compose exec db psql -U finguard -d finguard -c "SELECT COUNT(*) FROM fraud_cases;"
+# Expected: count = 5
+
+# Check frontend (in browser)
+open http://localhost:3000
+# Should see FinGuard AI dashboard
+```
 
 ## 🌐 Deployment
 
@@ -212,6 +308,39 @@ Deploy public demo with synthetic data:
 See [DEPLOY_HUGGINGFACE.md](DEPLOY_HUGGINGFACE.md) for detailed instructions.
 
 ⚠️ **Never deploy real customer data or SAP credentials to Hugging Face.**
+
+## 🧪 Demo Workflow
+
+Once the application is running, try this workflow:
+
+1. **Open Dashboard** → http://localhost:3000
+   - View KPI tiles showing case statistics
+   - See list of sample fraud cases
+   - Notice risk levels (High/Medium/Low) with color coding
+
+2. **Create New Assessment**
+   - Click "New Assessment" button
+   - Fill in invoice details:
+     ```
+     Invoice ID: INV-TEST-12345
+     Supplier ID: SUP-1000456
+     Invoice Amount: 15000
+     PO Amount: 10000
+     Bank Account Changed: ✓ (checked)
+     Duplicate Reference: ☐ (unchecked)
+     ```
+   - Click "Run Assessment"
+
+3. **Review Results**
+   - Risk Score: 80% (High Risk)
+   - Fraud Signals:
+     * BANK_CHANGE_REQUIRES_VERIFICATION (High severity)
+     * PO_AMOUNT_MISMATCH (Medium severity)
+   - Recommendation: "Route for human investigation before payment processing"
+
+4. **Test Other Scenarios**
+   - Low Risk: Invoice = PO, no flags → 0% risk
+   - Medium Risk: Small variance + duplicate → 40% risk
 
 ## 📋 API Endpoints
 
@@ -309,10 +438,101 @@ LANGSMITH_TRACING=false
 ## 📚 Documentation
 
 - [Architecture](docs/ARCHITECTURE.md) - System design and data flow
-- [SAP Integration](docs/SAP_INTEGRATION.md) - SAP setup guide
-- [Deployment](docs/DEPLOYMENT.md) - Deployment instructions
-- [Hugging Face Deploy](DEPLOY_HUGGINGFACE.md) - HF Spaces guide
+- [SAP Integration](docs/SAP_INTEGRATION.md) - SAP S/4HANA setup guide
+- [Deployment](docs/DEPLOYMENT.md) - Cloud Foundry deployment
+- [Hugging Face Deploy](DEPLOY_HUGGINGFACE.md) - Demo deployment to HF Spaces
+- [Frontend](frontend/README.md) - SAP UI5 frontend documentation
 - [Structure](STRUCTURE.md) - Project organization
+
+## 🛠️ Development Commands
+
+```bash
+# Start all services
+./start-finguard.sh
+
+# Stop all services
+./stop-finguard.sh
+
+# Backend only
+make run          # or: uvicorn backend.main:app --port 8000
+
+# Database only
+docker compose up -d db
+
+# Frontend only
+cd frontend/webapp && python3 -m http.server 3000
+
+# Run tests
+make test
+make lint
+
+# View logs
+tail -f backend.log      # Backend logs
+tail -f frontend.log     # Frontend logs
+docker compose logs -f   # Database logs
+
+# Database queries
+docker compose exec db psql -U finguard -d finguard
+```
+
+## 🐛 Troubleshooting
+
+### Backend not responding
+
+```bash
+# Check if running
+curl http://localhost:8000/health
+
+# View logs
+tail -f backend.log
+
+# Restart
+pkill -f uvicorn
+uvicorn backend.main:app --port 8000
+```
+
+### Frontend not loading
+
+```bash
+# Check if server is running
+curl http://localhost:3000
+
+# Check process
+ps aux | grep "http.server 3000"
+
+# Restart
+cd frontend/webapp && python3 -m http.server 3000
+```
+
+### Database connection failed
+
+```bash
+# Check database status
+docker compose ps
+
+# Restart database
+docker compose down
+docker compose up -d db
+
+# Check logs
+docker compose logs db
+```
+
+### CORS errors in browser
+
+Ensure backend CORS is configured for `http://localhost:3000` in `backend/main.py`.
+
+### Port already in use
+
+```bash
+# Find process using port
+lsof -i :8000  # Backend
+lsof -i :3000  # Frontend
+lsof -i :5432  # Database
+
+# Kill process
+kill -9 <PID>
+```
 
 ## 🤝 Contributing
 

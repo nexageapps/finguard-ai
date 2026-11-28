@@ -1,0 +1,6 @@
+ID,caseNumber,invoiceId,supplierId,supplierName,invoiceAmount,currency,invoiceDate,status,priority,riskLevel,riskScore
+c1a2b3c4-5678-90ab-cdef-123456789001,CASE-2024-001,INV-45234,VEND-7823,Acme Industrial Supplies,15420.50,USD,2024-01-15,open,high,high,75
+c1a2b3c4-5678-90ab-cdef-123456789002,CASE-2024-002,INV-45299,VEND-3421,Global Tech Solutions,8750.00,USD,2024-01-18,investigating,medium,medium,45
+c1a2b3c4-5678-90ab-cdef-123456789003,CASE-2024-003,INV-45334,VEND-8923,Continental Manufacturing,22100.00,USD,2024-01-22,open,high,high,82
+c1a2b3c4-5678-90ab-cdef-123456789004,CASE-2024-004,INV-45401,VEND-5612,Pacific Office Supplies,3250.75,USD,2024-01-25,closed,low,low,15
+c1a2b3c4-5678-90ab-cdef-123456789005,CASE-2024-005,INV-45478,VEND-9234,Eastern Europe Logistics,45000.00,EUR,2024-01-28,investigating,high,high,88

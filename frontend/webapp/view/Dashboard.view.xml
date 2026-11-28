@@ -1,0 +1,205 @@
+<mvc:View
+    controllerName="finguard.controller.Dashboard"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:uxap="sap.uxap"
+    xmlns:layout="sap.ui.layout"
+    displayBlock="true">
+    
+    <Page id="dashboardPage" title="FinGuard AI - Fraud Investigation Dashboard">
+        <headerContent>
+            <Button
+                id="refreshBtn"
+                icon="sap-icon://refresh"
+                tooltip="Refresh"
+                press="onRefresh"/>
+            <Button
+                id="newCaseBtn"
+                icon="sap-icon://add"
+                text="New Investigation"
+                type="Emphasized"
+                press="onNewCase"/>
+        </headerContent>
+        
+        <content>
+            <uxap:ObjectPageLayout id="dashboardLayout">
+                
+                <!-- Header -->
+                <uxap:headerTitle>
+                    <uxap:ObjectPageDynamicHeaderTitle>
+                        <uxap:expandedHeading>
+                            <Title text="Fraud Investigation Overview" level="H2"/>
+                        </uxap:expandedHeading>
+                        <uxap:snappedHeading>
+                            <FlexBox alignItems="Center">
+                                <Title text="Dashboard" level="H3"/>
+                            </FlexBox>
+                        </uxap:snappedHeading>
+                    </uxap:ObjectPageDynamicHeaderTitle>
+                </uxap:headerTitle>
+                
+                <!-- Sections -->
+                <uxap:sections>
+                    
+                    <!-- KPI Section -->
+                    <uxap:ObjectPageSection title="Key Metrics">
+                        <uxap:subSections>
+                            <uxap:ObjectPageSubSection>
+                                <uxap:blocks>
+                                    <layout:Grid
+                                        defaultSpan="L3 M6 S12"
+                                        hSpacing="1"
+                                        vSpacing="1">
+                                        
+                                        <!-- Total Cases Tile -->
+                                        <GenericTile
+                                            id="totalCasesTile"
+                                            class="sapUiTinyMarginBegin sapUiTinyMarginTop tileLayout"
+                                            header="Total Cases"
+                                            press="onTilePress('total')">
+                                            <TileContent>
+                                                <NumericContent
+                                                    value="{dashboard>/statistics/totalCases}"
+                                                    valueColor="Neutral"
+                                                    icon="sap-icon://folder"/>
+                                            </TileContent>
+                                        </GenericTile>
+                                        
+                                        <!-- Open Cases Tile -->
+                                        <GenericTile
+                                            id="openCasesTile"
+                                            class="sapUiTinyMarginBegin sapUiTinyMarginTop tileLayout"
+                                            header="Open Cases"
+                                            press="onTilePress('open')">
+                                            <TileContent>
+                                                <NumericContent
+                                                    value="{dashboard>/statistics/openCases}"
+                                                    valueColor="Critical"
+                                                    icon="sap-icon://alert"/>
+                                            </TileContent>
+                                        </GenericTile>
+                                        
+                                        <!-- High Risk Tile -->
+                                        <GenericTile
+                                            id="highRiskTile"
+                                            class="sapUiTinyMarginBegin sapUiTinyMarginTop tileLayout"
+                                            header="High Risk"
+                                            press="onTilePress('highRisk')">
+                                            <TileContent>
+                                                <NumericContent
+                                                    value="{dashboard>/statistics/highRiskCases}"
+                                                    valueColor="Error"
+                                                    icon="sap-icon://warning"/>
+                                            </TileContent>
+                                        </GenericTile>
+                                        
+                                        <!-- Avg Risk Score Tile -->
+                                        <GenericTile
+                                            id="avgRiskTile"
+                                            class="sapUiTinyMarginBegin sapUiTinyMarginTop tileLayout"
+                                            header="Avg Risk Score">
+                                            <TileContent>
+                                                <NumericContent
+                                                    value="{dashboard>/statistics/avgRiskScore}"
+                                                    valueColor="Good"
+                                                    icon="sap-icon://business-objects-experience"
+                                                    scale="%"/>
+                                            </TileContent>
+                                        </GenericTile>
+                                        
+                                    </layout:Grid>
+                                </uxap:blocks>
+                            </uxap:ObjectPageSubSection>
+                        </uxap:subSections>
+                    </uxap:ObjectPageSection>
+                    
+                    <!-- Cases List Section -->
+                    <uxap:ObjectPageSection title="Recent Cases">
+                        <uxap:subSections>
+                            <uxap:ObjectPageSubSection>
+                                <uxap:blocks>
+                                    <Table
+                                        id="casesTable"
+                                        items="{dashboard>/cases}"
+                                        growing="true"
+                                        growingThreshold="20"
+                                        mode="SingleSelectMaster"
+                                        selectionChange="onCaseSelect">
+                                        <columns>
+                                            <Column width="12em">
+                                                <Text text="Case Number"/>
+                                            </Column>
+                                            <Column>
+                                                <Text text="Supplier"/>
+                                            </Column>
+                                            <Column width="10em">
+                                                <Text text="Amount"/>
+                                            </Column>
+                                            <Column width="8em">
+                                                <Text text="Risk Level"/>
+                                            </Column>
+                                            <Column width="8em">
+                                                <Text text="Status"/>
+                                            </Column>
+                                            <Column width="10em">
+                                                <Text text="Date"/>
+                                            </Column>
+                                            <Column width="12em">
+                                                <Text text="Actions"/>
+                                            </Column>
+                                        </columns>
+                                        <items>
+                                            <ColumnListItem>
+                                                <cells>
+                                                    <ObjectIdentifier
+                                                        title="{dashboard>caseNumber}"
+                                                        text="{dashboard>invoiceId}"/>
+                                                    <Text text="{dashboard>supplierName}"/>
+                                                    <ObjectNumber
+                                                        number="{dashboard>invoiceAmount}"
+                                                        unit="{dashboard>currency}"/>
+                                                    <ObjectStatus
+                                                        text="{dashboard>riskLevel}"
+                                                        state="{
+                                                            path: 'dashboard>riskLevel',
+                                                            formatter: '.formatRiskState'
+                                                        }"/>
+                                                    <ObjectStatus
+                                                        text="{dashboard>status}"
+                                                        state="{
+                                                            path: 'dashboard>status',
+                                                            formatter: '.formatStatusState'
+                                                        }"/>
+                                                    <Text text="{
+                                                        path: 'dashboard>invoiceDate',
+                                                        type: 'sap.ui.model.type.Date',
+                                                        formatOptions: { pattern: 'MMM dd, yyyy' }
+                                                    }"/>
+                                                    <HBox>
+                                                        <Button
+                                                            icon="sap-icon://detail-view"
+                                                            type="Transparent"
+                                                            tooltip="View Details"
+                                                            press="onViewCase"/>
+                                                        <Button
+                                                            icon="sap-icon://begin"
+                                                            type="Transparent"
+                                                            tooltip="Run Assessment"
+                                                            press="onAssess"/>
+                                                    </HBox>
+                                                </cells>
+                                            </ColumnListItem>
+                                        </items>
+                                    </Table>
+                                </uxap:blocks>
+                            </uxap:ObjectPageSubSection>
+                        </uxap:subSections>
+                    </uxap:ObjectPageSection>
+                    
+                </uxap:sections>
+                
+            </uxap:ObjectPageLayout>
+        </content>
+    </Page>
+    
+</mvc:View>

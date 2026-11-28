@@ -1,0 +1,298 @@
+::1 - - [28/Nov/2026 13:53:48] "GET / HTTP/1.1" 200 -
+::1 - - [28/Nov/2026 13:53:49] code 404, message File not found
+::1 - - [28/Nov/2026 13:53:49] "GET /favicon.ico HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:53:50] "GET /manifest.json?sap-language=EN HTTP/1.1" 200 -
+::1 - - [28/Nov/2026 13:53:50] code 404, message File not found
+::1 - - [28/Nov/2026 13:53:50] code 404, message File not found
+::1 - - [28/Nov/2026 13:53:50] code 404, message File not found
+::1 - - [28/Nov/2026 13:53:50] "HEAD /api/v1/ HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:53:50] "GET /api/v1/$metadata?sap-language=EN HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:53:50] "GET /Component-preload.js HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:53:50] code 404, message File not found
+::1 - - [28/Nov/2026 13:53:50] "GET /Component-preload.js HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:53:50] code 404, message File not found
+::1 - - [28/Nov/2026 13:53:50] "GET /i18n/i18n_en_US.properties HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:53:50] code 404, message File not found
+::1 - - [28/Nov/2026 13:53:50] "GET /i18n/i18n_en.properties HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:53:50] code 404, message File not found
+::1 - - [28/Nov/2026 13:53:50] "GET /i18n/i18n.properties HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:53:50] code 404, message File not found
+::1 - - [28/Nov/2026 13:53:50] "GET /i18n/i18n_en_US.properties HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:53:50] code 404, message File not found
+::1 - - [28/Nov/2026 13:53:50] "GET /i18n/i18n_en.properties HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:53:50] code 404, message File not found
+::1 - - [28/Nov/2026 13:53:50] "GET /i18n/i18n.properties HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:54:00] "GET / HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 13:54:00] code 404, message File not found
+::1 - - [28/Nov/2026 13:54:00] "GET /Component-preload.js HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:54:01] code 404, message File not found
+::1 - - [28/Nov/2026 13:54:01] "HEAD /api/v1/ HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:54:01] code 404, message File not found
+::1 - - [28/Nov/2026 13:54:01] "GET /api/v1/$metadata?sap-language=EN HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:54:01] code 404, message File not found
+::1 - - [28/Nov/2026 13:54:01] "GET /Component-preload.js HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:54:01] code 404, message File not found
+::1 - - [28/Nov/2026 13:54:01] "GET /i18n/i18n_en_US.properties HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:54:01] code 404, message File not found
+::1 - - [28/Nov/2026 13:54:01] "GET /i18n/i18n_en.properties HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:54:01] code 404, message File not found
+::1 - - [28/Nov/2026 13:54:01] "GET /i18n/i18n.properties HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:54:01] code 404, message File not found
+::1 - - [28/Nov/2026 13:54:01] "GET /i18n/i18n_en_US.properties HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:54:01] code 404, message File not found
+::1 - - [28/Nov/2026 13:54:01] "GET /i18n/i18n_en.properties HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:54:01] code 404, message File not found
+::1 - - [28/Nov/2026 13:54:01] "GET /i18n/i18n.properties HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:54:17] "GET / HTTP/1.1" 200 -
+::1 - - [28/Nov/2026 13:54:17] "GET / HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 13:54:17] code 404, message File not found
+::1 - - [28/Nov/2026 13:54:17] "GET /Component-preload.js HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:54:17] code 404, message File not found
+::1 - - [28/Nov/2026 13:54:17] "GET /api/v1/$metadata?sap-language=EN HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:54:17] code 404, message File not found
+::1 - - [28/Nov/2026 13:54:17] "HEAD /api/v1/ HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:54:17] code 404, message File not found
+::1 - - [28/Nov/2026 13:54:17] "GET /Component-preload.js HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:54:17] code 404, message File not found
+::1 - - [28/Nov/2026 13:54:17] "GET /i18n/i18n_en_US.properties HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:54:17] code 404, message File not found
+::1 - - [28/Nov/2026 13:54:17] "GET /i18n/i18n_en.properties HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:54:17] code 404, message File not found
+::1 - - [28/Nov/2026 13:54:17] "GET /i18n/i18n.properties HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:54:17] code 404, message File not found
+::1 - - [28/Nov/2026 13:54:17] "GET /i18n/i18n_en_US.properties HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:54:17] code 404, message File not found
+::1 - - [28/Nov/2026 13:54:17] "GET /i18n/i18n_en.properties HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:54:17] code 404, message File not found
+::1 - - [28/Nov/2026 13:54:17] "GET /i18n/i18n.properties HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:54:19] "GET /index.html HTTP/1.1" 200 -
+::1 - - [28/Nov/2026 13:54:36] "GET / HTTP/1.1" 200 -
+::1 - - [28/Nov/2026 13:54:52] "GET / HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 13:54:52] code 404, message File not found
+::1 - - [28/Nov/2026 13:54:52] "GET /Component-preload.js HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:54:52] code 404, message File not found
+::1 - - [28/Nov/2026 13:54:52] "GET /api/v1/$metadata?sap-language=EN HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:54:52] code 404, message File not found
+::1 - - [28/Nov/2026 13:54:52] "HEAD /api/v1/ HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:54:52] code 404, message File not found
+::1 - - [28/Nov/2026 13:54:52] "GET /Component-preload.js HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:54:52] code 404, message File not found
+::1 - - [28/Nov/2026 13:54:52] "GET /i18n/i18n_en_US.properties HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:54:52] code 404, message File not found
+::1 - - [28/Nov/2026 13:54:52] "GET /i18n/i18n_en.properties HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:54:52] "GET /i18n/i18n.properties HTTP/1.1" 200 -
+::1 - - [28/Nov/2026 13:54:52] code 404, message File not found
+::1 - - [28/Nov/2026 13:54:52] "GET /i18n/i18n_en_US.properties HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:54:52] code 404, message File not found
+::1 - - [28/Nov/2026 13:54:52] "GET /i18n/i18n_en.properties HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:55:03] code 404, message File not found
+::1 - - [28/Nov/2026 13:55:03] "GET /Component-preload.js HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:55:03] code 404, message File not found
+::1 - - [28/Nov/2026 13:55:03] "GET /api/v1/$metadata?sap-language=EN HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:55:03] code 404, message File not found
+::1 - - [28/Nov/2026 13:55:03] "HEAD /api/v1/ HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:55:03] code 404, message File not found
+::1 - - [28/Nov/2026 13:55:03] "GET /Component-preload.js HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:55:03] code 404, message File not found
+::1 - - [28/Nov/2026 13:55:03] "GET /i18n/i18n_en_US.properties HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:55:03] code 404, message File not found
+::1 - - [28/Nov/2026 13:55:03] "GET /i18n/i18n_en.properties HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:55:03] "GET /i18n/i18n.properties HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 13:55:03] code 404, message File not found
+::1 - - [28/Nov/2026 13:55:03] "GET /i18n/i18n_en_US.properties HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:55:03] code 404, message File not found
+::1 - - [28/Nov/2026 13:55:03] "GET /i18n/i18n_en.properties HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:55:13] "GET /test.html HTTP/1.1" 200 -
+::1 - - [28/Nov/2026 13:55:27] "GET / HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 13:55:27] "GET /manifest.json?sap-language=EN HTTP/1.1" 200 -
+::1 - - [28/Nov/2026 13:55:27] code 404, message File not found
+::1 - - [28/Nov/2026 13:55:27] "GET /Component-preload.js HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:55:27] code 404, message File not found
+::1 - - [28/Nov/2026 13:55:27] "GET /Component-preload.js HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:55:27] code 404, message File not found
+::1 - - [28/Nov/2026 13:55:27] "GET /i18n/i18n_en_US.properties HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:55:27] code 404, message File not found
+::1 - - [28/Nov/2026 13:55:27] "GET /i18n/i18n_en.properties HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:55:27] "GET /i18n/i18n.properties HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 13:55:30] "GET /test.html HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 13:55:42] "GET /manifest.json?sap-language=EN HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 13:55:42] code 404, message File not found
+::1 - - [28/Nov/2026 13:55:42] "GET /Component-preload.js HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:55:42] code 404, message File not found
+::1 - - [28/Nov/2026 13:55:42] "GET /Component-preload.js HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:55:42] code 404, message File not found
+::1 - - [28/Nov/2026 13:55:42] "GET /i18n/i18n_en_US.properties HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:55:42] code 404, message File not found
+::1 - - [28/Nov/2026 13:55:42] "GET /i18n/i18n_en.properties HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:55:42] "GET /i18n/i18n.properties HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 13:55:44] "GET / HTTP/1.1" 200 -
+::1 - - [28/Nov/2026 13:55:44] code 404, message File not found
+::1 - - [28/Nov/2026 13:55:44] "GET /Component-preload.js HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:55:44] code 404, message File not found
+::1 - - [28/Nov/2026 13:55:44] "GET /Component-preload.js HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:55:44] "GET /Component.js HTTP/1.1" 200 -
+::1 - - [28/Nov/2026 13:55:44] "GET /model/models.js HTTP/1.1" 200 -
+::1 - - [28/Nov/2026 13:55:44] "GET /manifest.json HTTP/1.1" 200 -
+::1 - - [28/Nov/2026 13:55:44] "GET /css/style.css HTTP/1.1" 200 -
+::1 - - [28/Nov/2026 13:55:47] "GET / HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 13:55:47] code 404, message File not found
+::1 - - [28/Nov/2026 13:55:47] "GET /Component-preload.js HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:55:47] code 404, message File not found
+::1 - - [28/Nov/2026 13:55:47] "GET /Component-preload.js HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:55:47] "GET / HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 13:55:47] code 404, message File not found
+::1 - - [28/Nov/2026 13:55:47] "GET /Component-preload.js HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:55:47] "GET / HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 13:55:48] code 404, message File not found
+::1 - - [28/Nov/2026 13:55:48] "GET /Component-preload.js HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:55:48] code 404, message File not found
+::1 - - [28/Nov/2026 13:55:48] "GET /Component-preload.js HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:55:48] code 404, message File not found
+::1 - - [28/Nov/2026 13:55:48] "GET /Component-preload.js HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:55:48] "GET / HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 13:55:48] code 404, message File not found
+::1 - - [28/Nov/2026 13:55:48] "GET /Component-preload.js HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:55:48] code 404, message File not found
+::1 - - [28/Nov/2026 13:55:48] "GET /Component-preload.js HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:55:52] "GET / HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 13:55:52] code 404, message File not found
+::1 - - [28/Nov/2026 13:55:52] "GET /Component-preload.js HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:55:52] code 404, message File not found
+::1 - - [28/Nov/2026 13:55:52] "GET /Component-preload.js HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:55:52] "GET /Component.js HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 13:55:52] "GET /manifest.json HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 13:56:50] "GET / HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 13:56:50] code 404, message File not found
+::1 - - [28/Nov/2026 13:56:50] "GET /Component-preload.js HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:56:50] code 404, message File not found
+::1 - - [28/Nov/2026 13:56:50] "GET /Component-preload.js HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 13:56:50] "GET /Component.js HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 13:56:50] "GET /manifest.json HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 13:56:54] "GET /simple.html HTTP/1.1" 200 -
+::1 - - [28/Nov/2026 13:58:54] "GET /simple.html HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 13:59:01] "GET / HTTP/1.1" 200 -
+::1 - - [28/Nov/2026 13:59:36] "GET / HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 13:59:55] "GET / HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 14:00:21] "GET / HTTP/1.1" 200 -
+::1 - - [28/Nov/2026 14:00:58] "GET / HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 14:01:30] "GET / HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 14:01:31] "GET / HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 14:02:24] "GET / HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 14:02:45] "GET / HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 14:02:46] "GET / HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 14:02:46] "GET / HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 14:04:51] "GET / HTTP/1.1" 200 -
+::1 - - [28/Nov/2026 14:05:15] "GET / HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 14:06:09] "GET / HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 14:06:59] "GET / HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 14:07:15] "GET / HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 14:08:46] "GET / HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 14:10:22] "GET / HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 14:11:09] "GET / HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 14:12:23] "GET / HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 14:13:27] "GET / HTTP/1.1" 200 -
+::1 - - [28/Nov/2026 14:13:28] "GET /manifest.json?sap-language=EN HTTP/1.1" 200 -
+::1 - - [28/Nov/2026 14:13:28] code 404, message File not found
+::1 - - [28/Nov/2026 14:13:28] "GET /Component-preload.js HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 14:13:28] code 404, message File not found
+::1 - - [28/Nov/2026 14:13:28] "GET /api/v1/$metadata?sap-language=EN HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 14:13:28] code 404, message File not found
+::1 - - [28/Nov/2026 14:13:28] "HEAD /api/v1/ HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 14:13:28] code 404, message File not found
+::1 - - [28/Nov/2026 14:13:28] "GET /Component-preload.js HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 14:13:28] code 404, message File not found
+::1 - - [28/Nov/2026 14:13:28] "GET /i18n/i18n_en_US.properties HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 14:13:28] code 404, message File not found
+::1 - - [28/Nov/2026 14:13:28] "GET /i18n/i18n_en.properties HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 14:13:28] "GET /i18n/i18n.properties HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 14:13:28] "GET /Component.js HTTP/1.1" 200 -
+::1 - - [28/Nov/2026 14:13:28] "GET /css/style.css HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 14:13:28] "GET /view/App.view.xml HTTP/1.1" 200 -
+::1 - - [28/Nov/2026 14:13:28] "GET /view/Dashboard.view.xml HTTP/1.1" 200 -
+::1 - - [28/Nov/2026 14:13:28] "GET /controller/App.controller.js HTTP/1.1" 200 -
+::1 - - [28/Nov/2026 14:13:28] "GET /controller/Dashboard.controller.js HTTP/1.1" 200 -
+::1 - - [28/Nov/2026 14:13:28] "GET /presenter/DashboardPresenter.js HTTP/1.1" 200 -
+::1 - - [28/Nov/2026 14:13:28] "GET /model/CaseModel.js HTTP/1.1" 200 -
+::1 - - [28/Nov/2026 14:13:30] code 404, message File not found
+::1 - - [28/Nov/2026 14:13:30] "GET /api/v1/Cases?$expand=signals,documents HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 14:13:33] "GET / HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 14:13:33] code 404, message File not found
+::1 - - [28/Nov/2026 14:13:33] "GET /Component-preload.js HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 14:13:33] code 404, message File not found
+::1 - - [28/Nov/2026 14:13:33] "GET /api/v1/$metadata?sap-language=EN HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 14:13:33] code 404, message File not found
+::1 - - [28/Nov/2026 14:13:33] "HEAD /api/v1/ HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 14:13:33] code 404, message File not found
+::1 - - [28/Nov/2026 14:13:33] "GET /Component-preload.js HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 14:13:33] code 404, message File not found
+::1 - - [28/Nov/2026 14:13:33] "GET /i18n/i18n_en_US.properties HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 14:13:33] code 404, message File not found
+::1 - - [28/Nov/2026 14:13:33] "GET /i18n/i18n_en.properties HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 14:13:33] "GET /view/App.view.xml HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 14:13:33] "GET /controller/App.controller.js HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 14:13:33] code 404, message File not found
+::1 - - [28/Nov/2026 14:13:33] "GET /api/v1/Cases?$expand=signals,documents HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 14:13:41] "GET / HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 14:13:41] "GET /manifest.json?sap-language=EN HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 14:13:41] code 404, message File not found
+::1 - - [28/Nov/2026 14:13:41] "GET /Component-preload.js HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 14:13:41] code 404, message File not found
+::1 - - [28/Nov/2026 14:13:41] "HEAD /api/v1/ HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 14:13:41] code 404, message File not found
+::1 - - [28/Nov/2026 14:13:41] "GET /api/v1/$metadata?sap-language=EN HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 14:13:41] code 404, message File not found
+::1 - - [28/Nov/2026 14:13:41] "GET /Component-preload.js HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 14:13:41] code 404, message File not found
+::1 - - [28/Nov/2026 14:13:41] "GET /i18n/i18n_en_US.properties HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 14:13:41] code 404, message File not found
+::1 - - [28/Nov/2026 14:13:41] "GET /i18n/i18n_en.properties HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 14:13:41] "GET /Component.js HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 14:13:41] "GET /view/App.view.xml HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 14:13:41] "GET /view/Dashboard.view.xml HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 14:13:41] "GET /controller/App.controller.js HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 14:13:41] "GET /controller/Dashboard.controller.js HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 14:13:41] "GET /presenter/DashboardPresenter.js HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 14:13:41] "GET /model/CaseModel.js HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 14:13:42] code 404, message File not found
+::1 - - [28/Nov/2026 14:13:42] "GET /api/v1/Cases?$expand=signals,documents HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 14:13:46] code 404, message File not found
+::1 - - [28/Nov/2026 14:13:46] "GET /api/v1/Cases?$expand=signals,documents HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 14:15:23] "GET / HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 14:15:23] "GET /manifest.json?sap-language=EN HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 14:15:23] code 404, message File not found
+::1 - - [28/Nov/2026 14:15:23] "GET /Component-preload.js HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 14:15:23] code 404, message File not found
+::1 - - [28/Nov/2026 14:15:23] code 404, message File not found
+::1 - - [28/Nov/2026 14:15:23] "HEAD /api/v1/ HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 14:15:23] "GET /api/v1/$metadata?sap-language=EN HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 14:15:23] code 404, message File not found
+::1 - - [28/Nov/2026 14:15:23] "GET /Component-preload.js HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 14:15:23] code 404, message File not found
+::1 - - [28/Nov/2026 14:15:23] "GET /i18n/i18n_en_US.properties HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 14:15:23] code 404, message File not found
+::1 - - [28/Nov/2026 14:15:23] "GET /i18n/i18n_en.properties HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 14:15:23] "GET /i18n/i18n.properties HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 14:15:23] "GET /Component.js HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 14:15:23] "GET /view/App.view.xml HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 14:15:23] "GET /view/Dashboard.view.xml HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 14:15:23] "GET /controller/Dashboard.controller.js HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 14:15:23] "GET /controller/App.controller.js HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 14:15:23] "GET /presenter/DashboardPresenter.js HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 14:15:23] "GET /model/CaseModel.js HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 14:15:23] code 404, message File not found
+::1 - - [28/Nov/2026 14:15:23] "GET /api/v1/Cases?$expand=signals,documents HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 14:15:26] "GET / HTTP/1.1" 304 -
+::1 - - [28/Nov/2026 14:15:26] code 404, message File not found
+::1 - - [28/Nov/2026 14:15:26] "GET /Component-preload.js HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 14:15:26] code 404, message File not found
+::1 - - [28/Nov/2026 14:15:26] "GET /api/v1/$metadata?sap-language=EN HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 14:15:26] code 404, message File not found
+::1 - - [28/Nov/2026 14:15:26] "HEAD /api/v1/ HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 14:15:26] code 404, message File not found
+::1 - - [28/Nov/2026 14:15:26] "GET /Component-preload.js HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 14:15:26] code 404, message File not found
+::1 - - [28/Nov/2026 14:15:26] "GET /i18n/i18n_en_US.properties HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 14:15:26] code 404, message File not found
+::1 - - [28/Nov/2026 14:15:26] "GET /i18n/i18n_en.properties HTTP/1.1" 404 -
+::1 - - [28/Nov/2026 14:15:26] code 404, message File not found
+::1 - - [28/Nov/2026 14:15:26] "GET /api/v1/Cases?$expand=signals,documents HTTP/1.1" 404 -

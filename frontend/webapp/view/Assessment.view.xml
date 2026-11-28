@@ -1,0 +1,167 @@
+<mvc:View
+    controllerName="com.intwise.finguard.controller.Assessment"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:f="sap.f"
+    xmlns:form="sap.ui.layout.form"
+    xmlns:core="sap.ui.core"
+    displayBlock="true">
+    
+    <Page
+        id="assessmentPage"
+        title="New Fraud Assessment"
+        showNavButton="true"
+        navButtonPress="onNavBack">
+
+        <content>
+            <f:DynamicPage id="dynamicPageId">
+                <f:title>
+                    <f:DynamicPageTitle>
+                        <f:heading>
+                            <Title text="Invoice Fraud Investigation"/>
+                        </f:heading>
+                    </f:DynamicPageTitle>
+                </f:title>
+
+                <f:content>
+                    <VBox class="sapUiSmallMargin">
+                        
+                        <!-- Invoice Details Form -->
+                        <Panel headerText="Invoice Details" class="sapUiResponsiveMargin">
+                            <content>
+                                <form:SimpleForm
+                                    editable="true"
+                                    layout="ResponsiveGridLayout"
+                                    labelSpanXL="4"
+                                    labelSpanL="4"
+                                    labelSpanM="12"
+                                    labelSpanS="12"
+                                    adjustLabelSpan="false"
+                                    emptySpanXL="0"
+                                    emptySpanL="0"
+                                    emptySpanM="0"
+                                    emptySpanS="0"
+                                    columnsXL="2"
+                                    columnsL="2"
+                                    columnsM="1"
+                                    singleContainerFullSize="false">
+                                    <form:content>
+                                        <Label text="Invoice ID" required="true"/>
+                                        <Input
+                                            id="invoiceId"
+                                            value="{/invoiceId}"
+                                            placeholder="e.g. INV-5100000123"
+                                            required="true"/>
+
+                                        <Label text="Supplier ID" required="true"/>
+                                        <Input
+                                            id="supplierId"
+                                            value="{/supplierId}"
+                                            placeholder="e.g. SUP-1000456"
+                                            required="true"/>
+
+                                        <Label text="Invoice Amount"/>
+                                        <Input
+                                            id="invoiceAmount"
+                                            value="{/invoiceAmount}"
+                                            type="Number"
+                                            placeholder="10000.00"/>
+
+                                        <Label text="PO Amount"/>
+                                        <Input
+                                            id="poAmount"
+                                            value="{/poAmount}"
+                                            type="Number"
+                                            placeholder="10000.00"/>
+
+                                        <Label text="Bank Account Changed"/>
+                                        <CheckBox
+                                            id="bankChanged"
+                                            selected="{/bankAccountChanged}"/>
+
+                                        <Label text="Duplicate Reference"/>
+                                        <CheckBox
+                                            id="duplicateRef"
+                                            selected="{/duplicateReference}"/>
+                                    </form:content>
+                                </form:SimpleForm>
+                            </content>
+                        </Panel>
+
+                        <!-- Assessment Results (Hidden initially) -->
+                        <Panel
+                            id="resultsPanel"
+                            headerText="Assessment Results"
+                            class="sapUiResponsiveMargin"
+                            visible="{/hasResults}">
+                            <content>
+                                <VBox class="sapUiSmallMargin">
+                                    <!-- Risk Score -->
+                                    <HBox alignItems="Center" class="sapUiSmallMarginBottom">
+                                        <Label text="Risk Score:" class="sapUiTinyMarginEnd"/>
+                                        <ProgressIndicator
+                                            percentValue="{/riskScore}"
+                                            displayValue="{/riskScore}%"
+                                            state="{
+                                                path: '/riskLevel',
+                                                formatter: '.formatter.riskProgressState'
+                                            }"
+                                            width="300px"/>
+                                        <ObjectStatus
+                                            text="{/riskLevel}"
+                                            state="{
+                                                path: '/riskLevel',
+                                                formatter: '.formatter.riskStatusState'
+                                            }"
+                                            class="sapUiTinyMarginBegin"/>
+                                    </HBox>
+
+                                    <!-- Signals -->
+                                    <Label text="Fraud Signals:" class="sapUiSmallMarginTop"/>
+                                    <List items="{/signals}" noDataText="No fraud signals detected">
+                                        <StandardListItem
+                                            title="{code}"
+                                            description="{explanation}"
+                                            icon="sap-icon://warning"
+                                            iconDensityAware="false"
+                                            info="{severity}"
+                                            infoState="{
+                                                path: 'severity',
+                                                formatter: '.formatter.signalSeverityState'
+                                            }"/>
+                                    </List>
+
+                                    <!-- Recommendation -->
+                                    <Label text="Recommendation:" class="sapUiSmallMarginTop"/>
+                                    <MessageStrip
+                                        text="{/recommendation}"
+                                        type="{
+                                            path: '/riskLevel',
+                                            formatter: '.formatter.recommendationMessageType'
+                                        }"
+                                        showIcon="true"
+                                        class="sapUiSmallMarginTop"/>
+                                </VBox>
+                            </content>
+                        </Panel>
+
+                    </VBox>
+                </f:content>
+
+                <f:footer>
+                    <OverflowToolbar>
+                        <ToolbarSpacer/>
+                        <Button
+                            text="Run Assessment"
+                            type="Emphasized"
+                            press="onRunAssessment"
+                            icon="sap-icon://simulate"/>
+                        <Button
+                            text="Clear"
+                            press="onClear"/>
+                    </OverflowToolbar>
+                </f:footer>
+            </f:DynamicPage>
+        </content>
+    </Page>
+</mvc:View>

@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinGuard AI - Fraud Investigation Platform</title>
+    <script
+        id="sap-ui-bootstrap"
+        src="https://sdk.openui5.org/resources/sap-ui-core.js"
+        data-sap-ui-theme="sap_horizon"
+        data-sap-ui-libs="sap.m,sap.ui.layout,sap.f,sap.ui.table"
+        data-sap-ui-compatVersion="edge"
+        data-sap-ui-async="true">
+    </script>
+    <script>
+        sap.ui.getCore().attachInit(function() {
+            
+            // API Base URL
+            const API_BASE = "http://localhost:8000/api/v1";
+            
+            // Global data model
+            var oDataModel = new sap.ui.model.json.JSONModel({
+                stats: {
+                    openCases: 0,
+                    highRiskCases: 0,
+                    closedToday: 0
+                },
+                cases: [],
+                currentAssessment: {
+                    invoiceId: "",
+                    supplierId: "",
+                    invoiceAmount: 15000,
+                    poAmount: 10000,
+                    bankAccountChanged: false,
+                    duplicateReference: false
+                },
+                assessmentResult: {
+                    visible: false,
+                    riskScore: 0,
+                    riskLevel: "",
+                    signals: [],
+                    recommendation: ""
+                }
+            });
+            
+            // Load cases from backend
+            function loadCases() {
+                fetch(API_BASE + "/cases")
+                    .then(res => res.json())
+                    .then(data => {
+                        oDataModel.setProperty("/cases", data);
+                        updateStats(data);
+                    })
+                    .catch(err => {
+                        console.log("Loading sample data (backend not available)");
+                        loadSampleCases();
+                    });
+            }
+            
+            function loadSampleCases() {
+                var sampleCases = [
+                    {
+                        id: "CASE-2024-001",
+                        invoice_id: "INV-5100000123",
+                        supplier_id: "SUP-1000456",
+                        risk_level: "high",
+                        status: "investigating",
+                        created_at: new Date().toISOString()
+                    },
+                    {
+                        id: "CASE-2024-002",
+                        invoice_id: "INV-5100000124",
+                        supplier_id: "SUP-1000457",
+                        risk_level: "medium",
+                        status: "open",
+                        created_at: new Date(Date.now() - 86400000).toISOString()
+                    },
+                    {
+                        id: "CASE-2024-003",
+                        invoice_id: "INV-5100000125",
+                        supplier_id: "SUP-1000458",
+                        risk_level: "low",
+                        status: "closed",
+                        created_at: new Date(Date.now() - 172800000).toISOString()
+                    }
+                ];
+                oDataModel.setProperty("/cases", sampleCases);
+                updateStats(sampleCases);
+            }
+            
+            function updateStats(cases) {
+                var stats = {
+                    openCases: cases.filter(c => c.status !== "closed").length,
+                    highRiskCases: cases.filter(c => c.risk_level === "high").length,
+                    closedToday: cases.filter(c => {
+                        var today = new Date().toDateString();
+                        return c.status === "closed" && 
+                               new Date(c.created_at).toDateString() === today;
+                    }).length
+                };
+                oDataModel.setProperty("/stats", stats);
+            }
+            
+            function formatDate(date) {
+                return new Date(date).toLocaleString();
+            }
+            
+            function getRiskState(riskLevel) {
+                return riskLevel === "high" ? "Error" : 
+                       riskLevel === "medium" ? "Warning" : "Success";
+            }
+            
+            function getStatusState(status) {
+                return status === "closed" ? "Success" :
+                       status === "investigating" ? "Warning" : "Information";
+            }
+            
+            // ==================== HOME PAGE ====================
+            var oHomePage = new sap.m.Page("homePage", {
+                title: "FinGuard AI - Fraud Investigation",
+                showHeader: true,
+                headerContent: [
+                    new sap.m.Button({
+                        text: "New Assessment",
+                        type: "Emphasized",
+                        icon: "sap-icon://add",
+                        press: function() {
+                            oApp.to("assessmentPage");
+                        }
+                    })
+                ],
+                content: [
+                    new sap.ui.layout.VerticalLayout({
+                        width: "100%",
+                        content: [
+                            // KPI Section
+                            new sap.m.VBox({
+                                width: "100%",
+                                items: [
+                                    new sap.m.Title({
+                                        text: "Key Performance Indicators",
+                                        level: "H3"
+                                    }).addStyleClass("sapUiSmallMarginTop sapUiSmallMarginBegin"),
+                                    
+                                    new sap.ui.layout.HorizontalLayout({
+                                        content: [
+                                            // Open Cases
+                                            new sap.f.Card({
+                                                width: "320px",
+                                                class: "sapUiTinyMargin",
+                                                header: new sap.f.cards.Header({
+                                                    title: "Open Cases",
+                                                    subtitle: "Active Investigations",
+                                                    statusText: "{/stats/openCases}"
+                                                }),
+                                                content: [
+                                                    new sap.m.VBox({
+                                                        alignItems: "Center",
+                                                        justifyContent: "Center",
+                                                        height: "100px",
+                                                        items: [
+                                                            new sap.m.Text({
+                                                                text: "{/stats/openCases}"
+                                                            }).addStyleClass("sapUiLargeText")
+                                                        ]
+                                                    })
+                                                ]
+                                            }),
+                                            
+                                            // High Risk
+                                            new sap.f.Card({
+                                                width: "320px",
+                                                class: "sapUiTinyMargin",
+                                                header: new sap.f.cards.Header({
+                                                    title: "High Risk",
+                                                    subtitle: "Requires Immediate Review",
+                                                    statusText: "{/stats/highRiskCases}",
+                                                    statusColor: "Error"
+                                                }),
+                                                content: [
+                                                    new sap.m.VBox({
+                                                        alignItems: "Center",
+                                                        justifyContent: "Center",
+                                                        height: "100px",
+                                                        items: [
+                                                            new sap.m.Text({
+                                                                text: "{/stats/highRiskCases}"
+                                                            }).addStyleClass("sapUiLargeText"),
+                                                            new sap.m.ObjectStatus({
+                                                                text: "Urgent",
+                                                                state: "Error"
+                                                            }).addStyleClass("sapUiTinyMarginTop")
+                                                        ]
+                                                    })
+                                                ]
+                                            }),
+                                            
+                                            // Closed Today
+                                            new sap.f.Card({
+                                                width: "320px",
+                                                class: "sapUiTinyMargin",
+                                                header: new sap.f.cards.Header({
+                                                    title: "Closed Today",
+                                                    subtitle: "Successfully Completed",
+                                                    statusText: "{/stats/closedToday}",
+                                                    statusColor: "Success"
+                                                }),
+                                                content: [
+                                                    new sap.m.VBox({
+                                                        alignItems: "Center",
+                                                        justifyContent: "Center",
+                                                        height: "100px",
+                                                        items: [
+                                                            new sap.m.Text({
+                                                                text: "{/stats/closedToday}"
+                                                            }).addStyleClass("sapUiLargeText")
+                                                        ]
+                                                    })
+                                                ]
+                                            })
+                                        ]
+                                    }).addStyleClass("sapUiSmallMargin")
+                                ]
+                            }),
+                            
+                            // Cases Table
+                            new sap.m.Panel({
+                                headerText: "Recent Investigation Cases",
+                                width: "auto",
+                                content: [
+                                    new sap.m.Table({
+                                        growing: true,
+                                        growingThreshold: 10,
+                                        columns: [
+                                            new sap.m.Column({
+                                                width: "12em",
+                                                header: new sap.m.Label({ text: "Case ID" })
+                                            }),
+                                            new sap.m.Column({
+                                                width: "14em",
+                                                header: new sap.m.Label({ text: "Invoice ID" })
+                                            }),
+                                            new sap.m.Column({
+                                                width: "14em",
+                                                header: new sap.m.Label({ text: "Supplier ID" })
+                                            }),
+                                            new sap.m.Column({
+                                                width: "10em",
+                                                hAlign: "Center",
+                                                header: new sap.m.Label({ text: "Risk Level" })
+                                            }),
+                                            new sap.m.Column({
+                                                width: "10em",
+                                                hAlign: "Center",
+                                                header: new sap.m.Label({ text: "Status" })
+                                            }),
+                                            new sap.m.Column({
+                                                width: "14em",
+                                                header: new sap.m.Label({ text: "Created" })
+                                            })
+                                        ],
+                                        items: {
+                                            path: "/cases",
+                                            template: new sap.m.ColumnListItem({
+                                                type: "Active",
+                                                cells: [
+                                                    new sap.m.ObjectIdentifier({
+                                                        title: "{id}",
+                                                        text: "Investigation"
+                                                    }),
+                                                    new sap.m.Text({ text: "{invoice_id}" }),
+                                                    new sap.m.Text({ text: "{supplier_id}" }),
+                                                    new sap.m.ObjectStatus({
+                                                        text: {
+                                                            path: "risk_level",
+                                                            formatter: function(val) {
+                                                                return val ? val.charAt(0).toUpperCase() + val.slice(1) : "";
+                                                            }
+                                                        },
+                                                        state: {
+                                                            path: "risk_level",
+                                                            formatter: getRiskState
+                                                        }
+                                                    }),
+                                                    new sap.m.ObjectStatus({
+                                                        text: {
+                                                            path: "status",
+                                                            formatter: function(val) {
+                                                                return val ? val.charAt(0).toUpperCase() + val.slice(1) : "";
+                                                            }
+                                                        },
+                                                        state: {
+                                                            path: "status",
+                                                            formatter: getStatusState
+                                                        }
+                                                    }),
+                                                    new sap.m.Text({
+                                                        text: {
+                                                            path: "created_at",
+                                                            formatter: formatDate
+                                                        }
+                                                    })
+                                                ]
+                                            })
+                                        }
+                                    })
+                                ]
+                            }).addStyleClass("sapUiResponsiveMargin")
+                        ]
+                    })
+                ],
+                footer: new sap.m.OverflowToolbar({
+                    content: [
+                        new sap.m.ToolbarSpacer(),
+                        new sap.m.Button({
+                            text: "Refresh",
+                            icon: "sap-icon://refresh",
+                            press: function() {
+                                loadCases();
+                                sap.m.MessageToast.show("Data refreshed");
+                            }
+                        })
+                    ]
+                })
+            });
+            
+            // ==================== ASSESSMENT PAGE ====================
+            var oAssessmentPage = new sap.m.Page("assessmentPage", {
+                title: "New Fraud Assessment",
+                showNavButton: true,
+                navButtonPress: function() {
+                    oApp.back();
+                },
+                content: [
+                    new sap.ui.layout.VerticalLayout({
+                        width: "100%",
+                        content: [
+                            // Invoice Details Form
+                            new sap.m.Panel({
+                                headerText: "Invoice Details",
+                                expandable: false,
+                                content: [
+                                    new sap.ui.layout.form.SimpleForm({
+                                        editable: true,
+                                        layout: "ResponsiveGridLayout",
+                                        labelSpanXL: 3,
+                                        labelSpanL: 3,
+                                        labelSpanM: 3,
+                                        labelSpanS: 12,
+                                        adjustLabelSpan: false,
+                                        emptySpanXL: 4,
+                                        emptySpanL: 4,
+                                        emptySpanM: 4,
+                                        emptySpanS: 0,
+                                        columnsXL: 1,
+                                        columnsL: 1,
+                                        columnsM: 1,
+                                        singleContainerFullSize: false,
+                                        content: [
+                                            new sap.m.Label({ 
+                                                text: "Invoice ID",
+                                                required: true 
+                                            }),
+                                            new sap.m.Input({
+                                                value: "{/currentAssessment/invoiceId}",
+                                                placeholder: "e.g. INV-5100000123",
+                                                width: "100%"
+                                            }),
+                                            
+                                            new sap.m.Label({ 
+                                                text: "Supplier ID",
+                                                required: true 
+                                            }),
+                                            new sap.m.Input({
+                                                value: "{/currentAssessment/supplierId}",
+                                                placeholder: "e.g. SUP-1000456",
+                                                width: "100%"
+                                            }),
+                                            
+                                            new sap.m.Label({ text: "Invoice Amount (USD)" }),
+                                            new sap.m.Input({
+                                                value: "{/currentAssessment/invoiceAmount}",
+                                                type: "Number",
+                                                width: "100%"
+                                            }),
+                                            
+                                            new sap.m.Label({ text: "Purchase Order Amount (USD)" }),
+                                            new sap.m.Input({
+                                                value: "{/currentAssessment/poAmount}",
+                                                type: "Number",
+                                                width: "100%"
+                                            }),
+                                            
+                                            new sap.m.Label({ text: "Bank Account Changed" }),
+                                            new sap.m.CheckBox({
+                                                selected: "{/currentAssessment/bankAccountChanged}"
+                                            }),
+                                            
+                                            new sap.m.Label({ text: "Duplicate Reference Detected" }),
+                                            new sap.m.CheckBox({
+                                                selected: "{/currentAssessment/duplicateReference}"
+                                            })
+                                        ]
+                                    })
+                                ]
+                            }).addStyleClass("sapUiResponsiveMargin"),
+                            
+                            // Results Panel
+                            new sap.m.Panel({
+                                headerText: "Assessment Results",
+                                visible: "{/assessmentResult/visible}",
+                                expandable: false,
+                                content: [
+                                    new sap.ui.layout.VerticalLayout({
+                                        width: "100%",
+                                        content: [
+                                            // Risk Score
+                                            new sap.m.VBox({
+                                                items: [
+                                                    new sap.m.Label({ 
+                                                        text: "Risk Score",
+                                                        design: "Bold"
+                                                    }).addStyleClass("sapUiSmallMarginBottom"),
+                                                    new sap.m.HBox({
+                                                        alignItems: "Center",
+                                                        items: [
+                                                            new sap.m.ProgressIndicator({
+                                                                percentValue: "{/assessmentResult/riskScore}",
+                                                                displayValue: "{/assessmentResult/riskScore}%",
+                                                                state: {
+                                                                    path: "/assessmentResult/riskLevel",
+                                                                    formatter: getRiskState
+                                                                },
+                                                                width: "400px"
+                                                            }),
+                                                            new sap.m.ObjectStatus({
+                                                                text: {
+                                                                    path: "/assessmentResult/riskLevel",
+                                                                    formatter: function(val) {
+                                                                        return val ? val.toUpperCase() + " RISK" : "";
+                                                                    }
+                                                                },
+                                                                state: {
+                                                                    path: "/assessmentResult/riskLevel",
+                                                                    formatter: getRiskState
+                                                                }
+                                                            }).addStyleClass("sapUiSmallMarginBegin")
+                                                        ]
+                                                    })
+                                                ]
+                                            }).addStyleClass("sapUiSmallMarginBottom"),
+                                            
+                                            // Fraud Signals
+                                            new sap.m.VBox({
+                                                items: [
+                                                    new sap.m.Label({ 
+                                                        text: "Fraud Signals Detected",
+                                                        design: "Bold"
+                                                    }).addStyleClass("sapUiSmallMarginTop sapUiSmallMarginBottom"),
+                                                    new sap.m.List({
+                                                        noDataText: "No fraud signals detected",
+                                                        items: {
+                                                            path: "/assessmentResult/signals",
+                                                            template: new sap.m.StandardListItem({
+                                                                title: "{code}",
+                                                                description: "{explanation}",
+                                                                icon: "sap-icon://warning",
+                                                                info: {
+                                                                    path: "severity",
+                                                                    formatter: function(val) {
+                                                                        return val ? val.charAt(0).toUpperCase() + val.slice(1) : "";
+                                                                    }
+                                                                },
+                                                                infoState: {
+                                                                    path: "severity",
+                                                                    formatter: function(sev) {
+                                                                        return sev === "high" ? "Error" :
+                                                                               sev === "medium" ? "Warning" : "Information";
+                                                                    }
+                                                                }
+                                                            })
+                                                        }
+                                                    })
+                                                ]
+                                            }).addStyleClass("sapUiSmallMarginBottom"),
+                                            
+                                            // Recommendation
+                                            new sap.m.VBox({
+                                                items: [
+                                                    new sap.m.Label({ 
+                                                        text: "Recommendation",
+                                                        design: "Bold"
+                                                    }).addStyleClass("sapUiSmallMarginTop sapUiSmallMarginBottom"),
+                                                    new sap.m.MessageStrip({
+                                                        text: "{/assessmentResult/recommendation}",
+                                                        type: {
+                                                            path: "/assessmentResult/riskLevel",
+                                                            formatter: function(level) {
+                                                                return level === "high" ? "Error" :
+                                                                       level === "medium" ? "Warning" : "Success";
+                                                            }
+                                                        },
+                                                        showIcon: true,
+                                                        showCloseButton: false
+                                                    })
+                                                ]
+                                            })
+                                        ]
+                                    }).addStyleClass("sapUiSmallMargin")
+                                ]
+                            }).addStyleClass("sapUiResponsiveMargin")
+                        ]
+                    })
+                ],
+                footer: new sap.m.OverflowToolbar({
+                    content: [
+                        new sap.m.ToolbarSpacer(),
+                        new sap.m.Button({
+                            text: "Run Assessment",
+                            type: "Emphasized",
+                            icon: "sap-icon://simulate",
+                            press: function() {
+                                var assessment = oDataModel.getProperty("/currentAssessment");
+                                
+                                if (!assessment.invoiceId || !assessment.supplierId) {
+                                    sap.m.MessageBox.error("Please fill in Invoice ID and Supplier ID");
+                                    return;
+                                }
+                                
+                                sap.ui.core.BusyIndicator.show(0);
+                                
+                                var payload = {
+                                    invoice_amount: parseFloat(assessment.invoiceAmount) || 10000,
+                                    purchase_order_amount: parseFloat(assessment.poAmount) || 10000,
+                                    bank_account_changed: assessment.bankAccountChanged,
+                                    duplicate_reference: assessment.duplicateReference
+                                };
+                                
+                                fetch(API_BASE + "/assessments/demo", {
+                                    method: "POST",
+                                    headers: { "Content-Type": "application/json" },
+                                    body: JSON.stringify(payload)
+                                })
+                                .then(res => res.json())
+                                .then(data => {
+                                    sap.ui.core.BusyIndicator.hide();
+                                    oDataModel.setProperty("/assessmentResult", {
+                                        visible: true,
+                                        riskScore: data.score,
+                                        riskLevel: data.risk_level,
+                                        signals: data.signals || [],
+                                        recommendation: data.recommendation
+                                    });
+                                    sap.m.MessageBox.success("Assessment completed successfully");
+                                })
+                                .catch(err => {
+                                    sap.ui.core.BusyIndicator.hide();
+                                    sap.m.MessageBox.error("Failed to run assessment: " + err.message);
+                                });
+                            }
+                        }),
+                        new sap.m.Button({
+                            text: "Clear",
+                            press: function() {
+                                oDataModel.setProperty("/currentAssessment", {
+                                    invoiceId: "",
+                                    supplierId: "",
+                                    invoiceAmount: 15000,
+                                    poAmount: 10000,
+                                    bankAccountChanged: false,
+                                    duplicateReference: false
+                                });
+                                oDataModel.setProperty("/assessmentResult/visible", false);
+                            }
+                        })
+                    ]
+                })
+            });
+            
+            // Create App with Navigation
+            var oApp = new sap.m.App("finguardApp", {
+                pages: [oHomePage, oAssessmentPage]
+            });
+            
+            // Set model
+            oApp.setModel(oDataModel);
+            
+            // Place app in Shell
+            new sap.m.Shell({
+                app: oApp,
+                appWidthLimited: false
+            }).placeAt("content");
+            
+            // Load initial data
+            loadCases();
+        });
+    </script>
+    <style>
+        .sapUiLargeText {
+            font-size: 2.5rem;
+            font-weight: 300;
+            color: #0854a0;
+        }
+        
+        html, body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+        }
+        
+        #content {
+            height: 100%;
+        }
+    </style>
+</head>
+<body class="sapUiBody" id="content">
+</body>
+</html>

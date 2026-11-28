@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>FinGuard AI - Simple Test</title>
+    <script
+        id="sap-ui-bootstrap"
+        src="https://sdk.openui5.org/resources/sap-ui-core.js"
+        data-sap-ui-theme="sap_horizon"
+        data-sap-ui-libs="sap.m,sap.ui.layout"
+        data-sap-ui-compatVersion="edge"
+        data-sap-ui-async="true">
+    </script>
+    <script>
+        sap.ui.getCore().attachInit(function() {
+            // Create a simple page
+            new sap.m.Page({
+                title: "FinGuard AI - Fraud Investigation",
+                content: [
+                    new sap.m.VBox({
+                        items: [
+                            new sap.m.Title({
+                                text: "✅ SAP UI5 is Working!",
+                                level: "H2"
+                            }),
+                            new sap.m.Text({
+                                text: "If you see this, OpenUI5 is loaded correctly."
+                            }),
+                            new sap.m.Button({
+                                text: "Test API",
+                                type: "Emphasized",
+                                press: function() {
+                                    fetch("http://localhost:8000/health")
+                                        .then(res => res.json())
+                                        .then(data => {
+                                            sap.m.MessageBox.success("API Response: " + JSON.stringify(data));
+                                        })
+                                        .catch(err => {
+                                            sap.m.MessageBox.error("API Error: " + err.message);
+                                        });
+                                }
+                            })
+                        ]
+                    }).addStyleClass("sapUiSmallMargin")
+                ]
+            }).placeAt("content");
+        });
+    </script>
+</head>
+<body class="sapUiBody">
+    <div id="content"></div>
+</body>
+</html>

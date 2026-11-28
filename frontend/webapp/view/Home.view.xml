@@ -1,0 +1,159 @@
+<mvc:View
+    controllerName="com.intwise.finguard.controller.Home"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:f="sap.f"
+    xmlns:core="sap.ui.core"
+    xmlns:layout="sap.ui.layout"
+    displayBlock="true">
+    
+    <Page
+        id="homePage"
+        title="FinGuard AI - Fraud Investigation"
+        showNavButton="false">
+        
+        <headerContent>
+            <Button
+                icon="sap-icon://add"
+                text="New Assessment"
+                type="Emphasized"
+                press="onNewAssessment"/>
+        </headerContent>
+
+        <content>
+            <layout:VerticalLayout class="sapUiContentPadding" width="100%">
+                
+                <!-- KPI Tiles -->
+                <layout:HorizontalLayout class="sapUiMediumMarginBottom">
+                    <f:Card class="sapUiTinyMarginEnd" width="250px">
+                        <f:header>
+                            <card:Header
+                                xmlns:card="sap.f.cards"
+                                title="Open Cases"
+                                subtitle="Active Investigations"/>
+                        </f:header>
+                        <f:content>
+                            <VBox alignItems="Center" class="sapUiSmallMarginTop sapUiSmallMarginBottom">
+                                <Text text="{/stats/openCases}" class="sapUiLargeText"/>
+                            </VBox>
+                        </f:content>
+                    </f:Card>
+
+                    <f:Card class="sapUiTinyMarginEnd" width="250px">
+                        <f:header>
+                            <card:Header
+                                xmlns:card="sap.f.cards"
+                                title="High Risk"
+                                subtitle="Requires Review"
+                                statusText="{/stats/highRiskCases}"/>
+                        </f:header>
+                        <f:content>
+                            <VBox alignItems="Center" class="sapUiSmallMarginTop sapUiSmallMarginBottom">
+                                <Text text="{/stats/highRiskCases}" class="sapUiLargeText"/>
+                                <ObjectStatus
+                                    text="Urgent"
+                                    state="Error"
+                                    class="sapUiTinyMarginTop"/>
+                            </VBox>
+                        </f:content>
+                    </f:Card>
+
+                    <f:Card width="250px">
+                        <f:header>
+                            <card:Header
+                                xmlns:card="sap.f.cards"
+                                title="Closed Today"
+                                subtitle="Completed"/>
+                        </f:header>
+                        <f:content>
+                            <VBox alignItems="Center" class="sapUiSmallMarginTop sapUiSmallMarginBottom">
+                                <Text text="{/stats/closedToday}" class="sapUiLargeText"/>
+                            </VBox>
+                        </f:content>
+                    </f:Card>
+                </layout:HorizontalLayout>
+
+                <!-- Cases Table -->
+                <Panel
+                    headerText="Recent Investigation Cases"
+                    class="sapUiResponsiveMargin"
+                    width="auto">
+                    <content>
+                        <Table
+                            id="casesTable"
+                            inset="false"
+                            items="{/cases}"
+                            mode="SingleSelectMaster"
+                            selectionChange="onCaseSelect">
+                            <columns>
+                                <Column width="12em">
+                                    <Text text="Case ID"/>
+                                </Column>
+                                <Column width="15em">
+                                    <Text text="Invoice ID"/>
+                                </Column>
+                                <Column width="15em">
+                                    <Text text="Supplier ID"/>
+                                </Column>
+                                <Column width="8em">
+                                    <Text text="Risk Level"/>
+                                </Column>
+                                <Column width="10em">
+                                    <Text text="Status"/>
+                                </Column>
+                                <Column width="12em">
+                                    <Text text="Created"/>
+                                </Column>
+                                <Column hAlign="End" width="8em">
+                                    <Text text="Actions"/>
+                                </Column>
+                            </columns>
+                            <items>
+                                <ColumnListItem type="Active">
+                                    <cells>
+                                        <ObjectIdentifier
+                                            title="{id}"
+                                            text="Investigation"/>
+                                        <Text text="{invoice_id}"/>
+                                        <Text text="{supplier_id}"/>
+                                        <ObjectStatus
+                                            text="{risk_level}"
+                                            state="{
+                                                path: 'risk_level',
+                                                formatter: '.formatter.riskStatusState'
+                                            }"/>
+                                        <ObjectStatus
+                                            text="{status}"
+                                            state="{
+                                                path: 'status',
+                                                formatter: '.formatter.caseStatusState'
+                                            }"/>
+                                        <Text text="{
+                                            path: 'created_at',
+                                            formatter: '.formatter.formatDate'
+                                        }"/>
+                                        <Button
+                                            icon="sap-icon://detail-view"
+                                            type="Transparent"
+                                            press="onViewCase"/>
+                                    </cells>
+                                </ColumnListItem>
+                            </items>
+                        </Table>
+                    </content>
+                </Panel>
+
+            </layout:VerticalLayout>
+        </content>
+
+        <footer>
+            <Toolbar>
+                <ToolbarSpacer/>
+                <Button
+                    text="Refresh"
+                    icon="sap-icon://refresh"
+                    press="onRefresh"/>
+            </Toolbar>
+        </footer>
+    </Page>
+</mvc:View>
