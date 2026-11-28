@@ -9,7 +9,7 @@ from urllib.parse import urljoin
 import httpx
 from pydantic import BaseModel
 
-from backend.core.config import settings
+from backend.core.config import Settings, settings
 
 
 class SAPSupplier(BaseModel):
@@ -46,11 +46,11 @@ class SAPPurchaseOrder(BaseModel):
 
 class SAPClient:
     """Read-only SAP S/4HANA OData API client."""
-    
-    def __init__(self):
-        self.config = settings
+
+    def __init__(self, config: Settings | None = None):
+        self.config = config or settings
         self.client = httpx.Client(timeout=self.config.sap_timeout)
-        self._token: Optional[str] = None
+        self._token: str | None = None
     
     def _get_headers(self) -> dict[str, str]:
         """Build request headers with authentication."""

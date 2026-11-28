@@ -32,6 +32,11 @@ class Settings(BaseSettings):
     llm_model: str = "claude-3-5-sonnet-20241022"
     openai_api_key: str = ""
     anthropic_api_key: str = ""
+
+    # Hugging Face Models (classification & embeddings)
+    huggingface_api_key: str = ""
+    hf_classification_model: str = "ProsusAI/finbert"
+    hf_embedding_model: str = "BAAI/bge-small-en-v1.5"
     
     # Observability
     langsmith_tracing: bool = False

@@ -1,11 +1,31 @@
-from typing import NotRequired, TypedDict
+"""Typed LangGraph state for the multi-agent fraud investigation workflow."""
 
-from packages.contracts.risk import DemoAssessmentRequest, RiskAssessment
+from operator import add
+from typing import Annotated, NotRequired, TypedDict
+
+from shared.contracts.risk import (
+    AuditEvent,
+    DemoAssessmentRequest,
+    IntelMatch,
+    InvestigationRequest,
+    MLSignalScore,
+    RiskAssessment,
+    RiskSignal,
+)
 
 
 class InvestigationState(TypedDict):
-    """Small typed LangGraph state for the first demo investigation."""
+    """Shared state across Document -> (Vendor || Detect || Intel) -> Risk -> Audit."""
 
-    request: DemoAssessmentRequest
-    status: str
+    request: InvestigationRequest | DemoAssessmentRequest
+    status: NotRequired[str]
+    document_analysis: NotRequired[dict]
+    vendor_verification: NotRequired[dict]
+    rule_score: NotRequired[int]
+    ml_score: NotRequired[MLSignalScore | None]
+    blended_score: NotRequired[int]
+    fraud_signals: Annotated[list[RiskSignal], add]
+    intel_findings: NotRequired[list[IntelMatch]]
+    audit_trail: Annotated[list[AuditEvent], add]
     assessment: NotRequired[RiskAssessment]
+    next_action: NotRequired[str]

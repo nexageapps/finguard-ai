@@ -2,7 +2,12 @@
 
 from fastapi import APIRouter
 
-from shared.contracts.risk import DemoAssessmentRequest, RiskAssessment
+from ai.agents.orchestrator import investigation_graph
+from shared.contracts.risk import (
+    DemoAssessmentRequest,
+    InvestigationRequest,
+    RiskAssessment,
+)
 from shared.services.detection.rules import assess_demo_invoice
 
 router = APIRouter()
@@ -10,23 +15,19 @@ router = APIRouter()
 
 @router.post("/demo", response_model=RiskAssessment)
 async def create_demo_assessment(request: DemoAssessmentRequest) -> RiskAssessment:
-    """
-    Run deterministic demo checks over synthetic invoice fields.
-    This is a simplified rule-based assessment without AI agents.
-    """
+    """Run deterministic demo checks over synthetic invoice fields."""
     return assess_demo_invoice(request)
 
 
 @router.post("/", response_model=RiskAssessment)
-async def create_assessment(invoice_id: str) -> RiskAssessment:
-    """
-    Create a full AI-powered fraud assessment for an invoice.
-    Uses LangGraph agent orchestration to investigate the invoice.
-    """
-    # TODO: Implement full AI agent workflow
-    # 1. Retrieve invoice from SAP
-    # 2. Launch LangGraph orchestrator agent
-    # 3. Coordinate document, vendor, detect, risk, intel, audit agents
-    # 4. Return comprehensive risk assessment
-    from fastapi import HTTPException
-    raise HTTPException(status_code=501, detail="Full AI assessment not implemented yet")
+async def create_assessment(request: InvestigationRequest) -> RiskAssessment:
+    """Run the full multi-agent LangGraph investigation workflow for an invoice."""
+    result = await investigation_graph.ainvoke(
+        {
+            "request": request,
+            "status": "received",
+            "fraud_signals": [],
+            "audit_trail": [],
+        }
+    )
+    return result["assessment"]
