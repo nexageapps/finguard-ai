@@ -2,26 +2,20 @@
 
 # 🛡️ FinGuard AI
 
-### AI-Powered Fraud Investigation & Invoice Verification Platform
+### Agentic Fraud Investigation & Invoice Verification Platform
 
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
-[![SAP CAP](https://img.shields.io/badge/SAP-CAP-0FAAFF)](https://cap.cloud.sap/)
-[![UI5](https://img.shields.io/badge/UI5-Fiori-FF9900)](https://ui5.sap.com/)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-316192)](https://www.postgresql.org/)
-[![Python](https://img.shields.io/badge/Python-3.12-3776AB)](https://www.python.org/)
-
-<p align="center">
-  <img src="https://img.shields.io/badge/🔍-Invoice_Verification-brightgreen" alt="Invoice Verification"/>
-  <img src="https://img.shields.io/badge/🤖-AI_Agents-orange" alt="AI Agents"/>
-  <img src="https://img.shields.io/badge/📊-Risk_Scoring-red" alt="Risk Scoring"/>
-  <img src="https://img.shields.io/badge/🧠-HuggingFace_ML-yellow" alt="HuggingFace"/>
-</p>
+[![Python](https://img.shields.io/badge/Python-3.12+-3776AB)](pyproject.toml)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688)](backend/main.py)
+[![SAP CAP](https://img.shields.io/badge/SAP-CAP%20%2F%20Express-0FAAFF)](backend/package.json)
+[![OpenUI5](https://img.shields.io/badge/OpenUI5-1.120+-FF9900)](frontend/webapp/manifest.json)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16%20%2B%20pgvector-316192)](docker-compose.yml)
 
 ---
 
-**FinGuard AI** combines rule-based fraud detection, ML-powered risk ranking, and Hugging Face transformer models to investigate suspicious invoices in real-time. Built for SAP ecosystems with enterprise-grade architecture.
+**FinGuard AI** is an SAP-focused fraud investigation and invoice verification platform combining deterministic fraud scoring, an OpenUI5/Fiori dashboard, SAP S/4HANA OData integration, PostgreSQL (`pgvector`), and a LangGraph multi-agent orchestration workflow.
 
-[Features](#-features) • [Architecture](#-architecture) • [Quick Start](#-quick-start) • [Scoring System](#-scoring--ranking-system) • [Deployment](#-deployment)
+[Features](#-features) • [Architecture](#-architecture) • [Quick Start](#-quick-start) • [API & Scoring](#-api--scoring) • [Project Structure](#-project-structure) • [Deployment](#-deployment)
 
 </div>
 
@@ -29,197 +23,174 @@
 
 ## 🎯 Features
 
-### Core Capabilities
+### Implemented Capabilities
+- **SAP UI5 / Fiori Dashboard (`frontend/webapp/`)**: OpenUI5 (`sap_horizon` theme) interface using an MVP (`Model-View-Presenter`) structure with KPI tiles, case table, risk/status badges, and a New Investigation modal with synthetic invoice auto-lookup (`INV-50001` – `INV-50005`).
+- **Node.js / Express + CAP Service Layer (`backend/server.js`, `backend/srv/`, `backend/db/`)**:
+  - Serves the UI5 frontend and OData-style REST API on port `4004`.
+  - Connects to PostgreSQL (`finguard_Cases`, `finguard_RiskSignals`, `finguard_Vendors`, `finguard_AuditEntries`, `finguard_Assessments`, `finguard_Documents`, `finguard_FraudIntelligence`).
+  - Runs deterministic invoice risk scoring on investigation creation and records risk signals and audit trail entries.
+  - Includes SAP CAP CDS models (`backend/db/schema.cds`) and service definitions (`backend/srv/finguard-service.cds`).
+- **Python FastAPI Service (`backend/main.py`)**:
+  - Provides `/health` and `/api/v1/assessments/demo` backed by deterministic Pydantic-validated rules (`shared/services/detection/rules.py`).
+  - Exposes scaffolded routes for `/api/v1/cases` and `/api/v1/assessments` (currently `501 Not Implemented` while agent integration is in progress).
+- **SAP S/4HANA OData Client (`middleware/sap/odata_client.py`)**: Read-only `httpx` client for `API_BUSINESS_PARTNER` (`A_Supplier`), `API_SUPPLIERINVOICE_PROCESS_SRV` (`A_SupplierInvoice`), and `API_PURCHASEORDER_PROCESS_SRV` (`A_PurchaseOrder`).
+- **PostgreSQL + `pgvector` Schemas (`infra/postgres/`, `backend/db/`)**: Relational schemas and sample data scripts for cases, signals, vendors, audit entries, and vector-enabled fraud intelligence.
 
-- **🔍 Auto-Lookup**: Enter invoice ID → automatically fetch all details from ERP/synthetic data
-- **📊 Multi-Stage Scoring**:
-  1. **Rule-Based Engine**: Deterministic fraud patterns (bank changes, PO mismatches, duplicates)
-  2. **Risk Ranking**: Statistical anomaly detection and behavioral analysis  
-  3. **ML Enhancement**: Hugging Face models for advanced pattern recognition
-- **🤖 AI Agents**: LangGraph-powered investigation workflow (Document → Vendor → Detect → Intel → Risk → Audit)
-- **📈 Real-Time Dashboard**: Fiori-compliant UI with KPIs, case management, and drill-down
-- **🔐 Audit Trail**: Complete investigation provenance for compliance
-- **🌐 SAP Integration**: OData V4 API, CAP service layer, S/4HANA connectivity
-
-### Technical Highlights
-
-- **Frontend**: SAP UI5 with MVP architecture (Model-View-Presenter)
-- **Backend**: SAP CAP (Cloud Application Programming Model) + PostgreSQL
-- **AI/ML**: LangChain, LangGraph, Anthropic Claude, Hugging Face transformers
-- **Database**: PostgreSQL 16 + pgvector for embeddings
-- **Deployment**: Cloud Foundry, Hugging Face Spaces
+### Scaffolded / In-Progress Capabilities
+- **LangGraph Multi-Agent Workflow (`ai/agents/orchestrator/graph.py`)**: Graph topology connecting `document` → parallel (`vendor`, `detect`, `intel`) → `risk` → `audit`, with placeholder nodes ready for specialist agent implementations under `ai/agents/`.
+- **ML & Vector Similarity Search**: `pgvector` tables (`finguard_FraudIntelligence`, `intelligence_sources`) and `ai/chains/`, `ai/tools/`, `ai/prompts/` packages are scaffolded for future semantic fraud search and ML/LLM scoring.
 
 ---
 
 ## 🏗️ Architecture
 
+The repository currently contains two complementary backend entry points sharing the PostgreSQL database and UI5 frontend:
+
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                     SAP UI5 Frontend                       │
-│  ┌────────────┐  ┌────────────┐  ┌────────────┐           │
-│  │   Model    │  │    View    │  │  Presenter │  (MVP)    │
-│  └─────┬──────┘  └──────┬─────┘  └─────┬──────┘           │
-└────────┼─────────────────┼──────────────┼──────────────────┘
-         │                 │              │
-         └─────────────────┴──────────────┘
-                           │
-                 ┌─────────▼────────┐
-                 │   OData V4 API   │
-                 │  (Express.js)    │
-                 └─────────┬────────┘
-                           │
-         ┌─────────────────┴──────────────────┐
-         │                                     │
-    ┌────▼─────┐                        ┌─────▼─────┐
-    │   SAP    │                        │  Scoring  │
-    │   CAP    │◄───────────────────────│  Engine   │
-    │ Services │                        └─────┬─────┘
-    └────┬─────┘                              │
-         │                              ┌─────▼─────────┐
-         │                              │  1. Rules     │
-    ┌────▼──────────┐                  │  2. Ranking   │
-    │  PostgreSQL   │                  │  3. HF Model  │
-    │  + pgvector   │                  └───────────────┘
-    └───────────────┘
-         │
-    ┌────▼──────────────────────────────────────────┐
-    │          LangGraph AI Agents                  │
-    │  ┌──────┐  ┌──────┐  ┌──────┐  ┌──────┐     │
-    │  │ Doc  │→ │Vendor│→ │Detect│→ │ Risk │     │
-    │  └──────┘  └──────┘  └──────┘  └──────┘     │
-    │      ↓          ↓         ↓          ↓       │
-    │  ┌──────────────────────────────────────┐   │
-    │  │        Intelligence & Audit          │   │
-    │  └──────────────────────────────────────┘   │
-    └───────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────┐
+│                 SAP UI5 Frontend (OpenUI5)                   │
+│             frontend/webapp/ (MVP: Model-View-Presenter)     │
+└───────────────┬──────────────────────────────┬───────────────┘
+                │ Port 4004 (UI + OData API)   │ Port 8000 (REST API)
+┌───────────────▼──────────────┐ ┌─────────────▼───────────────┐
+│  Node.js / Express + SAP CAP │ │   Python FastAPI Backend    │
+│      backend/server.js       │ │       backend/main.py       │
+│  • /api/v1/Cases             │ │  • /health                  │
+│  • /api/v1/RiskSignals       │ │  • /api/v1/assessments/demo │
+│  • /api/v1/Vendors           │ │  • /api/v1/cases (stub)     │
+│  • /api/v1/lookupInvoice/:id │ │  • /api/v1/assessments(stub)│
+│  • /api/v1/createInvestigation│ └─────────────┬───────────────┘
+│  • /api/v1/runAssessment     │               │
+└───────────────┬──────────────┘   ┌───────────▼───────────────┐
+                │                  │ Shared Rules & Contracts  │
+                │                  │ shared/services/detection │
+                │                  │ middleware/sap/odata_client│
+                │                  │ ai/agents/orchestrator    │
+                │                  └───────────┬───────────────┘
+                └──────────────┬───────────────┘
+                               ▼
+              ┌─────────────────────────────────┐
+              │   PostgreSQL 16 + pgvector      │
+              │  infra/postgres/ & backend/db/  │
+              └─────────────────────────────────┘
 ```
 
----
-
-## 📊 Scoring & Ranking System
-
-### Three-Stage Fraud Detection
-
-#### 🎯 Stage 1: Rule-Based Scoring (Deterministic)
-
-| Rule | Weight | Severity | Description |
-|------|--------|----------|-------------|
-| Bank Account Changed | 50 pts | High | Bank details modified within 30 days |
-| PO Amount Mismatch >10% | 35 pts | High | Invoice significantly exceeds PO |
-| PO Amount Mismatch 2-10% | 20 pts | Medium | Invoice moderately exceeds PO |
-| Duplicate Reference | 30 pts | Medium | Similar invoice already processed |
-| High Value (>$50k) | 10 pts | Low | Requires additional review |
-| Round Amount | 5 pts | Low | Suspiciously round number |
-
-**Risk Levels:**
-- 🔴 **High Risk** (70-100): Immediate human review required
-- 🟡 **Medium Risk** (40-69): Enhanced verification workflow
-- 🟢 **Low Risk** (0-39): Standard approval process
-
-#### 📈 Stage 2: Statistical Ranking
-
-- Anomaly detection using historical patterns
-- Vendor behavior analysis
-- Time-series comparison
-- Peer group benchmarking
-
-#### 🧠 Stage 3: ML Enhancement (Hugging Face)
-
-When rule-based score is inconclusive (40-70 range), trigger ML model:
-
-```python
-# Hugging Face model integration
-from transformers import AutoModelForSequenceClassification, AutoTokenizer
-
-model_name = "ProsusAI/finbert"  # Financial BERT
-# or "microsoft/deberta-v3-base" for general fraud detection
-
-# Features: invoice text, vendor history, transaction patterns
-# Output: fraud probability, explainable features
-```
-
-**ML Model Selection:**
-- **FinBERT**: Financial sentiment & anomaly detection
-- **DeBERTa-v3**: General fraud pattern recognition  
-- **Custom Fine-tuned**: Domain-specific invoice fraud (optional)
+For detailed design notes, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/SAP_INTEGRATION.md](docs/SAP_INTEGRATION.md).
 
 ---
 
 ## 🚀 Quick Start
 
 ### Prerequisites
+- **Python 3.12+** (for FastAPI, LangGraph, and `pyproject.toml` dependencies)
+- **Node.js 18+** (for the Express / SAP CAP backend in `backend/server.js`)
+- **Docker & Docker Compose** (for PostgreSQL 16 with `pgvector`)
 
-```bash
-# Required
-- Node.js 18+ (for SAP CAP)
-- Python 3.12+ (for AI agents)
-- Docker Desktop (for PostgreSQL)
-- SAP CDS CLI: npm install -g @sap/cds-dk
-```
+### Option 1: Node.js + CAP Backend & UI5 Dashboard (Recommended for Full UI Demo)
 
-### 1. Clone & Install
+1. **Start PostgreSQL:**
+   ```bash
+   docker compose up -d db
+   ```
 
-```bash
-git clone https://github.com/your-org/finguard-ai.git
-cd finguard-ai
+2. **Install backend dependencies & deploy CAP PostgreSQL schema + sample CSV data:**
+   ```bash
+   cd backend
+   npm install
+   node deploy-postgres.js
+   ```
 
-# Backend (CAP + Node.js)
-cd backend && npm install
+3. **Start the server:**
+   ```bash
+   node server.js
+   ```
 
-# AI Layer (Python + LangChain)
-cd ../ai && pip install -r requirements.txt
-```
+4. **Access the application:**
+   - **UI5 Dashboard:** http://localhost:4004
+   - **Cases API:** http://localhost:4004/api/v1/Cases
+   - **OData Metadata:** http://localhost:4004/api/v1/$metadata
+   - **Health Check:** http://localhost:4004/health
 
-### 2. Start Database
+### Option 2: Python FastAPI Backend & Docker Compose
 
-```bash
-docker compose up -d db
+1. **Configure environment:**
+   ```bash
+   cp .env.example .env
+   ```
 
-# Deploy schema & sample data
-cd backend && node deploy-postgres.js
-```
+2. **Install Python dependencies and run locally:**
+   ```bash
+   make install        # pip install -e ".[dev,agents,db]"
+   docker compose up -d db
+   make run            # uvicorn backend.main:app --reload --host 0.0.0.0 --port 8000
+   ```
 
-### 3. Run Application
+   Or run the full Python stack via Docker Compose (exposes FastAPI on port `8000` mapped to container port `7860`):
+   ```bash
+   make infra          # docker compose up --build
+   ```
 
-```bash
-# Start backend (port 4004)
-cd backend && node server.js
+   You can also use the convenience scripts (starts PostgreSQL, loads `infra/postgres/sample_data.sql`, runs FastAPI on port `8000`, and serves `frontend/webapp` on port `3000`):
+   ```bash
+   ./start-finguard.sh
+   ./stop-finguard.sh
+   ```
 
-# Or use the startup script
-./start-finguard.sh
-```
-
-### 4. Access Application
-
-🌐 **Frontend**: http://localhost:4004  
-📊 **API**: http://localhost:4004/api/v1/Cases  
-❤️ **Health**: http://localhost:4004/health
+3. **Access the FastAPI service:**
+   - **API Docs (Swagger):** http://localhost:8000/docs
+   - **Health Check:** http://localhost:8000/health
 
 ---
 
-## 💡 Usage
+## 📊 API & Scoring
 
-### Create Investigation
+### 1. Node.js Rule Engine (`backend/server.js`)
+Used by `POST /api/v1/createInvestigation` and the UI5 New Investigation dialog:
 
-1. Click **"New Investigation"** button
-2. Enter **Invoice ID** (e.g., `INV-50001`)
-3. Click **🔍 Search** → details auto-populate
-4. Click **"Create & Analyze"**
-5. System automatically:
-   - Runs rule-based scoring
-   - Calculates risk level
-   - Flags fraud signals
-   - Generates recommendation
+| Signal Code | Condition | Points | Severity |
+|---|---|---|---|
+| `BANK_CHANGE` | `bankAccountChanged` is `true` | +50 | `high` |
+| `PO_AMOUNT_MISMATCH` | `|invoiceAmount - poAmount| > 2%` of `poAmount` | +35 (>10%) / +20 (2–10%) | `high` / `medium` |
+| `DUPLICATE_INVOICE` | `duplicateReference` is `true` | +30 | `medium` |
+| `HIGH_VALUE` | `invoiceAmount > 50000` | +10 | `low` |
+| `ROUND_AMOUNT` | `invoiceAmount % 1000 === 0` | +5 | `low` |
 
-### Available Test Invoices
+- **Score Cap:** `100`
+- **Risk Levels:** `high` (`>= 70`), `medium` (`40–69`), `low` (`< 40`)
 
-| Invoice ID | Supplier | Amount | Risk | Signals |
-|-----------|----------|--------|------|---------|
-| INV-50001 | Acme Industrial | $15,420 | Medium | PO mismatch |
-| INV-50002 | Global Tech | $45,000 | High | Bank change |
-| INV-50003 | Continental Mfg | $10,000 | Medium | Duplicate |
-| INV-50004 | Eastern Europe | $88,000 | High | Bank change + PO mismatch |
-| INV-50005 | Pacific Office | $2,500 | Low | Clean |
+#### Synthetic Lookup Invoices (`GET /api/v1/lookupInvoice/:invoiceId`)
+| Invoice ID | Supplier | Invoice Amount | PO Amount | Flags |
+|---|---|---|---|---|
+| `INV-50001` | Acme Industrial Supplies | `$15,420.50` | `$15,000.00` | PO mismatch |
+| `INV-50002` | Global Tech Solutions | `$45,000.00` | `$45,000.00` | Bank account changed |
+| `INV-50003` | Continental Manufacturing | `$10,000.00` | `$10,000.00` | Duplicate reference + round amount |
+| `INV-50004` | Eastern Europe Logistics | `$88,000.00` | `$75,000.00` | Bank changed + PO mismatch + high value + round amount |
+| `INV-50005` | Pacific Office Supplies | `$2,500.00` | `$2,500.00` | Clean |
+
+### 2. FastAPI Demo Assessment (`POST /api/v1/assessments/demo`)
+Implemented in `shared/services/detection/rules.py` (`assess_demo_invoice`):
+
+| Signal Code | Condition | Points | Severity |
+|---|---|---|---|
+| `PO_AMOUNT_MISMATCH` | `|invoice_amount - purchase_order_amount| > max(po * 0.02, 1.0)` | +30 | `medium` |
+| `BANK_CHANGE_REQUIRES_VERIFICATION` | `bank_account_changed` is `true` | +50 | `high` |
+| `POSSIBLE_DUPLICATE` | `duplicate_reference` is `true` | +40 | `high` |
+
+- **Risk Levels:** `high` (`>= 40`), `medium` (`30–39`), `low` (`< 30`)
+
+Example request:
+```bash
+curl -X POST http://localhost:8000/api/v1/assessments/demo \
+  -H "Content-Type: application/json" \
+  -d '{
+    "invoice_reference": "SYN-1003",
+    "supplier_id": "SUP-003",
+    "invoice_amount": 1200,
+    "purchase_order_amount": 1000,
+    "bank_account_changed": false,
+    "duplicate_reference": false
+  }'
+```
 
 ---
 
@@ -227,208 +198,94 @@ cd backend && node server.js
 
 ```
 finguard-ai/
-├── backend/              # SAP CAP backend
-│   ├── db/
-│   │   ├── schema.cds            # CDS data model
-│   │   ├── schema-postgres.sql   # PostgreSQL DDL
-│   │   └── data/                 # Sample CSV data
-│   ├── srv/
-│   │   ├── finguard-service.cds  # OData service definition
-│   │   └── finguard-service.js   # Service handlers
-│   ├── server.js                 # Express + scoring engine
-│   └── package.json
-│
-├── frontend/webapp/      # SAP UI5 frontend (MVP pattern)
-│   ├── view/
-│   │   ├── Dashboard.view.xml    # Main dashboard
-│   │   └── NewCaseDialog.fragment.xml
-│   ├── controller/
-│   │   └── Dashboard.controller.js
-│   ├── model/
-│   │   └── CaseModel.js          # Data layer
-│   ├── presenter/
-│   │   └── DashboardPresenter.js # Business logic
-│   ├── manifest.json             # App descriptor
-│   └── index.html
-│
-├── ai/                   # AI agents & ML models
-│   ├── agents/
-│   │   ├── document/     # Document extraction
-│   │   ├── vendor/       # Vendor verification
-│   │   ├── detect/       # Fraud detection
-│   │   ├── intel/        # Intelligence search
-│   │   ├── risk/         # Risk assessment
-│   │   └── orchestrator/ # LangGraph workflow
-│   └── models/           # HuggingFace models
-│
-├── middleware/           # SAP integration
-│   └── sap/
-│       └── odata_client.py
-│
-├── shared/               # Common utilities
-│   ├── contracts/        # Pydantic models
-│   └── services/         # Shared services
-│
-├── infra/               # Infrastructure
-│   └── postgres/        # DB scripts
-│
-├── .github/workflows/   # CI/CD
-│   ├── deploy-cf.yml    # Cloud Foundry
-│   └── deploy-huggingface.yml
-│
-├── docker-compose.yml
-├── manifest.yml         # CF deployment
-└── README.md
+├── backend/
+│   ├── api/routes/               # FastAPI routers (health, cases, assessments)
+│   ├── core/                     # Pydantic settings & async psycopg pool
+│   ├── db/                       # CAP schema.cds, schema-postgres.sql, sample CSVs
+│   ├── srv/                      # CAP service definitions & handlers
+│   ├── deploy-postgres.js        # PostgreSQL schema & CSV seed script
+│   ├── main.py                   # FastAPI entry point
+│   ├── package.json              # Node.js / CAP dependencies
+│   └── server.js                 # Express server + OData endpoints + scoring engine
+├── frontend/
+│   ├── webapp/                   # OpenUI5 application (MVP pattern)
+│   │   ├── controller/           # Dashboard, Home, Assessment, App controllers
+│   │   ├── model/                # CaseModel, models, formatter
+│   │   ├── presenter/            # DashboardPresenter
+│   │   ├── view/                 # XML views & NewCaseDialog fragment
+│   │   ├── manifest.json         # UI5 app descriptor
+│   │   └── index.html            # UI5 bootstrap (OpenUI5 CDN)
+│   └── README.md                 # Frontend notes
+├── ai/
+│   ├── agents/orchestrator/      # LangGraph workflow (graph.py, state.py)
+│   ├── agents/{document,vendor,detect,intel,risk,audit}/  # Agent scaffolds
+│   ├── chains/, prompts/, tools/ # LangChain scaffolds
+├── middleware/
+│   ├── sap/odata_client.py       # Read-only SAP S/4HANA OData client
+│   └── database/                 # Database repository package
+├── shared/
+│   ├── contracts/                # Pydantic models (case, risk, health)
+│   └── services/detection/       # Deterministic demo rules (rules.py)
+├── infra/postgres/
+│   ├── init.sql                  # FastAPI/pgvector DDL
+│   └── sample_data.sql           # Sample fraud cases, signals & advisories
+├── tests/                        # Pytest suite
+├── docs/                         # Architecture, deployment, SAP integration guides
+├── .github/workflows/            # CI, Cloud Foundry, and HF Spaces workflows
+├── Dockerfile                    # Python 3.12 container (port 7860)
+├── docker-compose.yml            # API + pgvector PostgreSQL 16
+├── manifest.yml                  # SAP BTP Cloud Foundry manifest
+├── Makefile                      # install, lint, test, run, infra, cf-*, db-migrate
+├── pyproject.toml                # Python project & optional dependency groups
+├── start-finguard.sh             # Local startup helper
+└── stop-finguard.sh              # Local shutdown helper
 ```
 
 ---
 
 ## 🔧 Configuration
 
-### Environment Variables
+### Python / FastAPI Environment (`.env`)
+Copy `.env.example` to `.env` to configure:
+- **App:** `APP_NAME`, `APP_ENV`, `LOG_LEVEL`, `API_HOST`, `API_PORT`
+- **Database:** `DATABASE_URL` (default `postgresql://finguard:finguard_local_only@localhost:5432/finguard`)
+- **SAP S/4HANA (optional):** `SAP_BASE_URL`, `SAP_CLIENT_ID`, `SAP_CLIENT_SECRET`, `SAP_TIMEOUT`
+- **LLM & Observability (optional):** `LLM_PROVIDER`, `LLM_MODEL`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `LANGSMITH_TRACING`, `LANGSMITH_API_KEY`, `LANGSMITH_PROJECT`
+- **n8n (optional):** `N8N_BASE_URL`, `N8N_WEBHOOK_SECRET`
+
+### Node.js Backend (`backend/server.js`)
+Uses `PORT` (default `4004`), `POSTGRES_HOST` (`localhost`), `POSTGRES_PORT` (`5432`), `POSTGRES_DB` (`finguard`), `POSTGRES_USER` (`finguard`), and `POSTGRES_PASSWORD` (`finguard_local_only`).
+
+---
+
+## 🧪 Linting & Testing
 
 ```bash
-# Database
-POSTGRES_HOST=localhost
-POSTGRES_PORT=5432
-POSTGRES_DB=finguard
-POSTGRES_USER=finguard
-POSTGRES_PASSWORD=finguard_local_only
+# Lint Python code
+make lint           # ruff check .
 
-# AI Models
-ANTHROPIC_API_KEY=your-key
-HUGGINGFACE_API_KEY=your-key
-
-# SAP S/4HANA (optional)
-SAP_API_URL=https://your-sap-system
-SAP_CLIENT_ID=your-client-id
-SAP_CLIENT_SECRET=your-secret
+# Run Python test suite
+make test           # pytest -v
 ```
 
-### CAP Configuration
-
-Edit `backend/package.json`:
-
-```json
-{
-  "cds": {
-    "requires": {
-      "db": {
-        "kind": "postgres",
-        "credentials": { ... }
-      }
-    }
-  }
-}
-```
+> **Note:** Several test files under `tests/` still target an earlier package layout (`apps.api.main`, `packages.contracts`, `integrations.sap`, `agents.orchestrator`) and are pending alignment with the `backend/` / `shared/` / `middleware/` / `ai/` structure.
 
 ---
 
 ## 🚢 Deployment
 
-### Cloud Foundry (SAP BTP)
-
-```bash
-# Build
-npm run build
-
-# Deploy
-cf push -f manifest.yml
-
-# Bind services
-cf bind-service finguard-ai postgresql-service
-```
-
-### Hugging Face Spaces
-
-```bash
-# Push to HF Space
-git remote add hf https://huggingface.co/spaces/your-org/finguard-ai
-git push hf main
-
-# Configure secrets in Space settings
-```
-
-### Docker
-
-```bash
-docker build -t finguard-ai .
-docker run -p 4004:4004 finguard-ai
-```
+- **Docker:**
+  ```bash
+  docker build -t finguard-ai .
+  docker run -p 7860:7860 finguard-ai
+  ```
+- **SAP BTP Cloud Foundry:** See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), `manifest.yml`, and `.github/workflows/deploy-cf.yml`.
+- **Hugging Face Spaces (Demo Only):** See [DEPLOY_HUGGINGFACE.md](DEPLOY_HUGGINGFACE.md), `deploy-hf.sh`, and `.github/workflows/deploy-huggingface.yml`. Never deploy real customer data or SAP credentials to public demos.
 
 ---
 
-## 🧪 Testing
+## 🤝 Contributing & Security
 
-```bash
-# Backend tests
-cd backend && npm test
-
-# Python tests
-cd ai && pytest
-
-# End-to-end
-npm run test:e2e
-```
-
-### Manual Testing
-
-```bash
-# Health check
-curl http://localhost:4004/health
-
-# Lookup invoice
-curl http://localhost:4004/api/v1/lookupInvoice/INV-50001
-
-# Create investigation
-curl -X POST http://localhost:4004/api/v1/createInvestigation \
-  -H "Content-Type: application/json" \
-  -d @test-invoice.json
-```
-
----
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit changes (`git commit -m 'Add amazing feature'`)
-4. Push to branch (`git push origin feature/amazing-feature`)
-5. Open Pull Request
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for detailed guidelines.
-
----
-
-## 📄 License
-
-This project is licensed under the Apache License 2.0 - see the [LICENSE](LICENSE) file for details.
-
----
-
-## 🙏 Acknowledgments
-
-- **SAP Community** - CAP framework and UI5 libraries
-- **Anthropic** - Claude AI for intelligent agents
-- **Hugging Face** - Pre-trained transformer models
-- **LangChain** - Agent orchestration framework
-- **PostgreSQL** - Robust database with vector support
-
----
-
-## 📞 Support
-
-- 📧 Email: support@finguard.ai
-- 💬 Slack: [Join our workspace](https://finguard-community.slack.com)
-- 🐛 Issues: [GitHub Issues](https://github.com/your-org/finguard-ai/issues)
-- 📖 Docs: [Documentation](https://docs.finguard.ai)
-
----
-
-<div align="center">
-
-**Made with ❤️ by the FinGuard AI Team**
-
-[⬆ Back to Top](#️-finguard-ai)
-
-</div>
+- See [CONTRIBUTING.md](CONTRIBUTING.md) for development principles and guidelines.
+- See [SECURITY.md](SECURITY.md) for vulnerability reporting and data handling requirements.
+- Licensed under the [Apache License 2.0](LICENSE).
