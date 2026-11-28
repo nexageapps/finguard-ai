@@ -14,10 +14,16 @@ from backend.core.database import db
 async def lifespan(app: FastAPI):
     """Application lifecycle: startup and shutdown."""
     # Startup
-    await db.connect()
+    if settings.database_url:
+        try:
+            await db.connect()
+        except Exception as e:
+            print(f"⚠️  Database connection failed: {e}")
+            print("⚠️  Running without database (demo mode)")
     yield
     # Shutdown
-    await db.close()
+    if db._pool:
+        await db.close()
 
 
 app = FastAPI(
