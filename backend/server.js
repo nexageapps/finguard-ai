@@ -699,7 +699,17 @@ app.post('/api/v1/runAssessment', async (req, res) => {
           WHERE "ID" = $3
         `, [JSON.stringify(findings), findings.recommendation, assessment.ID]);
         
-        const newStatus = finalScore >= 70 ? 'rejected' : 'investigating';
+        // Determine proper status based on ML score and risk level
+        // High risk (>=70): rejected - immediate action required
+        // Medium risk (40-69): under_review - manual investigation needed
+        // Low risk (<40): approved - standard workflow
+        let newStatus = 'approved';
+        if (finalScore >= 70) {
+          newStatus = 'rejected';
+        } else if (finalScore >= 40) {
+          newStatus = 'under_review';
+        }
+        
         await dbClient.query(`
           UPDATE "finguard_Cases"
           SET "status" = $1, "riskScore" = $2, "riskLevel" = $3

@@ -2,8 +2,6 @@ sap.ui.define([
     "sap/ui/core/mvc/Controller",
     "sap/ui/core/Fragment",
     "sap/ui/model/json/JSONModel",
-    "sap/ui/model/Filter",
-    "sap/ui/model/FilterOperator",
     "sap/m/MessageBox",
     "sap/m/MessageToast",
     "finguard/presenter/DashboardPresenter",
@@ -17,97 +15,24 @@ sap.ui.define([
             // MVP Pattern: Controller delegates business logic to Presenter
             this._oPresenter = new DashboardPresenter(this.getView(), CaseModel);
             this._oPresenter.onInit();
-            this._sActiveFilterKey = "all";
-            this._sSearchQuery = "";
         },
 
         /**
-         * Navigate to Admin Settings & Hugging Face Showcase page
-         */
-        onOpenSettings: function () {
-            this.getOwnerComponent().getRouter().navTo("settings");
-        },
-
-        /**
-         * Handle tile press events - sync segmented filter and apply table filter
+         * Handle tile press events - get type from tile ID
          */
         onTilePress: function(oEvent) {
             const sTileId = oEvent.getSource().getId();
-            let sFilterKey = "all";
-
+            let sTileType = "total";
+            
             if (sTileId.includes("open")) {
-                sFilterKey = "open";
+                sTileType = "open";
             } else if (sTileId.includes("highRisk")) {
-                sFilterKey = "high";
+                sTileType = "highRisk";
             } else if (sTileId.includes("avgRisk")) {
-                sFilterKey = "investigating";
+                sTileType = "investigating";
             }
-
-            this._sActiveFilterKey = sFilterKey;
-            const oSeg = this.byId("filterSegmentedBtn");
-            if (oSeg) {
-                oSeg.setSelectedKey(sFilterKey);
-            }
-            this._applyTableFilters();
-        },
-
-        onFilterSelect: function (oEvent) {
-            this._sActiveFilterKey = oEvent.getParameter("item").getKey();
-            this._applyTableFilters();
-        },
-
-        onSearchCases: function (oEvent) {
-            const sQuery = oEvent.getParameter("newValue") !== undefined
-                ? oEvent.getParameter("newValue")
-                : oEvent.getParameter("query");
-            this._sSearchQuery = (sQuery || "").trim();
-            this._applyTableFilters();
-        },
-
-        onClearFilters: function () {
-            this._sActiveFilterKey = "all";
-            this._sSearchQuery = "";
-            const oSeg = this.byId("filterSegmentedBtn");
-            const oSearch = this.byId("caseSearchField");
-            if (oSeg) {
-                oSeg.setSelectedKey("all");
-            }
-            if (oSearch) {
-                oSearch.setValue("");
-            }
-            this._applyTableFilters();
-        },
-
-        _applyTableFilters: function () {
-            const oTable = this.byId("casesTable");
-            if (!oTable) {
-                return;
-            }
-            const oBinding = oTable.getBinding("items");
-            if (!oBinding) {
-                return;
-            }
-
-            const aFilters = [];
-            if (this._sActiveFilterKey === "high") {
-                aFilters.push(new Filter("riskLevel", FilterOperator.EQ, "high"));
-            } else if (this._sActiveFilterKey && this._sActiveFilterKey !== "all") {
-                aFilters.push(new Filter("status", FilterOperator.EQ, this._sActiveFilterKey));
-            }
-
-            if (this._sSearchQuery) {
-                aFilters.push(new Filter({
-                    filters: [
-                        new Filter("caseNumber", FilterOperator.Contains, this._sSearchQuery),
-                        new Filter("invoiceId", FilterOperator.Contains, this._sSearchQuery),
-                        new Filter("supplierName", FilterOperator.Contains, this._sSearchQuery),
-                        new Filter("supplierId", FilterOperator.Contains, this._sSearchQuery)
-                    ],
-                    and: false
-                }));
-            }
-
-            oBinding.filter(aFilters);
+            
+            this._oPresenter.onTilePress(sTileType);
         },
 
         /**
@@ -180,10 +105,10 @@ sap.ui.define([
             this.getView().setBusy(true);
             
             // Call lookup API
-            fetch(`/api/v1/lookupInvoice/${sInvoiceId}`)
+            fetch('/api/v1/lookupInvoice/' + sInvoiceId)
                 .then(response => {
                     if (!response.ok) {
-                        throw new Error(`Invoice ${sInvoiceId} not found`);
+                        throw new Error('Invoice ' + sInvoiceId + ' not found');
                     }
                     return response.json();
                 })
@@ -212,12 +137,14 @@ sap.ui.define([
          */
         onCaseSelect: function(oEvent) {
             const oItem = oEvent.getParameter("listItem");
-            const oCase = oItem.getBindingContext("dashboard").getObject();
-            this._oPresenter.onCaseSelect(oCase);
+            if (oItem) {
+                const oCase = oItem.getBindingContext("dashboard").getObject();
+                this._oPresenter.onCaseSelect(oCase);
+            }
         },
 
         /**
-         * Handle view case details - loads signals, vendor profile, and explainability from API
+         * Handle view case details
          */
         onViewCase: function(oEvent) {
             const oContext = oEvent.getSource().getBindingContext("dashboard");
@@ -225,270 +152,112 @@ sap.ui.define([
                 MessageToast.show("No case data available");
                 return;
             }
-
+            
             const oCase = oContext.getObject();
-            this.getView().setBusy(true);
-
-            fetch("/api/v1/Cases/" + encodeURIComponent(oCase.ID))
-                .then(response => {
-                    if (!response.ok) {
-                        throw new Error("Failed to load case details");
-                    }
-                    return response.json();
-                })
-                .then(fullCase => {
-                    this._openExplainabilityDialog(
-                        "Case Investigation Details: " + fullCase.caseNumber,
-                        fullCase,
-                        fullCase.explainability,
-                        false
-                    );
-                })
-                .catch(() => {
-                    this._openExplainabilityDialog(
-                        "Case Investigation Details: " + oCase.caseNumber,
-                        oCase,
-                        null,
-                        false
-                    );
-                })
-                .finally(() => {
-                    this.getView().setBusy(false);
-                });
+            this._createCaseDetailDialog(oCase);
         },
-
+        
         /**
-         * Reusable Explainability Dialog for both Case Details and AI Assessment Results
+         * Create case detail dialog
          * @private
          */
-        _openExplainabilityDialog: function(sTitle, oCase, oFindings, bRefreshOnClose) {
-            if (this._oExplainDialog) {
-                this._oExplainDialog.destroy();
-                this._oExplainDialog = null;
+        _createCaseDetailDialog: function(oCase) {
+            if (this._oCaseDetailDialog) {
+                this._oCaseDetailDialog.destroy();
             }
-
-            const findings = oFindings || {};
-            const summary = findings.summary || {};
-            const fraudDet = findings.fraudDetection || {};
-            const vendorVer = findings.vendorVerification || {};
-            const intel = findings.intelligenceSearch || {};
-            const signals = fraudDet.patterns || oCase.signals || [];
-            const matches = intel.matches || [];
-            const trace = findings.agentTrace || [];
-
-            const iFinalScore = summary.finalScore ?? oCase.riskScore ?? 0;
-            const iRuleScore = summary.ruleScore ?? fraudDet.ruleScore ?? oCase.riskScore ?? 0;
-            const iMlScore = summary.mlScore ?? fraudDet.mlScore ?? iFinalScore;
-            const sConfidence = summary.confidence !== undefined
-                ? (summary.confidence * 100).toFixed(0) + "%"
-                : (fraudDet.confidence !== undefined ? (fraudDet.confidence * 100).toFixed(0) + "%" : "N/A");
-            const sRiskLevel = (summary.riskLevel || oCase.riskLevel || "unknown").toUpperCase();
-            const sBackend = summary.backend || fraudDet.backend || "rule-engine";
-            const sModel = summary.model || fraudDet.model || "deterministic-rules";
-            const sReasoning = findings.reasoning ||
-                "Deterministic score computed from invoice, PO, and vendor master signals. Run Assessment to execute the full multi-agent workflow.";
-            const sRecommendation = findings.recommendation ||
-                (iFinalScore >= 40 ? "REVIEW - Manual investigation required" : "APPROVE - Standard controls");
-            const sDecisionBoundary = summary.decisionBoundary ||
-                "Triage assistance only. A qualified human reviewer must determine the outcome.";
-
-            const aSignalItems = signals.length > 0
-                ? signals.map(sig => new sap.m.ColumnListItem({
-                    cells: [
-                        new sap.m.ObjectIdentifier({
-                            title: sig.code || sig.signalCode || "SIGNAL",
-                            text: sig.source || "rule-engine"
-                        }),
-                        new sap.m.ObjectStatus({
-                            text: (sig.severity || "medium").toUpperCase(),
-                            state: this.formatRiskState(sig.severity || "medium")
-                        }),
-                        new sap.m.Text({ text: sig.explanation || sig.description || "" })
-                    ]
-                }))
-                : [
-                    new sap.m.ColumnListItem({
-                        cells: [
-                            new sap.m.Text({ text: "NONE" }),
-                            new sap.m.ObjectStatus({ text: "LOW", state: "Success" }),
-                            new sap.m.Text({ text: "No fraud signals triggered." })
-                        ]
-                    })
-                ];
-
-            const oSignalsTable = new sap.m.Table({
-                inset: false,
-                columns: [
-                    new sap.m.Column({ header: new sap.m.Text({ text: "Signal / Source" }), width: "14em" }),
-                    new sap.m.Column({ header: new sap.m.Text({ text: "Severity" }), width: "7em" }),
-                    new sap.m.Column({ header: new sap.m.Text({ text: "Why It Fired (Evidence)" }) })
-                ],
-                items: aSignalItems
-            });
-
-            const aIntelText = matches.length > 0
-                ? matches.map(m => "• [" + m.publisher + "] " + m.title + " (" + (Number(m.similarity || 0) * 100).toFixed(0) + "% match) — " + m.summary)
-                : ["• No external fraud advisory patterns matched above similarity threshold."];
-
-            const aTraceText = trace.length > 0
-                ? trace.map(t => "• [" + (t.agent || "agent").toUpperCase() + "] " + (t.action || "") + ": " + (t.details || ""))
-                : ["• Click 'Run Assessment' to capture the step-by-step Document → Vendor / Detect / Intel → Risk agent trace."];
-
-            const aCues = (fraudDet.matchedCues && fraudDet.matchedCues.length > 0)
-                ? fraudDet.matchedCues.join(", ")
-                : "None";
-
-            this._oExplainDialog = new sap.m.Dialog({
-                title: sTitle,
-                contentWidth: "780px",
-                contentHeight: "620px",
+            
+            this._oCaseDetailDialog = new sap.m.Dialog({
+                title: "Case Details: " + oCase.caseNumber,
+                contentWidth: "650px",
+                contentHeight: "500px",
                 resizable: true,
                 draggable: true,
                 content: [
                     new sap.m.VBox({
                         items: [
-                            new sap.m.MessageStrip({
-                                text: sDecisionBoundary,
-                                type: iFinalScore >= 40 ? "Warning" : "Information",
-                                showIcon: true
-                            }).addStyleClass("sapUiSmallMarginBottom"),
-
-                            new sap.m.Title({ text: "Score & Analysis Summary", level: "H3" }),
+                            new sap.m.Title({ 
+                                text: "Case Information",
+                                level: "H2",
+                                class: "sapUiSmallMarginBottom"
+                            }),
                             new sap.ui.layout.Grid({
-                                defaultSpan: "XL4 L4 M6 S12",
+                                defaultSpan: "XL6 L6 M12 S12",
                                 content: [
                                     new sap.m.VBox({
                                         items: [
-                                            new sap.m.Label({ text: "Case / Invoice", design: "Bold" }),
-                                            new sap.m.Text({ text: (oCase.caseNumber || "") + " (" + (oCase.invoiceId || "") + ")" }),
+                                            new sap.m.Label({ text: "Case Number", design: "Bold" }),
+                                            new sap.m.Text({ text: oCase.caseNumber }),
+                                            new sap.m.Label({ text: "Invoice ID", design: "Bold" }).addStyleClass("sapUiTinyMarginTop"),
+                                            new sap.m.Text({ text: oCase.invoiceId }),
                                             new sap.m.Label({ text: "Supplier", design: "Bold" }).addStyleClass("sapUiTinyMarginTop"),
-                                            new sap.m.Text({ text: (oCase.supplierName || "") + " [" + (oCase.supplierId || "") + "]" })
-                                        ]
-                                    }),
-                                    new sap.m.VBox({
-                                        items: [
-                                            new sap.m.Label({ text: "Final / Rule / ML Score", design: "Bold" }),
-                                            new sap.m.Text({ text: Number(iFinalScore).toFixed(0) + "/100  (Rule: " + iRuleScore + " | ML: " + Number(iMlScore).toFixed(1) + ")" }),
-                                            new sap.m.Label({ text: "Risk Level & Confidence", design: "Bold" }).addStyleClass("sapUiTinyMarginTop"),
-                                            new sap.m.ObjectStatus({
-                                                text: sRiskLevel + " (Confidence: " + sConfidence + ")",
-                                                state: this.formatRiskState(sRiskLevel.toLowerCase())
+                                            new sap.m.Text({ text: oCase.supplierName }),
+                                            new sap.m.Text({ text: "ID: " + oCase.supplierId }).addStyleClass("sapUiTinyMarginTop"),
+                                            new sap.m.Label({ text: "Amount", design: "Bold" }).addStyleClass("sapUiTinyMarginTop"),
+                                            new sap.m.ObjectNumber({ 
+                                                number: parseFloat(oCase.invoiceAmount).toFixed(2),
+                                                unit: oCase.currency,
+                                                state: "Information"
                                             })
                                         ]
                                     }),
                                     new sap.m.VBox({
                                         items: [
-                                            new sap.m.Label({ text: "Scoring Engine / Model", design: "Bold" }),
-                                            new sap.m.Text({ text: sBackend + " (" + sModel + ")" }),
-                                            new sap.m.Label({ text: "Vendor Risk / Country", design: "Bold" }).addStyleClass("sapUiTinyMarginTop"),
-                                            new sap.m.Text({ text: (vendorVer.riskRating || "unknown").toUpperCase() + " / " + (vendorVer.country || "N/A") + (vendorVer.blacklisted ? " [BLACKLISTED]" : "") })
+                                            new sap.m.Label({ text: "Risk Level", design: "Bold" }),
+                                            new sap.m.ObjectStatus({
+                                                text: oCase.riskLevel.toUpperCase(),
+                                                state: this.formatRiskState(oCase.riskLevel)
+                                            }),
+                                            new sap.m.Label({ text: "Risk Score", design: "Bold" }).addStyleClass("sapUiTinyMarginTop"),
+                                            new sap.m.Text({ text: oCase.riskScore + "/100" }),
+                                            new sap.m.Label({ text: "Status", design: "Bold" }).addStyleClass("sapUiTinyMarginTop"),
+                                            new sap.m.ObjectStatus({
+                                                text: oCase.status.toUpperCase(),
+                                                state: this.formatStatusState(oCase.status)
+                                            }),
+                                            new sap.m.Label({ text: "Priority", design: "Bold" }).addStyleClass("sapUiTinyMarginTop"),
+                                            new sap.m.Text({ text: oCase.priority.toUpperCase() }),
+                                            new sap.m.Label({ text: "Created", design: "Bold" }).addStyleClass("sapUiTinyMarginTop"),
+                                            new sap.m.Text({ 
+                                                text: new Date(oCase.createdAt).toLocaleString()
+                                            })
                                         ]
                                     })
                                 ]
-                            }).addStyleClass("sapUiTinyMarginTop sapUiSmallMarginBottom"),
-
-                            new sap.m.Panel({
-                                headerText: "Why This Score Was Assigned (Reasoning & Recommendation)",
-                                expandable: false,
-                                content: [
-                                    new sap.m.VBox({
-                                        items: [
-                                            new sap.m.Text({ text: sReasoning }),
-                                            new sap.m.ObjectStatus({
-                                                title: "Recommendation",
-                                                text: sRecommendation,
-                                                state: this.formatRiskState(sRiskLevel.toLowerCase())
-                                            }).addStyleClass("sapUiTinyMarginTop"),
-                                            new sap.m.Text({
-                                                text: "Matched Text / Cue Indicators: " + aCues
-                                            }).addStyleClass("sapUiTinyMarginTop")
-                                        ]
-                                    }).addStyleClass("sapUiTinyMargin")
-                                ]
-                            }).addStyleClass("sapUiSmallMarginBottom"),
-
-                            new sap.m.Panel({
-                                headerText: "Detected Signals & Contributing Evidence (" + signals.length + ")",
-                                expandable: true,
-                                expanded: true,
-                                content: [oSignalsTable]
-                            }).addStyleClass("sapUiSmallMarginBottom"),
-
-                            new sap.m.Panel({
-                                headerText: "Fraud Intelligence Matches (" + matches.length + ")",
-                                expandable: true,
-                                expanded: true,
-                                content: [
-                                    new sap.m.Text({ text: aIntelText.join("\n") }).addStyleClass("sapUiTinyMargin")
-                                ]
-                            }).addStyleClass("sapUiSmallMarginBottom"),
-
-                            new sap.m.Panel({
-                                headerText: "Agent Execution Trace (" + trace.length + " steps)",
-                                expandable: true,
-                                expanded: trace.length > 0,
-                                content: [
-                                    new sap.m.Text({ text: aTraceText.join("\n") }).addStyleClass("sapUiTinyMargin")
-                                ]
+                            }),
+                            new sap.m.Title({ 
+                                text: "Investigation Details",
+                                level: "H2",
+                                class: "sapUiMediumMarginTop sapUiSmallMarginBottom"
+                            }),
+                            new sap.m.MessageStrip({
+                                text: "AI-powered investigation will analyze this case for fraud patterns, vendor verification, and risk assessment.",
+                                type: "Information",
+                                showIcon: true
                             })
                         ]
                     }).addStyleClass("sapUiSmallMargin")
                 ],
                 buttons: [
                     new sap.m.Button({
-                        text: "Run / Refresh AI Assessment",
+                        text: "Run Assessment",
                         type: "Emphasized",
                         icon: "sap-icon://begin",
                         press: function() {
-                            this._oExplainDialog.close();
+                            this._oCaseDetailDialog.close();
                             this._runAssessment(oCase.ID, oCase.caseNumber);
                         }.bind(this)
                     }),
                     new sap.m.Button({
                         text: "Close",
                         press: function() {
-                            this._oExplainDialog.close();
+                            this._oCaseDetailDialog.close();
                         }.bind(this)
                     })
-                ],
-                afterClose: function() {
-                    if (bRefreshOnClose) {
-                        this._oPresenter.onInit();
-                    }
-                }.bind(this)
+                ]
             });
-
-            this.getView().addDependent(this._oExplainDialog);
-            this._oExplainDialog.open();
-        },
-        
-        /**
-         * Get risk color
-         * @private
-         */
-        _getRiskColor: function(sRiskLevel) {
-            const colors = {
-                "high": "#BB0000",
-                "medium": "#F0AB00",
-                "low": "#107E3E",
-                "unknown": "#6A6D70"
-            };
-            return colors[sRiskLevel] || colors.unknown;
-        },
-        
-        /**
-         * Get status color
-         * @private
-         */
-        _getStatusColor: function(sStatus) {
-            const colors = {
-                "open": "#F0AB00",
-                "investigating": "#0070F2",
-                "approved": "#107E3E",
-                "rejected": "#BB0000",
-                "closed": "#6A6D70"
-            };
-            return colors[sStatus] || colors.closed;
+            
+            this.getView().addDependent(this._oCaseDetailDialog);
+            this._oCaseDetailDialog.open();
         },
 
         /**
@@ -519,13 +288,6 @@ sap.ui.define([
                     }.bind(this)
                 }
             );
-        },
-        
-        /**
-         * Run assessment from dialog
-         */
-        onAssessFromDialog: function(sCaseId) {
-            this._runAssessment(sCaseId, "this case");
         },
         
         /**
@@ -578,32 +340,32 @@ sap.ui.define([
                 .then(data => {
                     if (data.status === 'completed') {
                         this.getView().setBusy(false);
-
-                        const findings = typeof data.findings === 'string'
-                            ? JSON.parse(data.findings)
+                        
+                        // Parse findings
+                        const findings = typeof data.findings === 'string' 
+                            ? JSON.parse(data.findings) 
                             : data.findings;
-
-                        const oCaseFromModel = this._oPresenter && this._oPresenter._oDataModel
-                            ? (this._oPresenter._oDataModel.getProperty("/cases") || []).find(c => c.ID === data.caseRef_ID)
-                            : null;
-
-                        const oCaseContext = oCaseFromModel || {
-                            ID: data.caseRef_ID,
-                            caseNumber: data.caseNumber || sCaseName,
-                            supplierName: data.supplierName || "",
-                            riskScore: data.riskScore || 0
-                        };
-
-                        this._openExplainabilityDialog(
-                            "AI Assessment Explainability — " + (oCaseContext.caseNumber || sCaseName),
-                            oCaseContext,
-                            findings,
-                            true
+                        
+                        // Show results dialog
+                        MessageBox.information(
+                            "Assessment Complete!\n\n" +
+                            "Case: " + sCaseName + "\n" +
+                            "ML Score: " + findings.fraudDetection.mlScore.toFixed(1) + "/100\n" +
+                            "Confidence: " + (findings.fraudDetection.confidence * 100).toFixed(0) + "%\n\n" +
+                            "Recommendation: " + data.recommendation,
+                            {
+                                title: "AI Assessment Results",
+                                onClose: () => {
+                                    // Refresh cases
+                                    this._oPresenter.onInit();
+                                }
+                            }
                         );
                     } else {
+                        // Still running, check again
                         setTimeout(() => {
                             this._checkAssessmentCompletion(sAssessmentId, sCaseName);
-                        }, 800);
+                        }, 1000);
                     }
                 })
                 .catch(error => {
@@ -624,53 +386,6 @@ sap.ui.define([
                 "unknown": "None"
             };
             return mStates[sRiskLevel] || "None";
-        },
-
-        formatUpper: function (sVal) {
-            return sVal ? String(sVal).toUpperCase() : "";
-        },
-
-        formatAmount: function (vAmount) {
-            const n = Number(vAmount || 0);
-            return n.toLocaleString("en-US", {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2
-            });
-        },
-
-        formatDate: function (sDate) {
-            if (!sDate) {
-                return "—";
-            }
-            const oDate = new Date(sDate);
-            if (Number.isNaN(oDate.getTime())) {
-                return String(sDate);
-            }
-            return oDate.toLocaleDateString("en-US", {
-                year: "numeric",
-                month: "short",
-                day: "numeric"
-            });
-        },
-
-        formatRiskIcon: function (sRiskLevel) {
-            const mIcons = {
-                "high": "sap-icon://error",
-                "medium": "sap-icon://alert",
-                "low": "sap-icon://sys-enter-2"
-            };
-            return mIcons[sRiskLevel] || "sap-icon://question-mark";
-        },
-
-        formatStatusIcon: function (sStatus) {
-            const mIcons = {
-                "open": "sap-icon://lateness",
-                "investigating": "sap-icon://process",
-                "approved": "sap-icon://accept",
-                "rejected": "sap-icon://decline",
-                "closed": "sap-icon://complete"
-            };
-            return mIcons[sStatus] || "";
         },
 
         /**
