@@ -38,7 +38,8 @@
         "sap.m": {},
         "sap.ui.core": {},
         "sap.uxap": {},
-        "sap.ui.layout": {}
+        "sap.ui.layout": {},
+        "sap.f": {}
       }
     },
     "contentDensities": {
@@ -87,6 +88,11 @@
           "target": ["dashboard"]
         },
         {
+          "name": "settings",
+          "pattern": "settings",
+          "target": ["settings"]
+        },
+        {
           "name": "caseDetail",
           "pattern": "cases/{caseId}",
           "target": ["caseDetail"]
@@ -99,6 +105,13 @@
           "clearControlAggregation": false,
           "viewId": "Dashboard",
           "viewName": "Dashboard"
+        },
+        "settings": {
+          "viewType": "XML",
+          "transition": "slide",
+          "clearControlAggregation": false,
+          "viewId": "Settings",
+          "viewName": "Settings"
         },
         "caseDetail": {
           "viewType": "XML",

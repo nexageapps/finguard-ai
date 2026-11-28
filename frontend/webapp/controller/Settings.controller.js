@@ -1,0 +1,146 @@
+sap.ui.define([
+    "sap/ui/core/mvc/Controller",
+    "sap/ui/model/json/JSONModel",
+    "sap/m/MessageBox",
+    "sap/m/MessageToast"
+], function (Controller, JSONModel, MessageBox, MessageToast) {
+    "use strict";
+
+    return Controller.extend("finguard.controller.Settings", {
+
+        onInit: function () {
+            const oModel = new JSONModel({
+                hfClassificationModel: "ProsusAI/finbert",
+                hfEmbeddingModel: "BAAI/bge-small-en-v1.5",
+                llmProvider: "anthropic",
+                llmModel: "claude-3-5-sonnet-20241022",
+                fusionAlpha: 0.65,
+                highRiskThreshold: 40,
+                mediumRiskThreshold: 30,
+                humanReviewRequired: true,
+                demoShowcaseMode: false,
+                hfSpaceRepo: "",
+                deployCommand: "export HF_SPACE_REPO=your-username/finguard-ai && ./deploy-hf.sh",
+                secretsStatus: {
+                    anthropicConfigured: false,
+                    huggingfaceConfigured: false,
+                    hfTokenConfigured: false,
+                    sapConfigured: false,
+                    postgresConfigured: false
+                },
+                services: {
+                    capNodeBackend: "unknown",
+                    postgres: "unknown",
+                    fastApiLangGraph: "unknown"
+                },
+                hfChecks: []
+            });
+            this.getView().setModel(oModel, "settings");
+            this._loadAll();
+        },
+
+        onNavBack: function () {
+            this.getOwnerComponent().getRouter().navTo("dashboard");
+        },
+
+        onRefresh: function () {
+            this._loadAll();
+            MessageToast.show("Admin settings and service health refreshed");
+        },
+
+        _loadAll: function () {
+            const oModel = this.getView().getModel("settings");
+            this.getView().setBusy(true);
+
+            Promise.all([
+                fetch("/api/v1/settings").then(r => r.json()),
+                fetch("/api/v1/showcase/hf-checklist").then(r => r.json())
+            ])
+                .then(([oSettings, oChecklist]) => {
+                    oModel.setData({
+                        ...oModel.getData(),
+                        ...oSettings,
+                        hfChecks: oChecklist.checks || [],
+                        deployCommand: oChecklist.deployCommand || oModel.getProperty("/deployCommand")
+                    });
+                })
+                .catch((err) => {
+                    MessageBox.error("Failed to load admin settings: " + err.message);
+                })
+                .finally(() => {
+                    this.getView().setBusy(false);
+                });
+        },
+
+        onSaveSettings: function () {
+            const oModel = this.getView().getModel("settings");
+            const oData = oModel.getData();
+
+            this.getView().setBusy(true);
+            fetch("/api/v1/settings", {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    demoShowcaseMode: oData.demoShowcaseMode,
+                    hfClassificationModel: oData.hfClassificationModel,
+                    hfEmbeddingModel: oData.hfEmbeddingModel,
+                    llmProvider: oData.llmProvider,
+                    llmModel: oData.llmModel,
+                    fusionAlpha: Number(oData.fusionAlpha),
+                    highRiskThreshold: Number(oData.highRiskThreshold),
+                    mediumRiskThreshold: Number(oData.mediumRiskThreshold),
+                    humanReviewRequired: Boolean(oData.humanReviewRequired),
+                    hfSpaceRepo: oData.hfSpaceRepo
+                })
+            })
+                .then(r => {
+                    if (!r.ok) {
+                        throw new Error("HTTP " + r.status);
+                    }
+                    return r.json();
+                })
+                .then(() => {
+                    MessageToast.show("Admin settings saved");
+                    this._loadAll();
+                })
+                .catch((err) => {
+                    MessageBox.error("Failed to save settings: " + err.message);
+                })
+                .finally(() => {
+                    this.getView().setBusy(false);
+                });
+        },
+
+        onCopyDeployCommand: function () {
+            const sCmd = this.getView().getModel("settings").getProperty("/deployCommand");
+            this._copyText(sCmd, "Hugging Face deploy command copied to clipboard");
+        },
+
+        onCopySpaceYaml: function () {
+            const sYaml = [
+                "---",
+                "title: FinGuard AI",
+                "colorFrom: blue",
+                "colorTo: indigo",
+                "sdk: docker",
+                "app_port: 7860",
+                "---"
+            ].join("\n");
+            this._copyText(sYaml, "Hugging Face Space YAML header copied");
+        },
+
+        onOpenHfSpaces: function () {
+            window.open("https://huggingface.co/new-space?sdk=docker", "_blank", "noopener,noreferrer");
+        },
+
+        _copyText: function (sText, sSuccessMsg) {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(sText)
+                    .then(() => MessageToast.show(sSuccessMsg))
+                    .catch(() => MessageBox.information(sText, { title: "Copy Manually" }));
+            } else {
+                MessageBox.information(sText, { title: "Copy Manually" });
+            }
+        }
+    });
+});

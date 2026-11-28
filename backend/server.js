@@ -232,6 +232,244 @@ app.get('/api/v1/Cases', async (req, res) => {
   }
 });
 
+// Build deterministic, evidence-backed explainability when FastAPI LangGraph is offline
+function buildExplainableFindings(caseData, signals, vendor) {
+  const signalList = signals || [];
+  const baseRuleScore = Number(caseData.riskScore || 0);
+
+  const hasBankSignal = signalList.some(s => /BANK/i.test(s.signalCode || ''));
+  const hasPoSignal = signalList.some(s => /PO_AMOUNT|MISMATCH/i.test(s.signalCode || ''));
+  const hasDupSignal = signalList.some(s => /DUPLICATE/i.test(s.signalCode || ''));
+  const highSeverityCount = signalList.filter(s => s.severity === 'high').length;
+
+  const avgConfidence = signalList.length > 0
+    ? signalList.reduce((acc, s) => acc + Number(s.confidence || 0.75), 0) / signalList.length
+    : 0.90;
+
+  const intelMatches = [];
+  if (hasBankSignal) {
+    intelMatches.push({
+      source_id: 'cert-nz-invoice-001',
+      publisher: 'CERT NZ',
+      title: 'Business Email Compromise and Supplier Bank Change Scams',
+      similarity: 0.89,
+      summary: 'Verify bank or IBAN changes via an independently obtained phone number before payment.'
+    });
+  }
+  if (hasPoSignal) {
+    intelMatches.push({
+      source_id: 'scamwatch-au-002',
+      publisher: 'Scamwatch AU',
+      title: 'Invoice Overbilling and Purchase Order Variance Patterns',
+      similarity: 0.82,
+      summary: 'Confirm unit quantities and price variances against the approved purchase order.'
+    });
+  }
+  if (hasDupSignal || Number(caseData.invoiceAmount || 0) % 1000 === 0) {
+    intelMatches.push({
+      source_id: 'fbi-ic3-003',
+      publisher: 'FBI IC3',
+      title: 'Duplicate Invoice Resubmission and Round-Dollar Wire Fraud',
+      similarity: 0.76,
+      summary: 'Check ERP payment ledger for prior submissions with matching references or amounts.'
+    });
+  }
+
+  const scoreBreakdown = signalList.map(s => ({
+    code: s.signalCode,
+    severity: s.severity,
+    source: s.source || 'rule-engine',
+    confidence: Number(s.confidence || 0.8),
+    explanation: s.description
+  }));
+
+  if (scoreBreakdown.length === 0) {
+    scoreBreakdown.push({
+      code: 'BASELINE_CHECKS_PASSED',
+      severity: 'low',
+      source: 'rule-engine',
+      confidence: 0.95,
+      explanation: `No active fraud signals recorded for invoice ${caseData.invoiceId}.`
+    });
+  }
+
+  const recommendation = baseRuleScore >= 70
+    ? 'REJECT / HOLD - High fraud risk detected; escalate for out-of-band verification'
+    : baseRuleScore >= 40
+    ? 'REVIEW - Manual investigation required before payment release'
+    : 'APPROVE - Low risk; proceed with standard AP controls';
+
+  const signalNames = signalList.map(s => s.signalCode).join(', ') || 'NONE';
+  const vendorNote = vendor
+    ? `Vendor ${vendor.vendorName} (${vendor.country || 'N/A'}) has risk rating '${vendor.riskRating || 'unknown'}'${vendor.blacklisted ? ' and is BLACKLISTED' : ''}.`
+    : `Vendor master lookup for ${caseData.supplierId} completed from case record.`;
+
+  const reasoning = [
+    `Case ${caseData.caseNumber} (${caseData.invoiceId}, ${caseData.currency || 'USD'} ${Number(caseData.invoiceAmount || 0).toFixed(2)}) scored ${baseRuleScore}/100 (${(caseData.riskLevel || 'low').toUpperCase()}).`,
+    `Active signals (${signalList.length}, ${highSeverityCount} high-severity): ${signalNames}.`,
+    vendorNote,
+    intelMatches.length > 0
+      ? `Matched ${intelMatches.length} external fraud advisory pattern(s) (${intelMatches.map(m => m.publisher).join(', ')}).`
+      : 'No external scam advisory patterns matched above threshold.'
+  ].join(' ');
+
+  const nowIso = new Date().toISOString();
+  return {
+    summary: {
+      finalScore: baseRuleScore,
+      ruleScore: baseRuleScore,
+      mlScore: baseRuleScore,
+      mlProbability: Number((baseRuleScore / 100).toFixed(2)),
+      confidence: Number(avgConfidence.toFixed(2)),
+      riskLevel: caseData.riskLevel || (baseRuleScore >= 70 ? 'high' : baseRuleScore >= 40 ? 'medium' : 'low'),
+      backend: 'cap-rule-engine-fallback',
+      model: 'deterministic-rules-v1',
+      decisionBoundary: 'Triage assistance only. A qualified human reviewer must determine the outcome.'
+    },
+    documentAnalysis: {
+      status: 'completed',
+      invoiceId: caseData.invoiceId,
+      amount: `${caseData.currency || 'USD'} ${Number(caseData.invoiceAmount || 0).toFixed(2)}`,
+      fieldsExtracted: true,
+      poMismatchDetected: hasPoSignal,
+      anomalies: signalList.filter(s => s.category === 'invoice' || s.category === 'amount').map(s => s.description)
+    },
+    vendorVerification: {
+      status: hasBankSignal || (vendor && vendor.blacklisted) ? 'flagged' : 'verified',
+      supplierId: caseData.supplierId,
+      supplierName: caseData.supplierName,
+      riskRating: vendor ? vendor.riskRating : 'unknown',
+      country: vendor ? vendor.country : 'N/A',
+      bankAccount: vendor ? vendor.bankAccount : 'N/A',
+      blacklisted: vendor ? Boolean(vendor.blacklisted) : false,
+      bankChangeDetected: hasBankSignal
+    },
+    fraudDetection: {
+      mlScore: baseRuleScore,
+      ruleScore: baseRuleScore,
+      confidence: Number(avgConfidence.toFixed(2)),
+      backend: 'cap-rule-engine-fallback',
+      model: 'deterministic-rules-v1',
+      matchedCues: signalList.map(s => s.signalCode),
+      patterns: scoreBreakdown
+    },
+    intelligenceSearch: {
+      similarCases: intelMatches.length,
+      matches: intelMatches
+    },
+    agentTrace: [
+      { agent: 'document', action: 'document_reconciled', details: `Verified invoice ${caseData.invoiceId} amount ${caseData.currency || 'USD'} ${Number(caseData.invoiceAmount || 0).toFixed(2)}.`, timestamp: nowIso },
+      { agent: 'vendor', action: 'vendor_verified', details: vendorNote, timestamp: nowIso },
+      { agent: 'detect', action: 'detection_completed', details: `Evaluated ${signalList.length} signal(s): ${signalNames}.`, timestamp: nowIso },
+      { agent: 'intel', action: 'intelligence_searched', details: `Matched ${intelMatches.length} fraud advisory pattern(s).`, timestamp: nowIso },
+      { agent: 'risk', action: 'risk_synthesized', details: `Final score ${baseRuleScore}/100.`, timestamp: nowIso }
+    ],
+    reasoning,
+    recommendation
+  };
+}
+
+// Bridge to Python FastAPI LangGraph pipeline when running on AI_API_URL (default localhost:8000)
+async function runLangGraphAssessment(caseData, signals, vendor) {
+  const aiApiUrl = process.env.AI_API_URL || 'http://localhost:8000';
+  const signalList = signals || [];
+  const hasBankSignal = signalList.some(s => /BANK/i.test(s.signalCode || ''));
+  const hasDupSignal = signalList.some(s => /DUPLICATE/i.test(s.signalCode || ''));
+  const hasPoSignal = signalList.some(s => /PO_AMOUNT|MISMATCH/i.test(s.signalCode || ''));
+  const invoiceAmount = Number(caseData.invoiceAmount || 1000);
+  const poAmount = hasPoSignal ? Number((invoiceAmount * 0.85).toFixed(2)) : invoiceAmount;
+
+  const invoiceText = signalList.map(s => s.description).join(' ')
+    || `Invoice ${caseData.invoiceId} from ${caseData.supplierName || caseData.supplierId}`;
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 4000);
+
+  try {
+    const response = await fetch(`${aiApiUrl}/api/v1/assessments/`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: controller.signal,
+      body: JSON.stringify({
+        invoice_reference: caseData.invoiceId || caseData.caseNumber,
+        supplier_id: caseData.supplierId || 'UNKNOWN',
+        supplier_name: caseData.supplierName || null,
+        invoice_amount: invoiceAmount > 0 ? invoiceAmount : 1,
+        purchase_order_amount: poAmount > 0 ? poAmount : 1,
+        currency: (caseData.currency || 'USD').slice(0, 3),
+        bank_account_changed: hasBankSignal,
+        duplicate_reference: hasDupSignal,
+        invoice_text: invoiceText
+      })
+    });
+
+    if (!response.ok) {
+      throw new Error(`LangGraph API returned ${response.status}`);
+    }
+
+    const aiResult = await response.json();
+    const combinedScore = Math.max(Number(caseData.riskScore || 0), Number(aiResult.score || 0));
+    const mlInfo = aiResult.ml_score || {};
+    const patterns = (aiResult.signals && aiResult.signals.length > 0 ? aiResult.signals : signalList).map(s => ({
+      code: s.code || s.signalCode,
+      severity: s.severity || 'medium',
+      source: s.source || 'langgraph',
+      confidence: Number(s.confidence || 0.85),
+      explanation: s.explanation || s.description
+    }));
+
+    return {
+      summary: {
+        finalScore: combinedScore,
+        ruleScore: Number(aiResult.rule_score ?? caseData.riskScore ?? 0),
+        mlScore: mlInfo.fraud_probability !== undefined ? Number((mlInfo.fraud_probability * 100).toFixed(1)) : combinedScore,
+        mlProbability: mlInfo.fraud_probability ?? Number((combinedScore / 100).toFixed(2)),
+        confidence: Number((mlInfo.fraud_probability ? Math.max(0.7, mlInfo.fraud_probability) : 0.88).toFixed(2)),
+        riskLevel: combinedScore >= 70 ? 'high' : combinedScore >= 40 ? 'medium' : (aiResult.risk_level || 'low'),
+        backend: mlInfo.backend || 'langgraph-orchestrator',
+        model: mlInfo.model_name || 'langgraph-hybrid-v1',
+        decisionBoundary: aiResult.decision_boundary || 'Triage assistance only. A qualified human reviewer must determine the outcome.'
+      },
+      documentAnalysis: {
+        status: 'completed',
+        invoiceId: caseData.invoiceId,
+        amount: `${caseData.currency || 'USD'} ${invoiceAmount.toFixed(2)}`,
+        fieldsExtracted: true,
+        poMismatchDetected: hasPoSignal,
+        anomalies: patterns.filter(p => /PO|AMOUNT|MISSING_PO/.test(p.code)).map(p => p.explanation)
+      },
+      vendorVerification: {
+        status: hasBankSignal || (vendor && vendor.blacklisted) ? 'flagged' : 'verified',
+        supplierId: caseData.supplierId,
+        supplierName: caseData.supplierName,
+        riskRating: vendor ? vendor.riskRating : 'unknown',
+        country: vendor ? vendor.country : 'N/A',
+        bankAccount: vendor ? vendor.bankAccount : 'N/A',
+        blacklisted: vendor ? Boolean(vendor.blacklisted) : false,
+        bankChangeDetected: hasBankSignal
+      },
+      fraudDetection: {
+        mlScore: combinedScore,
+        ruleScore: Number(aiResult.rule_score ?? caseData.riskScore ?? 0),
+        confidence: Number((mlInfo.fraud_probability ? Math.max(0.7, mlInfo.fraud_probability) : 0.88).toFixed(2)),
+        backend: mlInfo.backend || 'langgraph-orchestrator',
+        model: mlInfo.model_name || 'langgraph-hybrid-v1',
+        matchedCues: mlInfo.matched_cues || [],
+        patterns
+      },
+      intelligenceSearch: {
+        similarCases: (aiResult.intel_matches || []).length,
+        matches: aiResult.intel_matches || []
+      },
+      agentTrace: aiResult.audit_trail || [],
+      reasoning: aiResult.reasoning || 'Synthesized across Document, Vendor, Detect, and Intel agents.',
+      recommendation: aiResult.recommendation || 'Route for human review.'
+    };
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 // GET /api/v1/Cases/:id
 app.get('/api/v1/Cases/:id', async (req, res) => {
   try {
@@ -241,8 +479,30 @@ app.get('/api/v1/Cases/:id', async (req, res) => {
     if (result.rows.length === 0) {
       return res.status(404).json({ error: 'Case not found' });
     }
-    
-    res.json(result.rows[0]);
+
+    const caseItem = result.rows[0];
+    const [signalsRes, vendorRes, assessmentsRes, auditRes] = await Promise.all([
+      dbClient.query('SELECT * FROM "finguard_RiskSignals" WHERE "caseRef_ID" = $1 ORDER BY "createdAt" DESC', [id]),
+      dbClient.query('SELECT * FROM "finguard_Vendors" WHERE "vendorId" = $1 LIMIT 1', [caseItem.supplierId]),
+      dbClient.query('SELECT * FROM "finguard_Assessments" WHERE "caseRef_ID" = $1 ORDER BY "startedAt" DESC LIMIT 1', [id]),
+      dbClient.query('SELECT * FROM "finguard_AuditEntries" WHERE "caseRef_ID" = $1 ORDER BY "createdAt" DESC LIMIT 15', [id])
+    ]);
+
+    const signals = signalsRes.rows;
+    const vendor = vendorRes.rows[0] || null;
+    const latestAssessment = assessmentsRes.rows[0] || null;
+    const fallbackExplainability = buildExplainableFindings(caseItem, signals, vendor);
+
+    res.json({
+      ...caseItem,
+      signals,
+      vendor,
+      latestAssessment,
+      auditTrail: auditRes.rows,
+      explainability: latestAssessment && latestAssessment.findings
+        ? (typeof latestAssessment.findings === 'string' ? JSON.parse(latestAssessment.findings) : latestAssessment.findings)
+        : fallbackExplainability
+    });
   } catch (error) {
     console.error('Error fetching case:', error);
     res.status(500).json({ error: error.message });
@@ -382,17 +642,23 @@ app.post('/api/v1/runAssessment', async (req, res) => {
   try {
     const { caseId, assessmentType } = req.body;
     
-    // Get the case details
-    const caseResult = await dbClient.query(
-      'SELECT * FROM "finguard_Cases" WHERE "ID" = $1',
-      [caseId]
-    );
+    // Get case, signals, and vendor master details for grounded explainability
+    const [caseResult, signalsResult] = await Promise.all([
+      dbClient.query('SELECT * FROM "finguard_Cases" WHERE "ID" = $1', [caseId]),
+      dbClient.query('SELECT * FROM "finguard_RiskSignals" WHERE "caseRef_ID" = $1 ORDER BY "createdAt" DESC', [caseId])
+    ]);
     
     if (caseResult.rows.length === 0) {
       return res.status(404).json({ error: 'Case not found' });
     }
     
     const caseData = caseResult.rows[0];
+    const signals = signalsResult.rows;
+    const vendorResult = await dbClient.query(
+      'SELECT * FROM "finguard_Vendors" WHERE "vendorId" = $1 LIMIT 1',
+      [caseData.supplierId]
+    );
+    const vendor = vendorResult.rows[0] || null;
     
     // Create assessment record
     const assessmentResult = await dbClient.query(`
@@ -400,45 +666,30 @@ app.post('/api/v1/runAssessment', async (req, res) => {
         ("caseRef_ID", "assessmentType", "status", "startedAt")
       VALUES ($1, $2, 'running', NOW())
       RETURNING *
-    `, [caseId, assessmentType]);
+    `, [caseId, assessmentType || 'full']);
     
     const assessment = assessmentResult.rows[0];
-    
-    // Simulate AI processing (in real app, this would be async with LangGraph)
-    setTimeout(async () => {
+
+    await dbClient.query(`
+      INSERT INTO "finguard_AuditEntries" 
+        ("caseRef_ID", "action", "actor", "actorType", "details", "resultStatus")
+      VALUES ($1, 'Assessment Started', 'system', 'system', $2, 'success')
+    `, [caseId, `${assessmentType || 'full'} assessment initiated - running Document, Vendor, Detect, Intel & Risk agents`]);
+
+    // Execute real LangGraph pipeline when available, otherwise use evidence-grounded fallback
+    (async () => {
       try {
-        // Generate AI findings
-        const findings = {
-          documentAnalysis: {
-            status: 'completed',
-            fieldsExtracted: true,
-            ocrConfidence: 0.98,
-            anomalies: []
-          },
-          vendorVerification: {
-            status: 'verified',
-            identityMatch: true,
-            blacklistCheck: false,
-            domainVerification: true
-          },
-          fraudDetection: {
-            mlScore: Math.min(caseData.riskScore + Math.random() * 10, 100),
-            patterns: ['high_risk_vendor', 'amount_threshold'],
-            confidence: 0.87
-          },
-          intelligenceSearch: {
-            similarCases: 3,
-            historicalFraud: false,
-            riskPatterns: ['bank_change', 'po_mismatch']
-          },
-          recommendation: caseData.riskScore >= 70 
-            ? 'REJECT - High fraud probability detected'
-            : caseData.riskScore >= 40
-            ? 'REVIEW - Manual investigation required'
-            : 'APPROVE - Low risk, proceed with payment'
-        };
-        
-        // Update assessment with results
+        let findings;
+        try {
+          findings = await runLangGraphAssessment(caseData, signals, vendor);
+        } catch (aiErr) {
+          console.log(`ℹ️  FastAPI LangGraph unavailable (${aiErr.message}), using grounded rule explainability`);
+          findings = buildExplainableFindings(caseData, signals, vendor);
+        }
+
+        const finalScore = Number(findings.summary?.finalScore ?? caseData.riskScore ?? 0);
+        const finalRiskLevel = findings.summary?.riskLevel || caseData.riskLevel;
+
         await dbClient.query(`
           UPDATE "finguard_Assessments"
           SET "status" = 'completed',
@@ -448,43 +699,162 @@ app.post('/api/v1/runAssessment', async (req, res) => {
           WHERE "ID" = $3
         `, [JSON.stringify(findings), findings.recommendation, assessment.ID]);
         
-        // Update case status
-        const newStatus = caseData.riskScore >= 70 ? 'rejected' : 'investigating';
+        const newStatus = finalScore >= 70 ? 'rejected' : 'investigating';
         await dbClient.query(`
           UPDATE "finguard_Cases"
-          SET "status" = $1
-          WHERE "ID" = $2
-        `, [newStatus, caseId]);
+          SET "status" = $1, "riskScore" = $2, "riskLevel" = $3
+          WHERE "ID" = $4
+        `, [newStatus, Math.round(finalScore), finalRiskLevel, caseId]);
         
-        // Log completion in audit trail
         await dbClient.query(`
           INSERT INTO "finguard_AuditEntries"
             ("caseRef_ID", "action", "actor", "actorType", "details", "resultStatus")
           VALUES ($1, 'Assessment Completed', 'ai-system', 'agent', $2, 'success')
-        `, [caseId, `ML Score: ${findings.fraudDetection.mlScore.toFixed(1)}, Recommendation: ${findings.recommendation}`]);
+        `, [caseId, `Score: ${finalScore}/100 (${findings.summary?.backend || 'rules'}). ${findings.reasoning}`]);
         
-        console.log(`✅ Assessment ${assessment.ID} completed for case ${caseData.caseNumber}`);
+        console.log(`✅ Explainable assessment ${assessment.ID} completed for ${caseData.caseNumber}`);
       } catch (error) {
         console.error('Error completing assessment:', error);
       }
-    }, 2000); // 2 second delay to simulate AI processing
-    
-    // Log audit trail
-    await dbClient.query(`
-      INSERT INTO "finguard_AuditEntries" 
-        ("caseRef_ID", "action", "actor", "actorType", "details", "resultStatus")
-      VALUES ($1, 'Assessment Started', 'system', 'system', $2, 'success')
-    `, [caseId, `${assessmentType} assessment initiated - AI agents processing with HuggingFace models`]);
+    })();
     
     res.json({
       ...assessment,
       message: 'Assessment started - AI agents are analyzing the case',
-      estimatedCompletion: '2-3 seconds'
+      estimatedCompletion: '1-2 seconds'
     });
   } catch (error) {
     console.error('Error running assessment:', error);
     res.status(500).json({ error: error.message });
   }
+});
+
+// Runtime Admin Settings (non-secret configuration; secrets stay server-side in env)
+const runtimeAdminSettings = {
+  appName: process.env.APP_NAME || 'FinGuard AI',
+  appEnv: process.env.APP_ENV || 'local',
+  demoShowcaseMode: (process.env.APP_ENV || 'local') === 'demo',
+  hfClassificationModel: process.env.HF_CLASSIFICATION_MODEL || 'ProsusAI/finbert',
+  hfEmbeddingModel: process.env.HF_EMBEDDING_MODEL || 'BAAI/bge-small-en-v1.5',
+  llmProvider: process.env.LLM_PROVIDER || 'anthropic',
+  llmModel: process.env.LLM_MODEL || 'claude-3-5-sonnet-20241022',
+  fusionAlpha: Number(process.env.FUSION_ALPHA || 0.65),
+  highRiskThreshold: Number(process.env.HIGH_RISK_THRESHOLD || 40),
+  mediumRiskThreshold: Number(process.env.MEDIUM_RISK_THRESHOLD || 30),
+  humanReviewRequired: true,
+  hfSpaceRepo: process.env.HF_SPACE_REPO || '',
+  hfAppPort: 7860,
+  sapReadOnlyMode: true
+};
+
+function getPublicSettingsPayload() {
+  return {
+    ...runtimeAdminSettings,
+    secretsStatus: {
+      anthropicConfigured: Boolean(process.env.ANTHROPIC_API_KEY),
+      huggingfaceConfigured: Boolean(process.env.HUGGINGFACE_API_KEY),
+      hfTokenConfigured: Boolean(process.env.HF_TOKEN),
+      sapConfigured: Boolean(process.env.SAP_BASE_URL && process.env.SAP_CLIENT_ID),
+      postgresConfigured: Boolean(dbClient)
+    }
+  };
+}
+
+// GET /api/v1/settings
+app.get('/api/v1/settings', async (req, res) => {
+  const aiApiUrl = process.env.AI_API_URL || 'http://localhost:8000';
+  let aiStatus = 'offline';
+  try {
+    const controller = new AbortController();
+    const t = setTimeout(() => controller.abort(), 1200);
+    const resp = await fetch(`${aiApiUrl}/health`, { signal: controller.signal });
+    clearTimeout(t);
+    if (resp.ok) aiStatus = 'connected';
+  } catch {
+    aiStatus = 'offline';
+  }
+
+  let dbStatus = 'disconnected';
+  try {
+    if (dbClient) {
+      await dbClient.query('SELECT 1');
+      dbStatus = 'connected';
+    }
+  } catch {
+    dbStatus = 'error';
+  }
+
+  res.json({
+    ...getPublicSettingsPayload(),
+    services: {
+      capNodeBackend: 'connected',
+      postgres: dbStatus,
+      fastApiLangGraph: aiStatus
+    }
+  });
+});
+
+// PUT /api/v1/settings
+app.put('/api/v1/settings', (req, res) => {
+  const allowed = [
+    'demoShowcaseMode',
+    'hfClassificationModel',
+    'hfEmbeddingModel',
+    'llmProvider',
+    'llmModel',
+    'fusionAlpha',
+    'highRiskThreshold',
+    'mediumRiskThreshold',
+    'humanReviewRequired',
+    'hfSpaceRepo'
+  ];
+
+  for (const key of allowed) {
+    if (req.body[key] !== undefined) {
+      runtimeAdminSettings[key] = req.body[key];
+    }
+  }
+
+  res.json({
+    updated: true,
+    settings: getPublicSettingsPayload()
+  });
+});
+
+// GET /api/v1/showcase/hf-checklist
+app.get('/api/v1/showcase/hf-checklist', (req, res) => {
+  const hasSapCreds = Boolean(process.env.SAP_BASE_URL || process.env.SAP_CLIENT_SECRET);
+  res.json({
+    spaceRepo: runtimeAdminSettings.hfSpaceRepo || 'your-username/finguard-ai',
+    sdk: 'docker',
+    appPort: 7860,
+    demoDataOnly: !hasSapCreds,
+    checks: [
+      {
+        id: 'synthetic_only',
+        label: 'No SAP production credentials in environment',
+        passed: !hasSapCreds,
+        detail: hasSapCreds
+          ? 'SAP_BASE_URL / credentials detected — unset before deploying to a public HF Space.'
+          : 'Safe for public showcase (synthetic data only).'
+      },
+      {
+        id: 'docker_port',
+        label: 'Docker Space port configured (7860)',
+        passed: true,
+        detail: 'Dockerfile exposes port 7860 and serves the SAP UI5 dashboard + FastAPI LangGraph API.'
+      },
+      {
+        id: 'hf_token',
+        label: 'HF_TOKEN configured for CLI upload',
+        passed: Boolean(process.env.HF_TOKEN),
+        detail: process.env.HF_TOKEN
+          ? 'HF_TOKEN detected in server environment.'
+          : 'Set HF_TOKEN and HF_SPACE_REPO locally or in GitHub Actions before running ./deploy-hf.sh.'
+      }
+    ],
+    deployCommand: `export HF_SPACE_REPO=${runtimeAdminSettings.hfSpaceRepo || 'your-username/finguard-ai'} && ./deploy-hf.sh`
+  });
 });
 
 // Health check

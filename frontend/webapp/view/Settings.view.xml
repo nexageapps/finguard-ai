@@ -1,0 +1,292 @@
+<mvc:View
+    controllerName="finguard.controller.Settings"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:form="sap.ui.layout.form"
+    xmlns:core="sap.ui.core"
+    displayBlock="true">
+
+    <Page
+        id="settingsPage"
+        title="Admin Settings &amp; Hugging Face Showcase"
+        showNavButton="true"
+        navButtonPress="onNavBack">
+        <headerContent>
+            <Button
+                id="refreshSettingsBtn"
+                icon="sap-icon://refresh"
+                text="Refresh Status"
+                press="onRefresh"/>
+            <Button
+                id="saveSettingsBtn"
+                icon="sap-icon://save"
+                text="Save Settings"
+                type="Emphasized"
+                press="onSaveSettings"/>
+        </headerContent>
+
+        <content>
+            <IconTabBar
+                id="settingsTabBar"
+                expanded="true"
+                class="sapUiResponsiveContentPadding">
+                <items>
+
+                    <!-- Tab 1: AI & Hugging Face Models -->
+                    <IconTabFilter
+                        key="models"
+                        icon="sap-icon://machine"
+                        text="AI &amp; HF Models">
+                        <form:SimpleForm
+                            editable="true"
+                            layout="ResponsiveGridLayout"
+                            labelSpanXL="4"
+                            labelSpanL="4"
+                            labelSpanM="4"
+                            labelSpanS="12"
+                            columnsXL="1"
+                            columnsL="1"
+                            columnsM="1">
+                            <form:content>
+                                <core:Title text="Hugging Face &amp; LLM Configuration"/>
+                                <Label text="Classification Model (Tier 2)"/>
+                                <ComboBox
+                                    selectedKey="{settings>/hfClassificationModel}"
+                                    value="{settings>/hfClassificationModel}"
+                                    width="100%">
+                                    <core:Item key="ProsusAI/finbert" text="ProsusAI/finbert (Financial BERT)"/>
+                                    <core:Item key="microsoft/deberta-v3-small" text="microsoft/deberta-v3-small"/>
+                                    <core:Item key="microsoft/deberta-v3-base" text="microsoft/deberta-v3-base"/>
+                                </ComboBox>
+
+                                <Label text="Embedding Model (Intel RAG)"/>
+                                <ComboBox
+                                    selectedKey="{settings>/hfEmbeddingModel}"
+                                    value="{settings>/hfEmbeddingModel}"
+                                    width="100%">
+                                    <core:Item key="BAAI/bge-small-en-v1.5" text="BAAI/bge-small-en-v1.5 (384-dim)"/>
+                                    <core:Item key="BAAI/bge-base-en-v1.5" text="BAAI/bge-base-en-v1.5 (768-dim)"/>
+                                    <core:Item key="intfloat/e5-base-v2" text="intfloat/e5-base-v2 (768-dim)"/>
+                                </ComboBox>
+
+                                <Label text="Tier-3 Synthesis Provider"/>
+                                <Select selectedKey="{settings>/llmProvider}" width="100%">
+                                    <core:Item key="anthropic" text="Anthropic Claude (Structured Output)"/>
+                                    <core:Item key="openai" text="OpenAI"/>
+                                    <core:Item key="offline" text="Deterministic Narrative Fallback"/>
+                                </Select>
+
+                                <Label text="LLM Model ID"/>
+                                <Input value="{settings>/llmModel}" placeholder="claude-3-5-sonnet-20241022"/>
+
+                                <core:Title text="Environment Secrets Status (Read-Only)"/>
+                                <Label text="Anthropic API Key"/>
+                                <ObjectStatus
+                                    text="{= ${settings>/secretsStatus/anthropicConfigured} ? 'Configured on Server' : 'Not Configured (Fallback Active)' }"
+                                    state="{= ${settings>/secretsStatus/anthropicConfigured} ? 'Success' : 'Warning' }"
+                                    icon="{= ${settings>/secretsStatus/anthropicConfigured} ? 'sap-icon://sys-enter-2' : 'sap-icon://alert' }"/>
+
+                                <Label text="Hugging Face API Key"/>
+                                <ObjectStatus
+                                    text="{= ${settings>/secretsStatus/huggingfaceConfigured} ? 'Configured on Server' : 'Offline Lexical / Hash Fallback' }"
+                                    state="{= ${settings>/secretsStatus/huggingfaceConfigured} ? 'Success' : 'Information' }"
+                                    icon="{= ${settings>/secretsStatus/huggingfaceConfigured} ? 'sap-icon://sys-enter-2' : 'sap-icon://information' }"/>
+
+                                <Label text="SAP S/4HANA OData"/>
+                                <ObjectStatus
+                                    text="{= ${settings>/secretsStatus/sapConfigured} ? 'Configured (Read-Only)' : 'Synthetic Showcase Data' }"
+                                    state="{= ${settings>/secretsStatus/sapConfigured} ? 'Success' : 'Information' }"
+                                    icon="sap-icon://locked"/>
+                            </form:content>
+                        </form:SimpleForm>
+                    </IconTabFilter>
+
+                    <!-- Tab 2: Risk Scoring & Governance -->
+                    <IconTabFilter
+                        key="scoring"
+                        icon="sap-icon://business-objects-experience"
+                        text="Scoring &amp; Governance">
+                        <form:SimpleForm
+                            editable="true"
+                            layout="ResponsiveGridLayout"
+                            labelSpanXL="4"
+                            labelSpanL="4"
+                            labelSpanM="4"
+                            labelSpanS="12"
+                            columnsXL="1"
+                            columnsL="1"
+                            columnsM="1">
+                            <form:content>
+                                <core:Title text="Hybrid Score Fusion &amp; Risk Thresholds"/>
+                                <Label text="Rule Weight Alpha (0.0 - 1.0)"/>
+                                <VBox>
+                                    <StepInput
+                                        value="{settings>/fusionAlpha}"
+                                        min="0"
+                                        max="1"
+                                        step="0.05"
+                                        displayValuePrecision="2"
+                                        width="14rem"/>
+                                    <Text
+                                        text="Formula: max(RuleScore, alpha * RuleScore + (1 - alpha) * 100 * p_ML)"
+                                        class="sapUiTinyMarginTop"/>
+                                </VBox>
+
+                                <Label text="High Risk Threshold"/>
+                                <StepInput
+                                    value="{settings>/highRiskThreshold}"
+                                    min="10"
+                                    max="100"
+                                    step="5"
+                                    width="14rem"/>
+
+                                <Label text="Medium Risk Threshold"/>
+                                <StepInput
+                                    value="{settings>/mediumRiskThreshold}"
+                                    min="5"
+                                    max="95"
+                                    step="5"
+                                    width="14rem"/>
+
+                                <Label text="Mandatory Human-in-the-Loop"/>
+                                <Switch
+                                    state="{settings>/humanReviewRequired}"
+                                    customTextOn="Yes"
+                                    customTextOff="No"/>
+
+                                <Label text="SAP Read-Only Enforcement"/>
+                                <ObjectStatus
+                                    text="Enabled (Zero Write Permissions to ERP)"
+                                    state="Success"
+                                    icon="sap-icon://shield"/>
+                            </form:content>
+                        </form:SimpleForm>
+                    </IconTabFilter>
+
+                    <!-- Tab 3: System Connectivity -->
+                    <IconTabFilter
+                        key="connectivity"
+                        icon="sap-icon://connected"
+                        text="System Health">
+                        <VBox class="sapUiSmallMargin">
+                            <MessageStrip
+                                text="Live health status across the SAP CAP / Express server, PostgreSQL (pgvector), and FastAPI LangGraph AI service."
+                                type="Information"
+                                showIcon="true"
+                                class="sapUiSmallMarginBottom"/>
+                            <List>
+                                <StandardListItem
+                                    title="Node.js / SAP CAP Backend (Port 4004)"
+                                    description="Serves SAP UI5 static app, OData metadata, and PostgreSQL CRUD"
+                                    icon="sap-icon://process"
+                                    info="{settings>/services/capNodeBackend}"
+                                    infoState="{= ${settings>/services/capNodeBackend} === 'connected' ? 'Success' : 'Warning' }"/>
+                                <StandardListItem
+                                    title="PostgreSQL 16 + pgvector"
+                                    description="Cases, RiskSignals, Vendors, AuditEntries, FraudIntelligence"
+                                    icon="sap-icon://database"
+                                    info="{settings>/services/postgres}"
+                                    infoState="{= ${settings>/services/postgres} === 'connected' ? 'Success' : 'Information' }"/>
+                                <StandardListItem
+                                    title="FastAPI LangGraph AI Engine (Port 8000 / 7860)"
+                                    description="Document, Vendor, Detect (HF), Intel (Embeddings), Risk &amp; Audit"
+                                    icon="sap-icon://artificial-intelligence"
+                                    info="{settings>/services/fastApiLangGraph}"
+                                    infoState="{= ${settings>/services/fastApiLangGraph} === 'connected' ? 'Success' : 'Warning' }"/>
+                            </List>
+                        </VBox>
+                    </IconTabFilter>
+
+                    <!-- Tab 4: Deploy to Hugging Face Showcase -->
+                    <IconTabFilter
+                        key="huggingface"
+                        icon="sap-icon://cloud"
+                        text="Hugging Face Showcase">
+                        <VBox class="sapUiSmallMargin">
+                            <MessageStrip
+                                text="Public Hugging Face Spaces showcase uses Docker SDK on port 7860 with synthetic data only. Never push SAP production credentials or real invoices."
+                                type="Warning"
+                                showIcon="true"
+                                class="sapUiSmallMarginBottom"/>
+
+                            <form:SimpleForm
+                                editable="true"
+                                layout="ResponsiveGridLayout"
+                                labelSpanXL="4"
+                                labelSpanL="4"
+                                labelSpanM="4"
+                                labelSpanS="12"
+                                columnsXL="1"
+                                columnsL="1"
+                                columnsM="1">
+                                <form:content>
+                                    <core:Title text="Showcase Target Configuration"/>
+                                    <Label text="Synthetic Demo Mode"/>
+                                    <Switch
+                                        state="{settings>/demoShowcaseMode}"
+                                        customTextOn="Demo"
+                                        customTextOff="Local"/>
+
+                                    <Label text="Hugging Face Space Repo"/>
+                                    <Input
+                                        value="{settings>/hfSpaceRepo}"
+                                        placeholder="your-username/finguard-ai"
+                                        width="100%"/>
+
+                                    <Label text="Docker Space App Port"/>
+                                    <Text text="7860 (Serves Fiori UI + FastAPI LangGraph API)"/>
+
+                                    <Label text="CLI Deploy Command"/>
+                                    <HBox alignItems="Center">
+                                        <Input
+                                            value="{settings>/deployCommand}"
+                                            editable="false"
+                                            width="28rem"/>
+                                        <Button
+                                            icon="sap-icon://copy"
+                                            text="Copy Command"
+                                            press="onCopyDeployCommand"
+                                            class="sapUiTinyMarginBegin"/>
+                                    </HBox>
+                                </form:content>
+                            </form:SimpleForm>
+
+                            <Panel
+                                headerText="Hugging Face Readiness Checklist"
+                                expandable="false"
+                                class="sapUiSmallMarginTop">
+                                <headerToolbar>
+                                    <Toolbar>
+                                        <Title text="Pre-Deployment Safety &amp; Readiness Checks"/>
+                                        <ToolbarSpacer/>
+                                        <Button
+                                            icon="sap-icon://open-command-field"
+                                            text="Copy Space YAML Header"
+                                            press="onCopySpaceYaml"/>
+                                        <Button
+                                            icon="sap-icon://initiative"
+                                            text="Open HF Spaces"
+                                            type="Emphasized"
+                                            press="onOpenHfSpaces"/>
+                                    </Toolbar>
+                                </headerToolbar>
+                                <content>
+                                    <List items="{settings>/hfChecks}">
+                                        <StandardListItem
+                                            title="{settings>label}"
+                                            description="{settings>detail}"
+                                            icon="{= ${settings>passed} ? 'sap-icon://accept' : 'sap-icon://alert' }"
+                                            info="{= ${settings>passed} ? 'Ready' : 'Action Needed' }"
+                                            infoState="{= ${settings>passed} ? 'Success' : 'Warning' }"/>
+                                    </List>
+                                </content>
+                            </Panel>
+                        </VBox>
+                    </IconTabFilter>
+
+                </items>
+            </IconTabBar>
+        </content>
+    </Page>
+
+</mvc:View>

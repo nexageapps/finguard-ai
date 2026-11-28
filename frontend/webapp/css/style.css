@@ -1,4 +1,14 @@
-/* FinGuard AI Custom Styles */
+/* FinGuard AI - SAP Horizon / Fiori Styles */
+
+.tileLayout {
+    min-height: 150px;
+    border-radius: 0.75rem;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.tileLayout:hover {
+    transform: translateY(-2px);
+}
 
 .sapUiLargeText {
     font-size: 2rem;
@@ -13,24 +23,6 @@
     margin-top: 1rem;
 }
 
-/* Fiori 3 spacing utilities */
-.sapUiTinyMarginTop {
-    margin-top: 0.5rem;
-}
-
-.sapUiTinyMarginBottom {
-    margin-bottom: 0.5rem;
-}
-
-.sapUiTinyMarginBegin {
-    margin-left: 0.5rem;
-}
-
-.sapUiTinyMarginEnd {
-    margin-right: 0.5rem;
-}
-
-/* Custom status colors */
 .highRiskStatus {
     color: #bb0000;
     font-weight: bold;
