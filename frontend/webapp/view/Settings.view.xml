@@ -56,63 +56,47 @@
                                 <core:Title text="Hugging Face &amp; LLM Configuration"/>
                                 <Label text="Classification Model (Fraud Detection)"/>
                                 <ComboBox
+                                    id="classificationModelCombo"
                                     selectedKey="{settings>/hfClassificationModel}"
-                                    value="{settings>/hfClassificationModel}"
+                                    selectionChange=".onModelChange"
                                     width="100%">
                                     <core:Item key="ProsusAI/finbert" text="FinBERT - Financial Language Model (Recommended)"/>
-                                    <core:Item key="microsoft/deberta-v3-small" text="DeBERTa v3 Small - Fast &amp; Efficient"/>
-                                    <core:Item key="microsoft/deberta-v3-base" text="DeBERTa v3 Base - Balanced Performance"/>
                                     <core:Item key="distilbert-base-uncased" text="DistilBERT - Lightweight &amp; Fast"/>
-                                    <core:Item key="roberta-base" text="RoBERTa Base - Robust Performance"/>
-                                    <core:Item key="finiteautomata/bertweet-base-sentiment-analysis" text="BERTweet - Text Analysis"/>
-                                    <core:Item key="cardiffnlp/twitter-roberta-base-sentiment" text="Twitter RoBERTa - Sentiment"/>
-                                    <core:Item key="mrm8488/bert-mini-finetuned-age_news-classification" text="BERT Mini - Fast Classification"/>
+                                    <core:Item key="microsoft/deberta-v3-small" text="DeBERTa v3 - Efficient"/>
                                 </ComboBox>
 
                                 <Label text="Embedding Model (Semantic Search)"/>
                                 <ComboBox
+                                    id="embeddingModelCombo"
                                     selectedKey="{settings>/hfEmbeddingModel}"
-                                    value="{settings>/hfEmbeddingModel}"
+                                    selectionChange=".onModelChange"
                                     width="100%">
-                                    <core:Item key="BAAI/bge-small-en-v1.5" text="BGE Small - 384-dim (Fast, Recommended)"/>
-                                    <core:Item key="BAAI/bge-base-en-v1.5" text="BGE Base - 768-dim (High Quality)"/>
-                                    <core:Item key="BAAI/bge-large-en-v1.5" text="BGE Large - 1024-dim (Best Quality)"/>
-                                    <core:Item key="intfloat/e5-small-v2" text="E5 Small - 384-dim (Efficient)"/>
-                                    <core:Item key="intfloat/e5-base-v2" text="E5 Base - 768-dim (Balanced)"/>
-                                    <core:Item key="intfloat/e5-large-v2" text="E5 Large - 1024-dim (Advanced)"/>
+                                    <core:Item key="BAAI/bge-small-en-v1.5" text="BGE Small - 384-dim (Recommended)"/>
                                     <core:Item key="sentence-transformers/all-MiniLM-L6-v2" text="MiniLM - 384-dim (Popular)"/>
-                                    <core:Item key="sentence-transformers/all-mpnet-base-v2" text="MPNet - 768-dim (All-round)"/>
                                     <core:Item key="thenlper/gte-small" text="GTE Small - 384-dim (Efficient)"/>
-                                    <core:Item key="thenlper/gte-base" text="GTE Base - 768-dim (Standard)"/>
                                 </ComboBox>
 
-                                <Label text="Tier-3 LLM Provider"/>
-                                <Select selectedKey="{settings>/llmProvider}" width="100%">
-                                    <core:Item key="anthropic" text="Anthropic Claude (Structured Output)"/>
-                                    <core:Item key="openai" text="OpenAI GPT"/>
-                                    <core:Item key="huggingface" text="Hugging Face Inference API"/>
-                                    <core:Item key="ollama" text="Ollama (Local)"/>
-                                    <core:Item key="offline" text="Deterministic Narrative Fallback"/>
-                                </Select>
-
-                                <Label text="LLM Model ID"/>
+                                <Label text="Explainability Model (Risk Analysis)"/>
                                 <ComboBox
+                                    id="explainabilityModelCombo"
                                     selectedKey="{settings>/llmModel}"
-                                    value="{settings>/llmModel}"
-                                    editable="true"
+                                    selectionChange=".onModelChange"
                                     width="100%">
-                                    <core:Item key="claude-3-5-sonnet-20241022" text="Claude 3.5 Sonnet (Recommended)"/>
-                                    <core:Item key="claude-3-opus-20240229" text="Claude 3 Opus (Most Capable)"/>
-                                    <core:Item key="claude-3-haiku-20240307" text="Claude 3 Haiku (Fast)"/>
-                                    <core:Item key="gpt-4-turbo-preview" text="GPT-4 Turbo"/>
-                                    <core:Item key="gpt-4" text="GPT-4"/>
-                                    <core:Item key="gpt-3.5-turbo" text="GPT-3.5 Turbo"/>
-                                    <core:Item key="meta-llama/Llama-2-70b-chat-hf" text="Llama 2 70B Chat (HF)"/>
-                                    <core:Item key="mistralai/Mixtral-8x7B-Instruct-v0.1" text="Mixtral 8x7B Instruct (HF)"/>
-                                    <core:Item key="google/flan-t5-xxl" text="FLAN-T5 XXL (HF)"/>
-                                    <core:Item key="llama2:70b" text="Llama 2 70B (Ollama)"/>
-                                    <core:Item key="mistral:latest" text="Mistral (Ollama)"/>
+                                    <core:Item key="nvidia/Llama-3.1-Nemotron-70B-Instruct-HF" text="Nemotron 70B - NVIDIA (Recommended)"/>
+                                    <core:Item key="meta-llama/Llama-3.2-3B-Instruct" text="Llama 3.2 3B - Fast &amp; Small"/>
+                                    <core:Item key="microsoft/Phi-3-mini-4k-instruct" text="Phi-3 Mini - Microsoft (Ultra Compact)"/>
                                 </ComboBox>
+
+                                <Label text="LLM Provider"/>
+                                <Select 
+                                    id="llmProviderSelect"
+                                    selectedKey="{settings>/llmProvider}" 
+                                    change=".onProviderChange"
+                                    width="100%">
+                                    <core:Item key="huggingface" text="Hugging Face (Free, Open Source)"/>
+                                    <core:Item key="anthropic" text="Anthropic Claude (Requires API Key)"/>
+                                    <core:Item key="offline" text="Deterministic Fallback (No AI)"/>
+                                </Select>
 
                                 <core:Title text="Environment Secrets Status (Read-Only)"/>
                                 <Label text="Anthropic API Key"/>

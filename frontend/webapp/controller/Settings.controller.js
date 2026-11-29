@@ -12,11 +12,11 @@ sap.ui.define([
             const oModel = new JSONModel({
                 hfClassificationModel: "ProsusAI/finbert",
                 hfEmbeddingModel: "BAAI/bge-small-en-v1.5",
-                llmProvider: "anthropic",
-                llmModel: "claude-3-5-sonnet-20241022",
+                llmProvider: "huggingface",
+                llmModel: "nvidia/Llama-3.1-Nemotron-70B-Instruct-HF",
                 fusionAlpha: 0.65,
-                highRiskThreshold: 40,
-                mediumRiskThreshold: 30,
+                highRiskThreshold: 70,
+                mediumRiskThreshold: 40,
                 humanReviewRequired: true,
                 demoShowcaseMode: false,
                 hfSpaceRepo: "",
@@ -37,6 +37,40 @@ sap.ui.define([
             });
             this.getView().setModel(oModel, "settings");
             this._loadAll();
+        },
+
+        onModelChange: function(oEvent) {
+            const sSelectedKey = oEvent.getParameter("selectedItem").getKey();
+            const oModel = this.getView().getModel("settings");
+            
+            // Update model in the model
+            const sControlId = oEvent.getSource().getId();
+            if (sControlId.includes("classification")) {
+                oModel.setProperty("/hfClassificationModel", sSelectedKey);
+            } else if (sControlId.includes("embedding")) {
+                oModel.setProperty("/hfEmbeddingModel", sSelectedKey);
+            } else if (sControlId.includes("explainability")) {
+                oModel.setProperty("/llmModel", sSelectedKey);
+            }
+            
+            MessageToast.show("Model selection updated. Click 'Save Settings' to apply.");
+        },
+
+        onProviderChange: function(oEvent) {
+            const sSelectedKey = oEvent.getParameter("selectedItem").getKey();
+            const oModel = this.getView().getModel("settings");
+            oModel.setProperty("/llmProvider", sSelectedKey);
+            
+            // Update default model based on provider
+            if (sSelectedKey === "huggingface") {
+                oModel.setProperty("/llmModel", "nvidia/Llama-3.1-Nemotron-70B-Instruct-HF");
+            } else if (sSelectedKey === "anthropic") {
+                oModel.setProperty("/llmModel", "claude-3-5-sonnet-20241022");
+            } else {
+                oModel.setProperty("/llmModel", "offline-fallback");
+            }
+            
+            MessageToast.show("Provider updated. Click 'Save Settings' to apply.");
         },
 
         onNavBack: function () {

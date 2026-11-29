@@ -9,8 +9,9 @@ class HFExplainabilityGenerator {
   constructor(options = {}) {
     this.apiKey = options.apiKey || process.env.HUGGINGFACE_API_KEY;
     this.classificationModel = options.classificationModel || 'ProsusAI/finbert';
-    this.summaryModel = options.summaryModel || 'facebook/bart-large-cnn';
+    this.explainabilityModel = options.explainabilityModel || 'nvidia/Llama-3.1-Nemotron-70B-Instruct-HF';
     this.timeout = options.timeout || 30000;
+    this.useHFInference = !this.apiKey; // Use free inference if no API key
   }
 
   /**
@@ -24,10 +25,10 @@ class HFExplainabilityGenerator {
       // Build context for analysis
       const context = this._buildContext(caseData, signalList, vendor);
       
-      // Generate classification and summary in parallel
-      const [classification, summary] = await Promise.all([
+      // Generate classification and explainability in parallel
+      const [classification, explanation] = await Promise.all([
         this._classifyFraudRisk(context),
-        this._generateSummary(context)
+        this._generateExplanation(context, signalList, baseRuleScore)
       ]);
 
       return this._buildExplainability(
@@ -35,7 +36,7 @@ class HFExplainabilityGenerator {
         signalList,
         vendor,
         classification,
-        summary,
+        explanation,
         baseRuleScore
       );
     } catch (error) {
@@ -119,26 +120,48 @@ class HFExplainabilityGenerator {
   }
 
   /**
-   * Generate summary using BART or other summarization model
+   * Generate explanation using Nemotron or other LLM
    */
-  async _generateSummary(text) {
+  async _generateExplanation(text, signals, baseScore) {
     if (!this.apiKey) {
-      return 'Investigation analysis based on detected fraud signals and risk indicators.';
+      return this._generateFallbackExplanation(signals, baseScore);
     }
 
     try {
-      const response = await fetch(`${HF_API_URL}/${this.summaryModel}`, {
+      const signalDescriptions = signals.map((s, i) => 
+        `${i + 1}. ${s.signalCode} (${s.severity}): ${s.description}`
+      ).join('\n');
+
+      const prompt = `You are a fraud investigation expert. Analyze this invoice for fraud risk.
+
+Invoice Details: ${text}
+
+Detected Fraud Signals:
+${signalDescriptions || 'None detected'}
+
+Rule-based Risk Score: ${baseScore}/100
+
+Task: Provide a concise fraud risk analysis (3-4 sentences) explaining:
+1. Why this invoice is flagged as suspicious (or not)
+2. Key risk factors to investigate
+3. Recommended action (Approve/Review/Reject)
+
+Analysis:`;
+
+      const response = await fetch(`${HF_API_URL}/${this.explainabilityModel}`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${this.apiKey}`,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-          inputs: text,
+          inputs: prompt,
           parameters: {
-            max_length: 150,
-            min_length: 40,
-            do_sample: false
+            max_new_tokens: 200,
+            temperature: 0.3,
+            top_p: 0.9,
+            do_sample: true,
+            return_full_text: false
           },
           options: { wait_for_model: true }
         }),
@@ -151,21 +174,34 @@ class HFExplainabilityGenerator {
 
       const result = await response.json();
       
-      if (Array.isArray(result) && result.length > 0 && result[0].summary_text) {
-        return result[0].summary_text;
+      if (Array.isArray(result) && result.length > 0 && result[0].generated_text) {
+        return result[0].generated_text.trim();
       }
 
-      throw new Error('Invalid summary response');
+      throw new Error('Invalid explanation response');
     } catch (error) {
-      console.error('Summary generation failed:', error.message);
-      return 'Investigation analysis completed with detected fraud signals.';
+      console.error('Explanation generation failed:', error.message);
+      return this._generateFallbackExplanation(signals, baseScore);
+    }
+  }
+
+  /**
+   * Generate fallback explanation when LLM unavailable
+   */
+  _generateFallbackExplanation(signals, baseScore) {
+    if (baseScore >= 70) {
+      return `High fraud risk detected (${baseScore}/100). Multiple critical indicators including ${signals.filter(s => s.severity === 'high').map(s => s.signalCode).join(', ')}. Immediate investigation and out-of-band verification required before payment processing.`;
+    } else if (baseScore >= 40) {
+      return `Medium fraud risk identified (${baseScore}/100). Detected signals: ${signals.map(s => s.signalCode).join(', ')}. Manual review recommended to verify invoice authenticity and supplier details before approval.`;
+    } else {
+      return `Low fraud risk (${baseScore}/100). Invoice passed automated fraud checks with ${signals.length} minor indicators. Standard approval workflow applicable.`;
     }
   }
 
   /**
    * Build comprehensive explainability structure
    */
-  _buildExplainability(caseData, signals, vendor, classification, summary, baseRuleScore) {
+  _buildExplainability(caseData, signals, vendor, classification, explanation, baseRuleScore) {
     const mlScore = Math.round(classification.score * 100);
     const hybridScore = Math.max(baseRuleScore, Math.round((baseRuleScore * 0.6) + (mlScore * 0.4)));
     
@@ -200,8 +236,6 @@ class HFExplainabilityGenerator {
       : hybridScore >= 40
       ? 'REVIEW - Manual investigation required before payment release'
       : 'APPROVE - Low risk; proceed with standard AP controls';
-
-    const reasoning = `${summary} The ${classification.model} model analyzed the invoice context and assigned a ${classification.label} classification with ${(classification.score * 100).toFixed(0)}% confidence. Combined with rule-based signals, the final risk score is ${hybridScore}/100 (${riskLevel.toUpperCase()}).`;
 
     return {
       summary: {
@@ -268,7 +302,13 @@ class HFExplainabilityGenerator {
         {
           agent: 'detect',
           action: 'ml_classification',
-          details: `${classification.model} classified as ${classification.label} (${(classification.score * 100).toFixed(0)}% confidence)`,
+          details: `${classification.model} classified with ${(classification.score * 100).toFixed(0)}% confidence`,
+          timestamp: new Date().toISOString()
+        },
+        {
+          agent: 'explainability',
+          action: 'explanation_generated',
+          details: `Generated explanation using ${this.explainabilityModel}`,
           timestamp: new Date().toISOString()
         },
         {
@@ -284,7 +324,7 @@ class HFExplainabilityGenerator {
           timestamp: new Date().toISOString()
         }
       ],
-      reasoning,
+      reasoning: explanation,
       recommendation
     };
   }
