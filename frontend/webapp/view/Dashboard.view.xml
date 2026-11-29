@@ -6,7 +6,7 @@
     xmlns:layout="sap.ui.layout"
     displayBlock="true">
     
-    <Page id="dashboardPage" title="FinGuard AI - Fraud Investigation Dashboard">
+    <Page id="dashboardPage" title="FinGuard AI" class="finguardPage" busy="{dashboard>/busy}" busyIndicatorDelay="300">
         <headerContent>
             <ToolbarSpacer/>
             <Button
@@ -28,7 +28,7 @@
         </headerContent>
         
         <content>
-            <uxap:ObjectPageLayout id="dashboardLayout">
+            <uxap:ObjectPageLayout id="dashboardLayout" showAnchorBar="false" useIconTabBar="false" class="finguardObjectPage">
                 
                 <!-- Header -->
                 <uxap:headerTitle>
@@ -48,7 +48,7 @@
                 <uxap:sections>
                     
                     <!-- KPI Section -->
-                    <uxap:ObjectPageSection title="Key Metrics">
+                    <uxap:ObjectPageSection title="Investigation Overview" titleUppercase="false">
                         <uxap:subSections>
                             <uxap:ObjectPageSubSection>
                                 <uxap:blocks>
@@ -121,13 +121,22 @@
                     </uxap:ObjectPageSection>
                     
                     <!-- Cases List Section -->
-                    <uxap:ObjectPageSection title="Recent Cases">
+                    <uxap:ObjectPageSection title="Recent Investigations" titleUppercase="false">
                         <uxap:subSections>
                             <uxap:ObjectPageSubSection>
                                 <uxap:blocks>
+                                    <VBox class="finguardSectionContent">
+                                    <Toolbar class="finguardTableToolbar">
+                                        <Title text="Investigation Cases" level="H3"/>
+                                        <ToolbarSpacer/>
+                                        <Text text="Review risk indicators and investigation status" />
+                                    </Toolbar>
                                     <Table
                                         id="casesTable"
+                                        class="finguardDataTable"
                                         items="{dashboard>/cases}"
+                                        growingScrollToLoad="true"
+                                        sticky="ColumnHeaders"
                                         growing="true"
                                         growingThreshold="20"
                                         mode="SingleSelectMaster"
@@ -198,6 +207,7 @@
                                             </ColumnListItem>
                                         </items>
                                     </Table>
+                                    </VBox>
                                 </uxap:blocks>
                             </uxap:ObjectPageSubSection>
                         </uxap:subSections>
