@@ -116,6 +116,64 @@
                                     text="{= ${settings>/secretsStatus/sapConfigured} ? 'Configured (Read-Only)' : 'Synthetic Showcase Data' }"
                                     state="{= ${settings>/secretsStatus/sapConfigured} ? 'Success' : 'Information' }"
                                     icon="sap-icon://locked"/>
+
+                                <core:Title text="HuggingFace Model Connection Status"/>
+                                <Label text="Overall Status"/>
+                                <ObjectStatus
+                                    text="{settings>/hfModelStatus/overall}"
+                                    state="{= ${settings>/hfModelStatus/overall} === 'connected' ? 'Success' : ${settings>/hfModelStatus/overall} === 'degraded' ? 'Warning' : 'Information' }"
+                                    icon="{= ${settings>/hfModelStatus/overall} === 'connected' ? 'sap-icon://connected' : 'sap-icon://disconnected' }"/>
+
+                                <Label text="Classification Model (FinBERT)"/>
+                                <HBox alignItems="Center">
+                                    <ObjectStatus
+                                        text="{settings>/hfModelStatus/classificationStatus}"
+                                        state="{= ${settings>/hfModelStatus/classificationStatus} === 'ready' ? 'Success' : ${settings>/hfModelStatus/classificationStatus} === 'loading' ? 'Warning' : 'Information' }"
+                                        icon="{= ${settings>/hfModelStatus/classificationStatus} === 'ready' ? 'sap-icon://sys-enter-2' : ${settings>/hfModelStatus/classificationStatus} === 'loading' ? 'sap-icon://pending' : 'sap-icon://information' }"/>
+                                    <Text 
+                                        text="{= ${settings>/hfModelStatus/classificationCached} ? ' (Cached)' : ' (Not Cached)' }"
+                                        class="sapUiTinyMarginBegin"/>
+                                </HBox>
+
+                                <Label text="Explainability Model (Nemotron)"/>
+                                <HBox alignItems="Center">
+                                    <ObjectStatus
+                                        text="{settings>/hfModelStatus/explainabilityStatus}"
+                                        state="{= ${settings>/hfModelStatus/explainabilityStatus} === 'ready' ? 'Success' : ${settings>/hfModelStatus/explainabilityStatus} === 'loading' ? 'Warning' : 'Information' }"
+                                        icon="{= ${settings>/hfModelStatus/explainabilityStatus} === 'ready' ? 'sap-icon://sys-enter-2' : ${settings>/hfModelStatus/explainabilityStatus} === 'loading' ? 'sap-icon://pending' : 'sap-icon://information' }"/>
+                                    <Text 
+                                        text="{= ${settings>/hfModelStatus/explainabilityCached} ? ' (Cached)' : ' (Not Cached)' }"
+                                        class="sapUiTinyMarginBegin"/>
+                                </HBox>
+
+                                <Label text="Embedding Model (BGE)"/>
+                                <HBox alignItems="Center">
+                                    <ObjectStatus
+                                        text="{settings>/hfModelStatus/embeddingStatus}"
+                                        state="{= ${settings>/hfModelStatus/embeddingStatus} === 'ready' ? 'Success' : ${settings>/hfModelStatus/embeddingStatus} === 'loading' ? 'Warning' : 'Information' }"
+                                        icon="{= ${settings>/hfModelStatus/embeddingStatus} === 'ready' ? 'sap-icon://sys-enter-2' : ${settings>/hfModelStatus/embeddingStatus} === 'loading' ? 'sap-icon://pending' : 'sap-icon://information' }"/>
+                                    <Text 
+                                        text="{= ${settings>/hfModelStatus/embeddingCached} ? ' (Cached)' : ' (Not Cached)' }"
+                                        class="sapUiTinyMarginBegin"/>
+                                </HBox>
+
+                                <Label text="Connection Type"/>
+                                <Text 
+                                    text="{= ${settings>/hfModelStatus/useInference} ? 'Free HuggingFace Inference API (No API Key)' : 'HuggingFace API with Token' }"/>
+
+                                <MessageStrip
+                                    visible="{= ${settings>/hfModelStatus/overall} === 'offline-fallback' }"
+                                    text="Models are using free inference endpoints. First request may take 20-30s to load model from HuggingFace."
+                                    type="Information"
+                                    showIcon="true"
+                                    class="sapUiSmallMarginTop"/>
+
+                                <MessageStrip
+                                    visible="{= ${settings>/hfModelStatus/overall} === 'degraded' }"
+                                    text="Some models are loading or offline. Assessment will use available models with rule-based fallback."
+                                    type="Warning"
+                                    showIcon="true"
+                                    class="sapUiSmallMarginTop"/>
                             </form:content>
                         </form:SimpleForm>
                     </IconTabFilter>
