@@ -30,11 +30,12 @@ sap.ui.define([
          */
         onFilterByTile: function(sFilterType) {
             const oModel = this.getView().getModel("dashboard");
-            const aCases = oModel.getProperty("/allCases") || oModel.getProperty("/cases");
             
-            // Store original cases if not already stored
-            if (!oModel.getProperty("/allCases") || oModel.getProperty("/allCases").length === 0) {
-                oModel.setProperty("/allCases", [...aCases]);
+            // Get original cases - if not stored yet, store them now
+            let aAllCases = oModel.getProperty("/allCases");
+            if (!aAllCases || aAllCases.length === 0) {
+                aAllCases = oModel.getProperty("/cases") || [];
+                oModel.setProperty("/allCases", JSON.parse(JSON.stringify(aAllCases)));
             }
             
             let aFilteredCases = [];
@@ -42,21 +43,21 @@ sap.ui.define([
             
             switch(sFilterType) {
                 case 'all':
-                    aFilteredCases = oModel.getProperty("/allCases");
+                    aFilteredCases = JSON.parse(JSON.stringify(aAllCases));
                     sFilterText = "All Cases";
                     break;
                 case 'open':
-                    aFilteredCases = aCases.filter(c => c.status === 'open' || c.status === 'investigating');
+                    aFilteredCases = aAllCases.filter(c => c.status === 'open' || c.status === 'investigating');
                     sFilterText = "Open Cases";
                     break;
                 case 'high-risk':
-                    aFilteredCases = aCases.filter(c => c.riskLevel === 'high');
+                    aFilteredCases = aAllCases.filter(c => c.riskLevel === 'high');
                     sFilterText = "High Risk Cases";
                     break;
                 case 'avg':
                     // Show cases around average risk
                     const avgScore = oModel.getProperty("/statistics/avgRiskScore");
-                    aFilteredCases = aCases.filter(c => {
+                    aFilteredCases = aAllCases.filter(c => {
                         const score = c.riskScore || 0;
                         return score >= (avgScore - 15) && score <= (avgScore + 15);
                     });

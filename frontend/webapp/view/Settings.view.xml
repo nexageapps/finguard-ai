@@ -299,70 +299,7 @@
                         </VBox>
                     </IconTabFilter>
 
-                    <!-- Tab 4: HuggingFace Deployment -->
-                    <IconTabFilter
-                        key="huggingface"
-                        icon="sap-icon://cloud"
-                        text="Hugging Face Showcase">
-                        <VBox class="sapUiSmallMargin">
-                            <MessageStrip
-                                text="Public Hugging Face Spaces showcase uses Docker SDK on port 7860 with synthetic data only. Never push SAP production credentials or real invoices."
-                                type="Warning"
-                                showIcon="true"
-                                class="sapUiSmallMarginBottom"/>
 
-                            <Panel headerText="Showcase Target Configuration">
-                                <l:Grid defaultSpan="L6 M12 S12" class="sapUiSmallMarginTop">
-                                    <VBox>
-                                        <Label text="Synthetic Demo Mode" class="sapUiTinyMarginBottom"/>
-                                        <Switch
-                                            state="{settings>/demoShowcaseMode}"
-                                            customTextOn="Demo"
-                                            customTextOff="Local"/>
-                                    </VBox>
-
-                                    <VBox>
-                                        <Label text="Hugging Face Space Repo" class="sapUiTinyMarginBottom"/>
-                                        <Input
-                                            value="{settings>/hfSpaceRepo}"
-                                            placeholder="your-username/finguard-ai"
-                                            width="100%"/>
-                                    </VBox>
-                                </l:Grid>
-                            </Panel>
-
-                            <Panel
-                                headerText="Hugging Face Readiness Checklist"
-                                expandable="false"
-                                class="sapUiSmallMarginTop">
-                                <headerToolbar>
-                                    <Toolbar>
-                                        <Title text="Pre-Deployment Safety &amp; Readiness Checks"/>
-                                        <ToolbarSpacer/>
-                                        <Button
-                                            icon="sap-icon://open-command-field"
-                                            text="Copy Space YAML Header"
-                                            press="onCopySpaceYaml"/>
-                                        <Button
-                                            icon="sap-icon://initiative"
-                                            text="Open HF Spaces"
-                                            type="Emphasized"
-                                            press="onOpenHfSpaces"/>
-                                    </Toolbar>
-                                </headerToolbar>
-                                <content>
-                                    <List items="{settings>/hfChecks}">
-                                        <StandardListItem
-                                            title="{settings>label}"
-                                            description="{settings>detail}"
-                                            icon="{= ${settings>passed} ? 'sap-icon://accept' : 'sap-icon://alert' }"
-                                            info="{= ${settings>passed} ? 'Ready' : 'Action Needed' }"
-                                            infoState="{= ${settings>passed} ? 'Success' : 'Warning' }"/>
-                                    </List>
-                                </content>
-                            </Panel>
-                        </VBox>
-                    </IconTabFilter>
 
                 </items>
             </IconTabBar>

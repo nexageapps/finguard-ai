@@ -473,3 +473,41 @@ html {
         border: 1px solid #000;
     }
 }
+
+/* Fix text truncation issues */
+.sapMLabel,
+.sapUiFormElementLbl {
+    white-space: normal !important;
+    word-wrap: break-word !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+}
+
+.finguardSettings .sapMLabel,
+.finguardSettings .sapMText {
+    max-width: none !important;
+    white-space: normal !important;
+    word-wrap: break-word !important;
+}
+
+/* Fix Settings page label visibility */
+.finguardSettings .sapUiGrid .sapMLabel {
+    display: block;
+    width: 100%;
+    overflow: visible;
+}
+
+/* Ensure text in tiles is not truncated */
+.demoTile .sapMText,
+.kpiTile .sapMText {
+    white-space: normal !important;
+    word-wrap: break-word !important;
+    text-align: center;
+    line-height: 1.4;
+}
+
+/* Fix MessageStrip text truncation */
+.sapMMessageStrip .sapMMsgStripMessage {
+    white-space: normal !important;
+    word-wrap: break-word !important;
+}
