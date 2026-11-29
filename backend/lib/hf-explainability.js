@@ -1,6 +1,7 @@
 /**
  * Hugging Face Explainability Generator
  * Uses open-source models from Hugging Face for fraud explanation
+ * Optimized models for best quality results
  */
 
 const HF_API_URL = 'https://api-inference.huggingface.co/models';
@@ -8,10 +9,11 @@ const HF_API_URL = 'https://api-inference.huggingface.co/models';
 class HFExplainabilityGenerator {
   constructor(options = {}) {
     this.apiKey = options.apiKey || process.env.HUGGINGFACE_API_KEY;
+    // Use best performing models by default
     this.classificationModel = options.classificationModel || 'ProsusAI/finbert';
-    this.explainabilityModel = options.explainabilityModel || 'nvidia/Llama-3.1-Nemotron-70B-Instruct-HF';
+    this.explainabilityModel = options.explainabilityModel || 'meta-llama/Llama-3.2-3B-Instruct';
     this.embeddingModel = options.embeddingModel || 'BAAI/bge-small-en-v1.5';
-    this.timeout = options.timeout || 30000;
+    this.timeout = options.timeout || 45000; // Increased timeout for better model responses
     this.useHFInference = !this.apiKey; // Use free inference if no API key
   }
 

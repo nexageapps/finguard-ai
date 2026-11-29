@@ -46,65 +46,60 @@
                         text="AI &amp; HF Models">
                         
                         <VBox class="sapUiSmallMargin">
-                            <!-- Model Configuration Section -->
                             <Panel headerText="Hugging Face Model Configuration" expandable="false">
-                                <l:Grid defaultSpan="L6 M12 S12" class="sapUiSmallMarginTop">
+                                <l:Grid defaultSpan="L4 M6 S12" class="sapUiSmallMarginTop">
                                     <VBox>
-                                        <Label text="Classification Model (Fraud Detection)" class="sapUiTinyMarginBottom"/>
+                                        <Label text="Classification Model" class="sapUiTinyMarginBottom"/>
+                                        <Text text="For fraud detection and risk scoring" class="sapUiTinyMarginBottom"/>
                                         <ComboBox
                                             id="classificationModelCombo"
                                             selectedKey="{settings>/hfClassificationModel}"
                                             selectionChange=".onModelChange"
                                             width="100%">
-                                            <core:Item key="ProsusAI/finbert" text="FinBERT - Financial Language Model (Recommended)"/>
-                                            <core:Item key="distilbert-base-uncased" text="DistilBERT - Lightweight &amp; Fast"/>
-                                            <core:Item key="microsoft/deberta-v3-small" text="DeBERTa v3 - Efficient"/>
+                                            <core:Item key="ProsusAI/finbert" text="FinBERT (Recommended)"/>
+                                            <core:Item key="distilbert-base-uncased" text="DistilBERT (Fast)"/>
+                                            <core:Item key="microsoft/deberta-v3-small" text="DeBERTa v3 (Efficient)"/>
                                         </ComboBox>
                                     </VBox>
                                     
                                     <VBox>
-                                        <Label text="Embedding Model (Semantic Search)" class="sapUiTinyMarginBottom"/>
+                                        <Label text="Embedding Model" class="sapUiTinyMarginBottom"/>
+                                        <Text text="For semantic search and similarity" class="sapUiTinyMarginBottom"/>
                                         <ComboBox
                                             id="embeddingModelCombo"
                                             selectedKey="{settings>/hfEmbeddingModel}"
                                             selectionChange=".onModelChange"
                                             width="100%">
-                                            <core:Item key="BAAI/bge-small-en-v1.5" text="BGE Small - 384-dim (Recommended)"/>
-                                            <core:Item key="sentence-transformers/all-MiniLM-L6-v2" text="MiniLM - 384-dim (Popular)"/>
-                                            <core:Item key="thenlper/gte-small" text="GTE Small - 384-dim (Efficient)"/>
+                                            <core:Item key="BAAI/bge-small-en-v1.5" text="BGE Small (Recommended)"/>
+                                            <core:Item key="sentence-transformers/all-MiniLM-L6-v2" text="MiniLM (Popular)"/>
+                                            <core:Item key="thenlper/gte-small" text="GTE Small (Efficient)"/>
                                         </ComboBox>
                                     </VBox>
                                     
                                     <VBox>
-                                        <Label text="Explainability Model (Risk Analysis)" class="sapUiTinyMarginBottom"/>
+                                        <Label text="Explainability Model" class="sapUiTinyMarginBottom"/>
+                                        <Text text="For generating risk analysis explanations" class="sapUiTinyMarginBottom"/>
                                         <ComboBox
                                             id="explainabilityModelCombo"
                                             selectedKey="{settings>/llmModel}"
                                             selectionChange=".onModelChange"
                                             width="100%">
-                                            <core:Item key="nvidia/Llama-3.1-Nemotron-70B-Instruct-HF" text="Nemotron 70B - NVIDIA (Best)"/>
-                                            <core:Item key="meta-llama/Llama-3.2-3B-Instruct" text="Llama 3.2 3B - Fast"/>
-                                            <core:Item key="microsoft/Phi-3-mini-4k-instruct" text="Phi-3 Mini - Compact"/>
+                                            <core:Item key="nvidia/Llama-3.1-Nemotron-70B-Instruct-HF" text="Nemotron 70B (Best Quality)"/>
+                                            <core:Item key="meta-llama/Llama-3.2-3B-Instruct" text="Llama 3.2 3B (Fast)"/>
+                                            <core:Item key="microsoft/Phi-3-mini-4k-instruct" text="Phi-3 Mini (Compact)"/>
                                         </ComboBox>
                                     </VBox>
-                                    
-                                    <VBox>
-                                        <Label text="LLM Provider" class="sapUiTinyMarginBottom"/>
-                                        <Select 
-                                            id="llmProviderSelect"
-                                            selectedKey="{settings>/llmProvider}" 
-                                            change=".onProviderChange"
-                                            width="100%">
-                                            <core:Item key="huggingface" text="Hugging Face (Free)"/>
-                                            <core:Item key="anthropic" text="Anthropic Claude"/>
-                                            <core:Item key="offline" text="Offline Fallback"/>
-                                        </Select>
-                                    </VBox>
                                 </l:Grid>
+                                
+                                <MessageStrip
+                                    text="Models use free HuggingFace Inference API. First request loads the model (20-30s). Use the warm-up buttons below to cache models on HuggingFace servers."
+                                    type="Information"
+                                    showIcon="true"
+                                    class="sapUiSmallMarginTop"/>
                             </Panel>
 
                             <!-- Model Status & Cache Section -->
-                            <Panel headerText="Model Connection &amp; Cache Status" expandable="true" expanded="true" class="sapUiSmallMarginTop">
+                            <Panel headerText="Model Status &amp; Warm-Up" expandable="true" expanded="true" class="sapUiSmallMarginTop">
                                 <l:Grid defaultSpan="L4 M6 S12" class="sapUiSmallMarginTop">
                                     <!-- Classification Model Status -->
                                     <VBox class="sapUiSmallMarginBottom">
@@ -116,10 +111,10 @@
                                                 icon="{= ${settings>/hfModelStatus/classificationStatus} === 'ready' ? 'sap-icon://sys-enter-2' : ${settings>/hfModelStatus/classificationStatus} === 'loading' ? 'sap-icon://pending' : 'sap-icon://information' }"/>
                                         </HBox>
                                         <Text 
-                                            text="{= ${settings>/hfModelStatus/classificationCached} ? 'Cached on HF' : 'Not cached (20-30s first load)' }"
+                                            text="{= ${settings>/hfModelStatus/classificationCached} ? 'Model cached and ready' : 'Not cached (first load: 20-30s)' }"
                                             class="sapUiTinyMarginTop"/>
                                         <Button
-                                            text="Warm Up Model"
+                                            text="Warm Up Now"
                                             icon="sap-icon://upload-to-cloud"
                                             type="Ghost"
                                             press=".onWarmUpModel('classification')"
@@ -136,10 +131,10 @@
                                                 icon="{= ${settings>/hfModelStatus/explainabilityStatus} === 'ready' ? 'sap-icon://sys-enter-2' : ${settings>/hfModelStatus/explainabilityStatus} === 'loading' ? 'sap-icon://pending' : 'sap-icon://information' }"/>
                                         </HBox>
                                         <Text 
-                                            text="{= ${settings>/hfModelStatus/explainabilityCached} ? 'Cached on HF' : 'Not cached (20-30s first load)' }"
+                                            text="{= ${settings>/hfModelStatus/explainabilityCached} ? 'Model cached and ready' : 'Not cached (first load: 20-30s)' }"
                                             class="sapUiTinyMarginTop"/>
                                         <Button
-                                            text="Warm Up Model"
+                                            text="Warm Up Now"
                                             icon="sap-icon://upload-to-cloud"
                                             type="Ghost"
                                             press=".onWarmUpModel('explainability')"
@@ -156,10 +151,10 @@
                                                 icon="{= ${settings>/hfModelStatus/embeddingStatus} === 'ready' ? 'sap-icon://sys-enter-2' : ${settings>/hfModelStatus/embeddingStatus} === 'loading' ? 'sap-icon://pending' : 'sap-icon://information' }"/>
                                         </HBox>
                                         <Text 
-                                            text="{= ${settings>/hfModelStatus/embeddingCached} ? 'Cached on HF' : 'Not cached (20-30s first load)' }"
+                                            text="{= ${settings>/hfModelStatus/embeddingCached} ? 'Model cached and ready' : 'Not cached (first load: 20-30s)' }"
                                             class="sapUiTinyMarginTop"/>
                                         <Button
-                                            text="Warm Up Model"
+                                            text="Warm Up Now"
                                             icon="sap-icon://upload-to-cloud"
                                             type="Ghost"
                                             press=".onWarmUpModel('embedding')"
@@ -168,45 +163,32 @@
                                 </l:Grid>
 
                                 <MessageStrip
-                                    visible="{= ${settings>/hfModelStatus/overall} === 'offline-fallback' }"
-                                    text="Models use free HuggingFace Inference API. First request loads model from HF (20-30s). Click 'Warm Up Model' to cache models."
-                                    type="Information"
-                                    showIcon="true"
-                                    class="sapUiSmallMarginTop"/>
-
-                                <MessageStrip
                                     visible="{= ${settings>/hfModelStatus/useInference} }"
-                                    text="Using free inference endpoints without API key. For faster response time, add HUGGINGFACE_API_KEY to environment."
+                                    text="Using free HuggingFace Inference API without authentication. For faster response times, add HUGGINGFACE_API_KEY to your environment."
                                     type="Information"
                                     showIcon="true"
                                     class="sapUiSmallMarginTop"/>
                             </Panel>
 
                             <!-- API Keys Status -->
-                            <Panel headerText="Environment Secrets Status" expandable="true" class="sapUiSmallMarginTop">
-                                <l:Grid defaultSpan="L4 M6 S12" class="sapUiSmallMarginTop">
+                            <Panel headerText="API Configuration Status" expandable="true" class="sapUiSmallMarginTop">
+                                <l:Grid defaultSpan="L6 M6 S12" class="sapUiSmallMarginTop">
                                     <VBox>
-                                        <Label text="Anthropic API Key"/>
-                                        <ObjectStatus
-                                            text="{= ${settings>/secretsStatus/anthropicConfigured} ? 'Configured' : 'Not Configured' }"
-                                            state="{= ${settings>/secretsStatus/anthropicConfigured} ? 'Success' : 'None' }"
-                                            icon="{= ${settings>/secretsStatus/anthropicConfigured} ? 'sap-icon://sys-enter-2' : 'sap-icon://alert' }"/>
-                                    </VBox>
-
-                                    <VBox>
-                                        <Label text="Hugging Face API Key"/>
+                                        <Label text="HuggingFace API Key"/>
                                         <ObjectStatus
                                             text="{= ${settings>/secretsStatus/huggingfaceConfigured} ? 'Configured' : 'Using Free Inference' }"
                                             state="{= ${settings>/secretsStatus/huggingfaceConfigured} ? 'Success' : 'None' }"
                                             icon="{= ${settings>/secretsStatus/huggingfaceConfigured} ? 'sap-icon://sys-enter-2' : 'sap-icon://information' }"/>
+                                        <Text text="Optional - improves response speed" class="sapUiTinyMarginTop"/>
                                     </VBox>
 
                                     <VBox>
-                                        <Label text="SAP S/4HANA OData"/>
+                                        <Label text="SAP S/4HANA Connection"/>
                                         <ObjectStatus
-                                            text="{= ${settings>/secretsStatus/sapConfigured} ? 'Connected' : 'Synthetic Data' }"
+                                            text="{= ${settings>/secretsStatus/sapConfigured} ? 'Connected' : 'Using Synthetic Data' }"
                                             state="{= ${settings>/secretsStatus/sapConfigured} ? 'Success' : 'None' }"
                                             icon="sap-icon://locked"/>
+                                        <Text text="Demo mode uses sample invoices" class="sapUiTinyMarginTop"/>
                                     </VBox>
                                 </l:Grid>
                             </Panel>

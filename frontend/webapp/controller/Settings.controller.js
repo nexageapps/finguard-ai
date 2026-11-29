@@ -13,20 +13,14 @@ sap.ui.define([
                 hfClassificationModel: "ProsusAI/finbert",
                 hfEmbeddingModel: "BAAI/bge-small-en-v1.5",
                 llmProvider: "huggingface",
-                llmModel: "nvidia/Llama-3.1-Nemotron-70B-Instruct-HF",
+                llmModel: "meta-llama/Llama-3.2-3B-Instruct",
                 fusionAlpha: 0.65,
                 highRiskThreshold: 70,
                 mediumRiskThreshold: 40,
                 humanReviewRequired: true,
-                demoShowcaseMode: false,
-                hfSpaceRepo: "",
-                deployCommand: "export HF_SPACE_REPO=your-username/finguard-ai && ./deploy-hf.sh",
                 secretsStatus: {
-                    anthropicConfigured: false,
                     huggingfaceConfigured: false,
-                    hfTokenConfigured: false,
-                    sapConfigured: false,
-                    postgresConfigured: false
+                    sapConfigured: false
                 },
                 services: {
                     capNodeBackend: "unknown",
@@ -43,8 +37,7 @@ sap.ui.define([
                     embeddingStatus: "unknown",
                     embeddingCached: false,
                     timestamp: null
-                },
-                hfChecks: []
+                }
             });
             this.getView().setModel(oModel, "settings");
             this._loadAll();
@@ -74,9 +67,7 @@ sap.ui.define([
             
             // Update default model based on provider
             if (sSelectedKey === "huggingface") {
-                oModel.setProperty("/llmModel", "nvidia/Llama-3.1-Nemotron-70B-Instruct-HF");
-            } else if (sSelectedKey === "anthropic") {
-                oModel.setProperty("/llmModel", "claude-3-5-sonnet-20241022");
+                oModel.setProperty("/llmModel", "meta-llama/Llama-3.2-3B-Instruct");
             } else {
                 oModel.setProperty("/llmModel", "offline-fallback");
             }
@@ -130,14 +121,13 @@ sap.ui.define([
 
             Promise.all([
                 fetch("/api/v1/settings").then(r => r.json()),
-                fetch("/api/v1/showcase/hf-checklist").then(r => r.json()),
                 fetch("/api/v1/hf-models/status").then(r => r.json()).catch(() => ({
                     overall: "error",
                     useInference: true,
                     models: []
                 }))
             ])
-                .then(([oSettings, oChecklist, oHfStatus]) => {
+                .then(([oSettings, oHfStatus]) => {
                     // Parse HF model status
                     const hfModelStatus = {
                         overall: oHfStatus.overall || "unknown",
@@ -167,8 +157,6 @@ sap.ui.define([
                     oModel.setData({
                         ...oModel.getData(),
                         ...oSettings,
-                        hfChecks: oChecklist.checks || [],
-                        deployCommand: oChecklist.deployCommand || oModel.getProperty("/deployCommand"),
                         hfModelStatus: hfModelStatus
                     });
                 })
@@ -217,38 +205,6 @@ sap.ui.define([
                 .finally(() => {
                     this.getView().setBusy(false);
                 });
-        },
-
-        onCopyDeployCommand: function () {
-            const sCmd = this.getView().getModel("settings").getProperty("/deployCommand");
-            this._copyText(sCmd, "Hugging Face deploy command copied to clipboard");
-        },
-
-        onCopySpaceYaml: function () {
-            const sYaml = [
-                "---",
-                "title: FinGuard AI",
-                "colorFrom: blue",
-                "colorTo: indigo",
-                "sdk: docker",
-                "app_port: 7860",
-                "---"
-            ].join("\n");
-            this._copyText(sYaml, "Hugging Face Space YAML header copied");
-        },
-
-        onOpenHfSpaces: function () {
-            window.open("https://huggingface.co/new-space?sdk=docker", "_blank", "noopener,noreferrer");
-        },
-
-        _copyText: function (sText, sSuccessMsg) {
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(sText)
-                    .then(() => MessageToast.show(sSuccessMsg))
-                    .catch(() => MessageBox.information(sText, { title: "Copy Manually" }));
-            } else {
-                MessageBox.information(sText, { title: "Copy Manually" });
-            }
         }
     });
 });
