@@ -2,9 +2,17 @@ const express = require('express');
 const { Client } = require('pg');
 const path = require('path');
 const cors = require('cors');
+const HFExplainabilityGenerator = require('./lib/hf-explainability');
 
 const app = express();
 const PORT = process.env.PORT || 4004;
+
+// Initialize HF Explainability Generator
+const hfExplainability = new HFExplainabilityGenerator({
+  apiKey: process.env.HUGGINGFACE_API_KEY,
+  classificationModel: process.env.HF_CLASSIFICATION_MODEL || 'ProsusAI/finbert',
+  summaryModel: process.env.HF_SUMMARY_MODEL || 'facebook/bart-large-cnn'
+});
 
 // Middleware - IMPORTANT: API routes must come BEFORE static files
 app.use(cors());
@@ -675,15 +683,25 @@ app.post('/api/v1/runAssessment', async (req, res) => {
       VALUES ($1, 'Assessment Started', 'system', 'system', $2, 'success')
     `, [caseId, `${assessmentType || 'full'} assessment initiated - running Document, Vendor, Detect, Intel & Risk agents`]);
 
-    // Execute real LangGraph pipeline when available, otherwise use evidence-grounded fallback
+    // Execute real LangGraph pipeline when available, otherwise use HF explainability or fallback
     (async () => {
       try {
         let findings;
         try {
+          // Try LangGraph first
           findings = await runLangGraphAssessment(caseData, signals, vendor);
+          console.log('✅ Using LangGraph explainability');
         } catch (aiErr) {
-          console.log(`ℹ️  FastAPI LangGraph unavailable (${aiErr.message}), using grounded rule explainability`);
-          findings = buildExplainableFindings(caseData, signals, vendor);
+          console.log(`ℹ️  LangGraph unavailable, trying Hugging Face models...`);
+          try {
+            // Try Hugging Face models
+            findings = await hfExplainability.generateExplainability(caseData, signals, vendor);
+            console.log('✅ Using Hugging Face explainability');
+          } catch (hfErr) {
+            console.log(`ℹ️  Hugging Face unavailable (${hfErr.message}), using rule-based fallback`);
+            // Fallback to rules
+            findings = buildExplainableFindings(caseData, signals, vendor);
+          }
         }
 
         const finalScore = Number(findings.summary?.finalScore ?? caseData.riskScore ?? 0);
