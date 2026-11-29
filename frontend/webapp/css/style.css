@@ -1,39 +1,151 @@
-/* FinGuard AI - SAP Horizon / Fiori Styles */
+/* FinGuard AI — SAP Fiori Horizon-aligned application styling.
+   Prefer SAP theme parameters so the UI follows the active Horizon theme. */
 
-.tileLayout {
-    min-height: 150px;
-    border-radius: 0.75rem;
-    transition: transform 0.15s ease, box-shadow 0.15s ease;
+html, body, #content {
+    min-height: 100%;
+    margin: 0;
 }
 
-.tileLayout:hover {
-    transform: translateY(-2px);
+.finguardPage,
+.finguardObjectPage {
+    background: var(--sapBackgroundColor);
 }
 
-.sapUiLargeText {
-    font-size: 2rem;
-    font-weight: 300;
+.finguardPage .sapMPageHeader,
+.finguardObjectPage .sapUxAPObjectPageHeader {
+    box-shadow: none;
+}
+
+.finguardObjectPage .sapUxAPObjectPageSectionHeader {
+    border-bottom: 1px solid var(--sapGroup_ContentBorderColor);
+}
+
+.finguardObjectPage .sapUxAPObjectPageSectionTitle {
+    color: var(--sapTextColor);
+    font-weight: 600;
+}
+
+.finguardObjectPage .sapUxAPBlockContainer {
+    padding: 0.75rem 1rem 1.5rem;
+}
+
+.finguardSectionContent {
+    width: 100%;
+}
+
+.finguardTableToolbar {
+    min-height: 3.5rem;
+    padding: 0 0.75rem;
+    background: var(--sapGroup_ContentBackground);
+    border: 1px solid var(--sapGroup_ContentBorderColor);
+    border-bottom: 0;
+    border-radius: 0.5rem 0.5rem 0 0;
+}
+
+.finguardDataTable {
+    border: 1px solid var(--sapGroup_ContentBorderColor);
+    border-radius: 0 0 0.5rem 0.5rem;
+    overflow: hidden;
+}
+
+.finguardDataTable .sapMListTblHeaderCell {
+    background: var(--sapList_HeaderBackground);
+}
+
+.finguardDataTable .sapMListTblCell,
+.finguardDataTable .sapMListTblHeaderCell {
+    vertical-align: middle;
+}
+
+.finguardDataTable .sapMListTblRow:hover {
+    background: var(--sapList_HoverBackground);
+}
+
+.finguardSettingsIntro {
+    padding-top: 1.5rem;
+    padding-bottom: 0.75rem;
+}
+
+.finguardSettingsIntro .sapMTitle {
+    margin-bottom: 0.35rem;
+}
+
+.finguardSettingsIntro .sapMText {
+    max-width: 56rem;
+    color: var(--sapContent_LabelColor);
+    line-height: 1.5;
+}
+
+.finguardSettings .sapMITBContent {
+    background: var(--sapGroup_ContentBackground);
+    border: 1px solid var(--sapGroup_ContentBorderColor);
+    border-top: 0;
+    border-radius: 0 0 0.5rem 0.5rem;
+}
+
+.finguardSettings .sapUiFormTitle {
+    color: var(--sapTextColor);
+}
+
+.finguardPanel {
+    border: 1px solid var(--sapGroup_ContentBorderColor);
+    border-radius: 0.5rem;
+    overflow: hidden;
 }
 
 .finguardCard {
-    margin: 1rem;
+    margin: 0.75rem;
+}
+
+.tileLayout {
+    min-height: 8rem;
+    border: 1px solid var(--sapTile_BorderColor, var(--sapGroup_ContentBorderColor));
+    border-radius: 0.5rem;
+    transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.tileLayout:hover {
+    border-color: var(--sapField_Hover_BorderColor);
+    box-shadow: var(--sapContent_Shadow1);
 }
 
 .riskIndicator {
     margin-top: 1rem;
 }
 
+/* Use semantic UI5 ObjectStatus states for risk. These classes are only
+   supplementary and intentionally inherit theme-aware semantic colors. */
 .highRiskStatus {
-    color: #bb0000;
-    font-weight: bold;
+    color: var(--sapNegativeTextColor);
+    font-weight: 600;
 }
 
 .mediumRiskStatus {
-    color: #e78c07;
-    font-weight: bold;
+    color: var(--sapCriticalTextColor);
+    font-weight: 600;
 }
 
 .lowRiskStatus {
-    color: #107e3e;
-    font-weight: bold;
+    color: var(--sapPositiveTextColor);
+    font-weight: 600;
+}
+
+@media (max-width: 600px) {
+    .finguardObjectPage .sapUxAPBlockContainer {
+        padding: 0.5rem;
+    }
+
+    .finguardTableToolbar {
+        padding: 0 0.5rem;
+    }
+
+    .finguardSettingsIntro {
+        padding-top: 1rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tileLayout {
+        transition: none;
+    }
 }
