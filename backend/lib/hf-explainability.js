@@ -10,8 +10,146 @@ class HFExplainabilityGenerator {
     this.apiKey = options.apiKey || process.env.HUGGINGFACE_API_KEY;
     this.classificationModel = options.classificationModel || 'ProsusAI/finbert';
     this.explainabilityModel = options.explainabilityModel || 'nvidia/Llama-3.1-Nemotron-70B-Instruct-HF';
+    this.embeddingModel = options.embeddingModel || 'BAAI/bge-small-en-v1.5';
     this.timeout = options.timeout || 30000;
     this.useHFInference = !this.apiKey; // Use free inference if no API key
+  }
+
+  /**
+   * Check if HuggingFace models are accessible
+   * Returns detailed status for each configured model
+   */
+  async checkModelStatus() {
+    const models = [
+      { name: 'classification', model: this.classificationModel },
+      { name: 'explainability', model: this.explainabilityModel },
+      { name: 'embedding', model: this.embeddingModel }
+    ];
+
+    const statuses = await Promise.all(
+      models.map(async ({ name, model }) => {
+        try {
+          const status = await this._checkSingleModel(model);
+          return { name, model, ...status };
+        } catch (error) {
+          return {
+            name,
+            model,
+            status: 'offline',
+            error: error.message,
+            cached: false,
+            loadTime: null
+          };
+        }
+      })
+    );
+
+    const allOnline = statuses.every(s => s.status === 'ready' || s.status === 'loading');
+    const anyCached = statuses.some(s => s.cached);
+
+    return {
+      overall: allOnline ? 'connected' : (this.apiKey ? 'degraded' : 'offline-fallback'),
+      apiKeyConfigured: Boolean(this.apiKey),
+      useInference: !this.apiKey,
+      models: statuses,
+      cached: anyCached,
+      timestamp: new Date().toISOString()
+    };
+  }
+
+  /**
+   * Check a single HuggingFace model status
+   */
+  async _checkSingleModel(modelId) {
+    const url = `https://api-inference.huggingface.co/status/${modelId}`;
+    
+    try {
+      const headers = {};
+      if (this.apiKey) {
+        headers['Authorization'] = `Bearer ${this.apiKey}`;
+      }
+
+      const response = await fetch(url, {
+        method: 'GET',
+        headers,
+        signal: AbortSignal.timeout(5000) // 5s timeout for status check
+      });
+
+      if (!response.ok) {
+        // Model might not support status endpoint, try a quick inference test
+        return await this._testModelInference(modelId);
+      }
+
+      const data = await response.json();
+      
+      return {
+        status: data.state || 'ready',
+        cached: Boolean(data.cached),
+        loadTime: data.compute_time || null,
+        message: data.message || 'Model accessible'
+      };
+    } catch (error) {
+      // If status check fails, model might still work via inference
+      return {
+        status: 'unknown',
+        cached: false,
+        loadTime: null,
+        message: 'Status endpoint unavailable, model may still be accessible'
+      };
+    }
+  }
+
+  /**
+   * Test model with a minimal inference request
+   */
+  async _testModelInference(modelId) {
+    try {
+      const headers = { 'Content-Type': 'application/json' };
+      if (this.apiKey) {
+        headers['Authorization'] = `Bearer ${this.apiKey}`;
+      }
+
+      const response = await fetch(`${HF_API_URL}/${modelId}`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          inputs: 'test',
+          options: { wait_for_model: false }
+        }),
+        signal: AbortSignal.timeout(5000)
+      });
+
+      // If we get 200 or 503 (model loading), it's accessible
+      if (response.ok) {
+        return {
+          status: 'ready',
+          cached: true,
+          loadTime: null,
+          message: 'Model responding to inference requests'
+        };
+      } else if (response.status === 503) {
+        return {
+          status: 'loading',
+          cached: false,
+          loadTime: null,
+          message: 'Model loading (first request may take 20-30s)'
+        };
+      } else {
+        return {
+          status: 'offline',
+          cached: false,
+          loadTime: null,
+          message: `HTTP ${response.status}`
+        };
+      }
+    } catch (error) {
+      return {
+        status: 'offline',
+        cached: false,
+        loadTime: null,
+        message: error.message
+      };
+    }
   }
 
   /**

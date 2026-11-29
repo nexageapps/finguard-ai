@@ -884,6 +884,22 @@ app.get('/api/v1/showcase/hf-checklist', (req, res) => {
   });
 });
 
+// GET /api/v1/hf-models/status - Check HuggingFace model connection status
+app.get('/api/v1/hf-models/status', async (req, res) => {
+  try {
+    const status = await hfExplainability.checkModelStatus();
+    res.json(status);
+  } catch (error) {
+    console.error('Error checking HF model status:', error);
+    res.status(500).json({
+      overall: 'error',
+      error: error.message,
+      apiKeyConfigured: Boolean(process.env.HUGGINGFACE_API_KEY),
+      timestamp: new Date().toISOString()
+    });
+  }
+});
+
 // Health check
 app.get('/health', async (req, res) => {
   try {

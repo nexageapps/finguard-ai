@@ -12,6 +12,7 @@ An open-source reference implementation that combines SAP Fiori-style UI, determ
   <a href="https://github.com/nexageapps/finguard-ai/stargazers"><img src="https://img.shields.io/github/stars/nexageapps/finguard-ai?style=flat" alt="GitHub stars"></a>
   <a href="https://github.com/nexageapps/finguard-ai/network/members"><img src="https://img.shields.io/github/forks/nexageapps/finguard-ai?style=flat" alt="GitHub forks"></a>
   <a href="https://github.com/nexageapps/finguard-ai/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue.svg" alt="Apache 2.0 license"></a>
+  <a href="https://huggingface.co/spaces/HeisenbergLupenix/finguard-ai"><img src="https://img.shields.io/badge/🤗-Hugging%20Face-yellow" alt="Hugging Face Space"></a>
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.12+-3776AB?logo=python&logoColor=white" alt="Python 3.12+"></a>
   <a href="https://fastapi.tiangolo.com/"><img src="https://img.shields.io/badge/API-FastAPI-009688?logo=fastapi&logoColor=white" alt="FastAPI"></a>
   <a href="https://ui5.sap.com/"><img src="https://img.shields.io/badge/UI-SAP%20UI5-0FAAFF?logo=sap&logoColor=white" alt="SAP UI5"></a>
@@ -44,7 +45,7 @@ The project is designed as an extensible reference application for exploring age
 
 The application includes a showcase experience using synthetic invoice data. You can explore the interface and test the assessment flow without connecting a live SAP system.
 
-- **Live demo:** [Open FinGuard AI on Hugging Face Spaces](https://huggingface.co/spaces)
+- **Live demo:** [FinGuard AI on Hugging Face Spaces](https://huggingface.co/spaces/HeisenbergLupenix/finguard-ai)
 - **Source code:** [nexageapps/finguard-ai](https://github.com/nexageapps/finguard-ai)
 
 > **Demo disclaimer:** Use synthetic data only in public demonstrations. Do not enter real supplier, employee, banking, invoice, or other confidential business information.
