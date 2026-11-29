@@ -11,7 +11,8 @@ const PORT = process.env.PORT || 4004;
 const hfExplainability = new HFExplainabilityGenerator({
   apiKey: process.env.HUGGINGFACE_API_KEY,
   classificationModel: process.env.HF_CLASSIFICATION_MODEL || 'ProsusAI/finbert',
-  summaryModel: process.env.HF_SUMMARY_MODEL || 'facebook/bart-large-cnn'
+  explainabilityModel: process.env.HF_EXPLAINABILITY_MODEL || 'meta-llama/Llama-3.2-3B-Instruct',
+  embeddingModel: process.env.HF_EMBEDDING_MODEL || 'BAAI/bge-small-en-v1.5'
 });
 
 // Middleware - IMPORTANT: API routes must come BEFORE static files

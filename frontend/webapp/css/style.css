@@ -497,6 +497,20 @@ html {
     overflow: visible;
 }
 
+/* Fix model configuration labels */
+.finguardSettings .sapMLabel.sapUiTinyMarginBottom {
+    white-space: normal !important;
+    min-height: auto !important;
+    line-height: 1.4 !important;
+}
+
+/* Fix VBox text in Settings */
+.finguardSettings .sapUiVBox .sapMText {
+    white-space: normal !important;
+    word-wrap: break-word !important;
+    display: block !important;
+}
+
 /* Ensure text in tiles is not truncated */
 .demoTile .sapMText,
 .kpiTile .sapMText {

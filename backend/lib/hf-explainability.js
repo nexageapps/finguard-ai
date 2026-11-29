@@ -205,21 +205,15 @@ class HFExplainabilityGenerator {
    * Classify fraud risk using FinBERT or other classification model
    */
   async _classifyFraudRisk(text) {
-    if (!this.apiKey) {
-      return {
-        label: 'MEDIUM',
-        score: 0.65,
-        model: 'rule-based-fallback'
-      };
-    }
-
     try {
+      const headers = { 'Content-Type': 'application/json' };
+      if (this.apiKey) {
+        headers['Authorization'] = `Bearer ${this.apiKey}`;
+      }
+
       const response = await fetch(`${HF_API_URL}/${this.classificationModel}`, {
         method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${this.apiKey}`,
-          'Content-Type': 'application/json'
-        },
+        headers,
         body: JSON.stringify({
           inputs: text,
           options: { wait_for_model: true }
@@ -234,7 +228,7 @@ class HFExplainabilityGenerator {
       const result = await response.json();
       
       // Parse classification result
-      if (Array.isArray(result) && result.length > 0) {
+      if (Array.isArray(result) && result.length > 0 && Array.isArray(result[0])) {
         // Find highest scoring label
         const topResult = result[0].reduce((max, curr) => 
           curr.score > max.score ? curr : max
@@ -263,10 +257,6 @@ class HFExplainabilityGenerator {
    * Generate explanation using Nemotron or other LLM
    */
   async _generateExplanation(text, signals, baseScore) {
-    if (!this.apiKey) {
-      return this._generateFallbackExplanation(signals, baseScore);
-    }
-
     try {
       const signalDescriptions = signals.map((s, i) => 
         `${i + 1}. ${s.signalCode} (${s.severity}): ${s.description}`
@@ -288,12 +278,14 @@ Task: Provide a concise fraud risk analysis (3-4 sentences) explaining:
 
 Analysis:`;
 
+      const headers = { 'Content-Type': 'application/json' };
+      if (this.apiKey) {
+        headers['Authorization'] = `Bearer ${this.apiKey}`;
+      }
+
       const response = await fetch(`${HF_API_URL}/${this.explainabilityModel}`, {
         method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${this.apiKey}`,
-          'Content-Type': 'application/json'
-        },
+        headers,
         body: JSON.stringify({
           inputs: prompt,
           parameters: {
