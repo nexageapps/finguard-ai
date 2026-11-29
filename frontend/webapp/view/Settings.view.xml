@@ -8,7 +8,8 @@
 
     <Page
         id="settingsPage"
-        title="Admin Settings &amp; Hugging Face Showcase"
+        class="finguardPage"
+        title="Administration &amp; Configuration"
         showNavButton="true"
         navButtonPress="onNavBack">
         <headerContent>
@@ -26,10 +27,14 @@
         </headerContent>
 
         <content>
+            <VBox class="finguardSettingsIntro sapUiResponsiveContentPadding">
+                <Title text="Platform configuration" level="H2"/>
+                <Text text="Manage AI providers, risk governance, connectivity and demo deployment settings. Changes apply to the configured environment."/>
+            </VBox>
             <IconTabBar
                 id="settingsTabBar"
                 expanded="true"
-                class="sapUiResponsiveContentPadding">
+                class="sapUiResponsiveContentPadding finguardSettings">
                 <items>
 
                     <!-- Tab 1: AI & Hugging Face Models -->
