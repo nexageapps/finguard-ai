@@ -33,6 +33,17 @@ sap.ui.define([
                     postgres: "unknown",
                     fastApiLangGraph: "unknown"
                 },
+                hfModelStatus: {
+                    overall: "checking",
+                    useInference: true,
+                    classificationStatus: "unknown",
+                    classificationCached: false,
+                    explainabilityStatus: "unknown",
+                    explainabilityCached: false,
+                    embeddingStatus: "unknown",
+                    embeddingCached: false,
+                    timestamp: null
+                },
                 hfChecks: []
             });
             this.getView().setModel(oModel, "settings");
@@ -86,14 +97,46 @@ sap.ui.define([
 
             Promise.all([
                 fetch("/api/v1/settings").then(r => r.json()),
-                fetch("/api/v1/showcase/hf-checklist").then(r => r.json())
+                fetch("/api/v1/showcase/hf-checklist").then(r => r.json()),
+                fetch("/api/v1/hf-models/status").then(r => r.json()).catch(() => ({
+                    overall: "error",
+                    useInference: true,
+                    models: []
+                }))
             ])
-                .then(([oSettings, oChecklist]) => {
+                .then(([oSettings, oChecklist, oHfStatus]) => {
+                    // Parse HF model status
+                    const hfModelStatus = {
+                        overall: oHfStatus.overall || "unknown",
+                        useInference: oHfStatus.useInference !== false,
+                        timestamp: oHfStatus.timestamp
+                    };
+
+                    // Extract individual model statuses
+                    if (oHfStatus.models && Array.isArray(oHfStatus.models)) {
+                        oHfStatus.models.forEach(model => {
+                            if (model.name === 'classification') {
+                                hfModelStatus.classificationStatus = model.status || 'unknown';
+                                hfModelStatus.classificationCached = model.cached || false;
+                                hfModelStatus.classificationMessage = model.message;
+                            } else if (model.name === 'explainability') {
+                                hfModelStatus.explainabilityStatus = model.status || 'unknown';
+                                hfModelStatus.explainabilityCached = model.cached || false;
+                                hfModelStatus.explainabilityMessage = model.message;
+                            } else if (model.name === 'embedding') {
+                                hfModelStatus.embeddingStatus = model.status || 'unknown';
+                                hfModelStatus.embeddingCached = model.cached || false;
+                                hfModelStatus.embeddingMessage = model.message;
+                            }
+                        });
+                    }
+
                     oModel.setData({
                         ...oModel.getData(),
                         ...oSettings,
                         hfChecks: oChecklist.checks || [],
-                        deployCommand: oChecklist.deployCommand || oModel.getProperty("/deployCommand")
+                        deployCommand: oChecklist.deployCommand || oModel.getProperty("/deployCommand"),
+                        hfModelStatus: hfModelStatus
                     });
                 })
                 .catch((err) => {
