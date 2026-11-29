@@ -15,6 +15,10 @@ COPY middleware ./middleware
 COPY ai ./ai
 COPY shared ./shared
 COPY infra ./infra
+COPY frontend ./frontend
+
+# Safe defaults for the public Hugging Face demo Space
+ENV APP_ENV=demo LLM_PROVIDER=offline API_HOST=0.0.0.0 API_PORT=7860 DATABASE_URL=
 
 RUN pip install --no-cache-dir ".[agents,db]"
 
