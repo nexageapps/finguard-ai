@@ -177,7 +177,6 @@ sap.ui.define([
                 method: "PUT",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
-                    demoShowcaseMode: oData.demoShowcaseMode,
                     hfClassificationModel: oData.hfClassificationModel,
                     hfEmbeddingModel: oData.hfEmbeddingModel,
                     llmProvider: oData.llmProvider,
@@ -185,8 +184,7 @@ sap.ui.define([
                     fusionAlpha: Number(oData.fusionAlpha),
                     highRiskThreshold: Number(oData.highRiskThreshold),
                     mediumRiskThreshold: Number(oData.mediumRiskThreshold),
-                    humanReviewRequired: Boolean(oData.humanReviewRequired),
-                    hfSpaceRepo: oData.hfSpaceRepo
+                    humanReviewRequired: Boolean(oData.humanReviewRequired)
                 })
             })
                 .then(r => {

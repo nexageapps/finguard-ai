@@ -239,6 +239,68 @@ app.get('/api/v1/Cases', async (req, res) => {
   }
 });
 
+// POST /api/v1/Cases - Create a new case
+app.post('/api/v1/Cases', async (req, res) => {
+  try {
+    const {
+      caseNumber,
+      invoiceId,
+      supplierId,
+      supplierName,
+      invoiceAmount,
+      currency = 'USD',
+      invoiceDate,
+      status = 'open',
+      priority = 'medium',
+      assignedTo,
+      riskScore = 0,
+      riskLevel = 'unknown'
+    } = req.body;
+
+    // Validate required fields
+    if (!caseNumber || !invoiceId || !supplierId || !supplierName) {
+      return res.status(400).json({ 
+        error: 'Missing required fields: caseNumber, invoiceId, supplierId, supplierName' 
+      });
+    }
+
+    const result = await dbClient.query(`
+      INSERT INTO "finguard_Cases" (
+        "ID", "caseNumber", "invoiceId", "supplierId", "supplierName",
+        "invoiceAmount", "currency", "invoiceDate", "status", "priority",
+        "assignedTo", "riskScore", "riskLevel", "createdAt", "modifiedAt"
+      ) VALUES (
+        gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 
+        CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+      ) RETURNING *
+    `, [
+      caseNumber, invoiceId, supplierId, supplierName, invoiceAmount,
+      currency, invoiceDate, status, priority, assignedTo, riskScore, riskLevel
+    ]);
+
+    const newCase = result.rows[0];
+    
+    // Create audit entry
+    await dbClient.query(`
+      INSERT INTO "finguard_AuditEntries" (
+        "ID", "caseRef_ID", "action", "actor", "details", "createdAt"
+      ) VALUES (
+        gen_random_uuid(), $1, 'case_created', $2, $3, CURRENT_TIMESTAMP
+      )
+    `, [
+      newCase.ID,
+      assignedTo || 'system',
+      `Case ${caseNumber} created for invoice ${invoiceId}`
+    ]);
+
+    console.log(`✅ Created case: ${caseNumber} (${newCase.ID})`);
+    res.status(201).json(newCase);
+  } catch (error) {
+    console.error('Error creating case:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 // Build deterministic, evidence-backed explainability when FastAPI LangGraph is offline
 function buildExplainableFindings(caseData, signals, vendor) {
   const signalList = signals || [];
