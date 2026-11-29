@@ -11,7 +11,7 @@
 [![OpenUI5](https://img.shields.io/badge/OpenUI5-1.120-FF9900?logo=sap)](frontend/webapp/manifest.json)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16+pgvector-316192?logo=postgresql)](docker-compose.yml)
 
-[Quick Start](#-quick-start) • [Architecture](#-architecture) • [Features](#-features) • [Documentation](#-documentation)
+[Quick Start](#quick-start) • [Architecture](#architecture) • [Features](#features) • [Documentation](#documentation)
 
 </div>
 
@@ -21,7 +21,7 @@
 
 FinGuard AI is an enterprise-grade fraud investigation platform that combines **SAP CAP Native AI**, **SAP UI5 Fiori**, and **LangGraph multi-agent orchestration** to detect invoice fraud, verify suppliers, and provide explainable risk assessments.
 
-## 🏗️ Architecture
+## Architecture
 
 ```mermaid
 flowchart TB
@@ -78,7 +78,7 @@ flowchart TB
 
 ---
 
-## 🚀 Quick Start
+## Quick Start
 
 ### Prerequisites
 
@@ -137,7 +137,7 @@ The application includes 5 synthetic invoices for testing:
 
 ---
 
-## ✨ Features
+## Features
 
 ### 1. **Modern SAP Fiori UI5 Dashboard**
 - KPI tiles showing total cases, open cases, high-risk cases, and average risk score
@@ -181,7 +181,7 @@ The application includes 5 synthetic invoices for testing:
 
 ---
 
-## 📚 Documentation
+## Documentation
 
 ### Core Documentation
 - **[CAP AI Quick Start](CAP_AI_QUICKSTART.md)** - Get started with CAP Native AI in 5 minutes
@@ -197,7 +197,7 @@ The application includes 5 synthetic invoices for testing:
 
 ---
 
-## 🛠️ Development
+## Development
 
 ### Run in Development Mode
 
@@ -245,7 +245,7 @@ finguard-ai/
 
 ---
 
-## 🚢 Deployment
+## Deployment
 
 ### Local Docker
 
@@ -272,7 +272,7 @@ See [HUGGINGFACE_DEPLOYMENT.md](HUGGINGFACE_DEPLOYMENT.md) for detailed deployme
 
 ---
 
-## 🔒 Security
+## Security
 
 - **Demo Mode**: Synthetic data only, no production credentials
 - **SAP Read-Only**: Zero write permissions to ERP systems
@@ -284,13 +284,13 @@ See [SECURITY.md](SECURITY.md) for vulnerability reporting.
 
 ---
 
-## 📄 License
+## License
 
 Apache License 2.0 - see [LICENSE](LICENSE) for details.
 
 ---
 
-## 🤝 Contributing
+## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for development guidelines.
 
@@ -298,7 +298,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for development guidelines.
 
 <div align="center">
 
-**Built with ❤️ using SAP CAP, OpenUI5, and CAP Native AI**
+**Built using SAP CAP, OpenUI5, and CAP Native AI**
 
 [Report Bug](https://github.com/your-org/finguard-ai/issues) • [Request Feature](https://github.com/your-org/finguard-ai/issues) • [Documentation](docs/)
 
