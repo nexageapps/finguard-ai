@@ -4,6 +4,7 @@
     xmlns="sap.m"
     xmlns:uxap="sap.uxap"
     xmlns:layout="sap.ui.layout"
+    xmlns:core="sap.ui.core"
     displayBlock="true">
     
     <Page id="dashboardPage" title="FinGuard AI" class="finguardPage" busy="{dashboard>/busy}" busyIndicatorDelay="300">
@@ -47,74 +48,205 @@
                 <!-- Sections -->
                 <uxap:sections>
                     
-                    <!-- KPI Section -->
+                    <!-- Quick Demo Actions -->
+                    <uxap:ObjectPageSection title="Try FinGuard AI Demo" titleUppercase="false">
+                        <uxap:subSections>
+                            <uxap:ObjectPageSubSection>
+                                <uxap:blocks>
+                                    <VBox class="sapUiSmallMarginBottom">
+                                        <MessageStrip
+                                            text="Quick demo actions to explore FinGuard AI capabilities with synthetic invoice data"
+                                            type="Information"
+                                            showIcon="true"
+                                            class="sapUiSmallMarginBottom"/>
+                                        
+                                        <layout:Grid
+                                            defaultSpan="L3 M6 S12"
+                                            hSpacing="1"
+                                            vSpacing="1">
+                                            
+                                            <!-- Demo 1: Bank Account Changed -->
+                                            <GenericTile
+                                                class="sapUiTinyMarginBegin sapUiTinyMarginTop demoTile"
+                                                header="Demo: Bank Account Changed"
+                                                subheader="High Risk Scenario"
+                                                press=".onRunDemo('bank-change')">
+                                                <TileContent>
+                                                    <VBox alignItems="Center" class="sapUiSmallMargin">
+                                                        <core:Icon src="sap-icon://business-card" size="2rem" color="#BB0000"/>
+                                                        <Text text="Supplier changed bank account within 30 days" textAlign="Center" class="sapUiTinyMarginTop"/>
+                                                    </VBox>
+                                                </TileContent>
+                                                <layoutData>
+                                                    <FlexItemData growFactor="1"/>
+                                                </layoutData>
+                                            </GenericTile>
+                                            
+                                            <!-- Demo 2: PO Amount Mismatch -->
+                                            <GenericTile
+                                                class="sapUiTinyMarginBegin sapUiTinyMarginTop demoTile"
+                                                header="Demo: PO Amount Mismatch"
+                                                subheader="Medium Risk Scenario"
+                                                press=".onRunDemo('po-mismatch')">
+                                                <TileContent>
+                                                    <VBox alignItems="Center" class="sapUiSmallMargin">
+                                                        <core:Icon src="sap-icon://expense-report" size="2rem" color="#E78C07"/>
+                                                        <Text text="Invoice amount exceeds PO by significant margin" textAlign="Center" class="sapUiTinyMarginTop"/>
+                                                    </VBox>
+                                                </TileContent>
+                                                <layoutData>
+                                                    <FlexItemData growFactor="1"/>
+                                                </layoutData>
+                                            </GenericTile>
+                                            
+                                            <!-- Demo 3: Duplicate Invoice -->
+                                            <GenericTile
+                                                class="sapUiTinyMarginBegin sapUiTinyMarginTop demoTile"
+                                                header="Demo: Duplicate Invoice"
+                                                subheader="Medium Risk Scenario"
+                                                press=".onRunDemo('duplicate')">
+                                                <TileContent>
+                                                    <VBox alignItems="Center" class="sapUiSmallMargin">
+                                                        <core:Icon src="sap-icon://duplicate" size="2rem" color="#E78C07"/>
+                                                        <Text text="Potential duplicate invoice reference detected" textAlign="Center" class="sapUiTinyMarginTop"/>
+                                                    </VBox>
+                                                </TileContent>
+                                                <layoutData>
+                                                    <FlexItemData growFactor="1"/>
+                                                </layoutData>
+                                            </GenericTile>
+                                            
+                                            <!-- Demo 4: Clean Invoice -->
+                                            <GenericTile
+                                                class="sapUiTinyMarginBegin sapUiTinyMarginTop demoTile"
+                                                header="Demo: Clean Invoice"
+                                                subheader="Low Risk Scenario"
+                                                press=".onRunDemo('clean')">
+                                                <TileContent>
+                                                    <VBox alignItems="Center" class="sapUiSmallMargin">
+                                                        <core:Icon src="sap-icon://sys-enter-2" size="2rem" color="#2B7D2B"/>
+                                                        <Text text="Normal transaction passes all fraud checks" textAlign="Center" class="sapUiTinyMarginTop"/>
+                                                    </VBox>
+                                                </TileContent>
+                                                <layoutData>
+                                                    <FlexItemData growFactor="1"/>
+                                                </layoutData>
+                                            </GenericTile>
+                                            
+                                        </layout:Grid>
+                                    </VBox>
+                                </uxap:blocks>
+                            </uxap:ObjectPageSubSection>
+                        </uxap:subSections>
+                    </uxap:ObjectPageSection>
+                    
+                    <!-- KPI Section with Filtering -->
                     <uxap:ObjectPageSection title="Investigation Overview" titleUppercase="false">
                         <uxap:subSections>
                             <uxap:ObjectPageSubSection>
                                 <uxap:blocks>
-                                    <layout:Grid
-                                        defaultSpan="L3 M6 S12"
-                                        hSpacing="1"
-                                        vSpacing="1">
+                                    <VBox class="sapUiSmallMarginBottom">
+                                        <Text text="Click on any tile to filter investigations by that criteria" class="sapUiSmallMarginBottom"/>
                                         
-                                        <!-- Total Cases Tile -->
-                                        <GenericTile
-                                            id="totalCasesTile"
-                                            class="sapUiTinyMarginBegin sapUiTinyMarginTop tileLayout"
-                                            header="Total Cases"
-                                            press=".onTilePress">
-                                            <TileContent>
-                                                <NumericContent
-                                                    value="{dashboard>/statistics/totalCases}"
-                                                    valueColor="Neutral"
-                                                    icon="sap-icon://folder"/>
-                                            </TileContent>
-                                        </GenericTile>
+                                        <layout:Grid
+                                            defaultSpan="L3 M6 S12"
+                                            hSpacing="1"
+                                            vSpacing="1">
+                                            
+                                            <!-- Total Cases Tile -->
+                                            <GenericTile
+                                                id="totalCasesTile"
+                                                class="sapUiTinyMarginBegin sapUiTinyMarginTop kpiTile"
+                                                header="Total Cases"
+                                                subheader="All investigations"
+                                                press=".onFilterByTile('all')">
+                                                <TileContent>
+                                                    <NumericContent
+                                                        value="{dashboard>/statistics/totalCases}"
+                                                        valueColor="Neutral"
+                                                        icon="sap-icon://folder"
+                                                        iconDescription="All Cases"/>
+                                                </TileContent>
+                                                <layoutData>
+                                                    <FlexItemData growFactor="1"/>
+                                                </layoutData>
+                                            </GenericTile>
+                                            
+                                            <!-- Open Cases Tile -->
+                                            <GenericTile
+                                                id="openCasesTile"
+                                                class="sapUiTinyMarginBegin sapUiTinyMarginTop kpiTile"
+                                                header="Open Cases"
+                                                subheader="Pending investigation"
+                                                press=".onFilterByTile('open')">
+                                                <TileContent>
+                                                    <NumericContent
+                                                        value="{dashboard>/statistics/openCases}"
+                                                        valueColor="Critical"
+                                                        icon="sap-icon://alert"
+                                                        iconDescription="Open"/>
+                                                </TileContent>
+                                                <layoutData>
+                                                    <FlexItemData growFactor="1"/>
+                                                </layoutData>
+                                            </GenericTile>
+                                            
+                                            <!-- High Risk Tile -->
+                                            <GenericTile
+                                                id="highRiskTile"
+                                                class="sapUiTinyMarginBegin sapUiTinyMarginTop kpiTile"
+                                                header="High Risk"
+                                                subheader="Requires immediate action"
+                                                press=".onFilterByTile('high-risk')">
+                                                <TileContent>
+                                                    <NumericContent
+                                                        value="{dashboard>/statistics/highRiskCases}"
+                                                        valueColor="Error"
+                                                        icon="sap-icon://warning"
+                                                        iconDescription="High Risk"/>
+                                                </TileContent>
+                                                <layoutData>
+                                                    <FlexItemData growFactor="1"/>
+                                                </layoutData>
+                                            </GenericTile>
+                                            
+                                            <!-- Avg Risk Score Tile -->
+                                            <GenericTile
+                                                id="avgRiskTile"
+                                                class="sapUiTinyMarginBegin sapUiTinyMarginTop kpiTile"
+                                                header="Avg Risk Score"
+                                                subheader="Overall risk indicator"
+                                                press=".onFilterByTile('avg')">
+                                                <TileContent>
+                                                    <NumericContent
+                                                        value="{dashboard>/statistics/avgRiskScore}"
+                                                        valueColor="{= ${dashboard>/statistics/avgRiskScore} >= 70 ? 'Error' : ${dashboard>/statistics/avgRiskScore} >= 40 ? 'Critical' : 'Good' }"
+                                                        icon="sap-icon://business-objects-experience"
+                                                        scale="%"
+                                                        iconDescription="Average"/>
+                                                </TileContent>
+                                                <layoutData>
+                                                    <FlexItemData growFactor="1"/>
+                                                </layoutData>
+                                            </GenericTile>
+                                            
+                                        </layout:Grid>
                                         
-                                        <!-- Open Cases Tile -->
-                                        <GenericTile
-                                            id="openCasesTile"
-                                            class="sapUiTinyMarginBegin sapUiTinyMarginTop tileLayout"
-                                            header="Open Cases"
-                                            press=".onTilePress">
-                                            <TileContent>
-                                                <NumericContent
-                                                    value="{dashboard>/statistics/openCases}"
-                                                    valueColor="Critical"
-                                                    icon="sap-icon://alert"/>
-                                            </TileContent>
-                                        </GenericTile>
-                                        
-                                        <!-- High Risk Tile -->
-                                        <GenericTile
-                                            id="highRiskTile"
-                                            class="sapUiTinyMarginBegin sapUiTinyMarginTop tileLayout"
-                                            header="High Risk"
-                                            press=".onTilePress">
-                                            <TileContent>
-                                                <NumericContent
-                                                    value="{dashboard>/statistics/highRiskCases}"
-                                                    valueColor="Error"
-                                                    icon="sap-icon://warning"/>
-                                            </TileContent>
-                                        </GenericTile>
-                                        
-                                        <!-- Avg Risk Score Tile -->
-                                        <GenericTile
-                                            id="avgRiskTile"
-                                            class="sapUiTinyMarginBegin sapUiTinyMarginTop tileLayout"
-                                            header="Avg Risk Score"
-                                            press=".onTilePress">
-                                            <TileContent>
-                                                <NumericContent
-                                                    value="{dashboard>/statistics/avgRiskScore}"
-                                                    valueColor="Good"
-                                                    icon="sap-icon://business-objects-experience"
-                                                    scale="%"/>
-                                            </TileContent>
-                                        </GenericTile>
-                                        
-                                    </layout:Grid>
+                                        <!-- Active Filter Display -->
+                                        <HBox alignItems="Center" class="sapUiSmallMarginTop" visible="{= ${dashboard>/activeFilter} !== 'all' }">
+                                            <Text text="Active Filter: " class="sapUiTinyMarginEnd"/>
+                                            <ObjectStatus
+                                                text="{dashboard>/activeFilterText}"
+                                                state="Information"
+                                                icon="sap-icon://filter"/>
+                                            <Button
+                                                text="Clear Filter"
+                                                type="Transparent"
+                                                icon="sap-icon://decline"
+                                                press=".onClearFilter"
+                                                class="sapUiTinyMarginBegin"/>
+                                        </HBox>
+                                    </VBox>
                                 </uxap:blocks>
                             </uxap:ObjectPageSubSection>
                         </uxap:subSections>

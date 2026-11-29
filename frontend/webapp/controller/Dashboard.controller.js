@@ -15,6 +15,67 @@ sap.ui.define([
             // MVP Pattern: Controller delegates business logic to Presenter
             this._oPresenter = new DashboardPresenter(this.getView(), CaseModel);
             this._oPresenter.onInit();
+            
+            // Initialize filter
+            const oModel = this.getView().getModel("dashboard");
+            if (oModel) {
+                oModel.setProperty("/activeFilter", "all");
+                oModel.setProperty("/activeFilterText", "All Cases");
+                oModel.setProperty("/allCases", []); // Store original unfiltered cases
+            }
+        },
+
+        /**
+         * Filter cases by tile selection
+         */
+        onFilterByTile: function(sFilterType) {
+            const oModel = this.getView().getModel("dashboard");
+            const aCases = oModel.getProperty("/allCases") || oModel.getProperty("/cases");
+            
+            // Store original cases if not already stored
+            if (!oModel.getProperty("/allCases") || oModel.getProperty("/allCases").length === 0) {
+                oModel.setProperty("/allCases", [...aCases]);
+            }
+            
+            let aFilteredCases = [];
+            let sFilterText = "";
+            
+            switch(sFilterType) {
+                case 'all':
+                    aFilteredCases = oModel.getProperty("/allCases");
+                    sFilterText = "All Cases";
+                    break;
+                case 'open':
+                    aFilteredCases = aCases.filter(c => c.status === 'open' || c.status === 'investigating');
+                    sFilterText = "Open Cases";
+                    break;
+                case 'high-risk':
+                    aFilteredCases = aCases.filter(c => c.riskLevel === 'high');
+                    sFilterText = "High Risk Cases";
+                    break;
+                case 'avg':
+                    // Show cases around average risk
+                    const avgScore = oModel.getProperty("/statistics/avgRiskScore");
+                    aFilteredCases = aCases.filter(c => {
+                        const score = c.riskScore || 0;
+                        return score >= (avgScore - 15) && score <= (avgScore + 15);
+                    });
+                    sFilterText = "Cases Near Average Risk";
+                    break;
+            }
+            
+            oModel.setProperty("/cases", aFilteredCases);
+            oModel.setProperty("/activeFilter", sFilterType);
+            oModel.setProperty("/activeFilterText", sFilterText);
+            
+            MessageToast.show(`Filtered: ${sFilterText} (${aFilteredCases.length} cases)`);
+        },
+
+        /**
+         * Clear active filter
+         */
+        onClearFilter: function() {
+            this.onFilterByTile('all');
         },
 
         /**
@@ -167,6 +228,100 @@ sap.ui.define([
          */
         onNavigateToSettings: function() {
             this.getOwnerComponent().getRouter().navTo("settings");
+        },
+
+        onRunDemo: function(sDemoType) {
+            const demoInvoices = {
+                'bank-change': 'INV-50002',  // High risk: Bank account changed
+                'po-mismatch': 'INV-50004',  // High risk: PO mismatch + bank change
+                'duplicate': 'INV-50003',    // Medium risk: Duplicate reference
+                'clean': 'INV-50001'         // Low risk: Clean invoice
+            };
+
+            const invoiceId = demoInvoices[sDemoType];
+            if (!invoiceId) {
+                sap.m.MessageToast.show("Invalid demo type");
+                return;
+            }
+
+            const demoDescriptions = {
+                'bank-change': 'Bank Account Changed - High Risk',
+                'po-mismatch': 'PO Amount Mismatch - High Risk',
+                'duplicate': 'Duplicate Invoice - Medium Risk',
+                'clean': 'Clean Invoice - Low Risk'
+            };
+
+            sap.m.MessageBox.information(
+                `This will create a demo case for: ${demoDescriptions[sDemoType]}\n\nInvoice: ${invoiceId}`,
+                {
+                    title: "Run Demo Scenario",
+                    actions: [sap.m.MessageBox.Action.OK, sap.m.MessageBox.Action.CANCEL],
+                    onClose: (sAction) => {
+                        if (sAction === sap.m.MessageBox.Action.OK) {
+                            this._createDemoCase(invoiceId, sDemoType);
+                        }
+                    }
+                }
+            );
+        },
+
+        _createDemoCase: function(invoiceId, demoType) {
+            this.getView().setBusy(true);
+
+            // First lookup invoice details
+            fetch(`/api/v1/lookupInvoice/${invoiceId}`)
+                .then(r => r.json())
+                .then(invoiceData => {
+                    // Create case with invoice data
+                    return fetch('/api/v1/Cases', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            caseNumber: `DEMO-${demoType.toUpperCase()}-${Date.now()}`,
+                            invoiceId: invoiceData.invoiceId,
+                            supplierId: invoiceData.supplierId,
+                            supplierName: invoiceData.supplierName,
+                            invoiceAmount: invoiceData.invoiceAmount,
+                            currency: 'USD',
+                            invoiceDate: invoiceData.invoiceDate,
+                            status: 'open',
+                            priority: 'high',
+                            assignedTo: 'demo-user@finguard.com',
+                            riskScore: 0,
+                            riskLevel: 'unknown'
+                        })
+                    });
+                })
+                .then(r => r.json())
+                .then(caseData => {
+                    sap.m.MessageToast.show(`Demo case ${caseData.caseNumber} created! Running assessment...`);
+                    
+                    // Run assessment
+                    return fetch('/api/v1/runAssessment', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            caseId: caseData.ID,
+                            assessmentType: 'full'
+                        })
+                    }).then(() => caseData);
+                })
+                .then(caseData => {
+                    // Wait 2 seconds for assessment to complete
+                    setTimeout(() => {
+                        this.getView().setBusy(false);
+                        sap.m.MessageToast.show("Demo assessment complete! Opening case details...");
+                        
+                        // Navigate to case detail
+                        this.getOwnerComponent().getRouter().navTo("caseDetail", {
+                            caseId: caseData.ID
+                        });
+                    }, 2000);
+                })
+                .catch(err => {
+                    this.getView().setBusy(false);
+                    sap.m.MessageBox.error("Demo failed: " + err.message);
+                });
         },
         
         /**

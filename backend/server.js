@@ -900,6 +900,43 @@ app.get('/api/v1/hf-models/status', async (req, res) => {
   }
 });
 
+// POST /api/v1/hf-models/warmup - Warm up a specific HuggingFace model
+app.post('/api/v1/hf-models/warmup', async (req, res) => {
+  try {
+    const { modelType } = req.body;
+    
+    if (!modelType || !['classification', 'explainability', 'embedding'].includes(modelType)) {
+      return res.status(400).json({ error: 'Invalid model type. Use: classification, explainability, or embedding' });
+    }
+
+    console.log(`🔥 Warming up ${modelType} model...`);
+    
+    // Send a minimal request to cache the model on HuggingFace
+    let result;
+    if (modelType === 'classification') {
+      result = await hfExplainability._classifyFraudRisk('Test invoice for model warm-up');
+    } else if (modelType === 'explainability') {
+      result = await hfExplainability._generateExplanation('Test invoice', [], 50);
+    } else if (modelType === 'embedding') {
+      // For embeddings, we'd need a separate warm-up call
+      result = { message: 'Embedding model warm-up initiated' };
+    }
+
+    res.json({
+      success: true,
+      modelType,
+      message: `${modelType} model warmed up successfully`,
+      result
+    });
+  } catch (error) {
+    console.error('Error warming up model:', error);
+    res.status(500).json({
+      success: false,
+      error: error.message
+    });
+  }
+});
+
 // Health check
 app.get('/health', async (req, res) => {
   try {

@@ -84,6 +84,39 @@ sap.ui.define([
             MessageToast.show("Provider updated. Click 'Save Settings' to apply.");
         },
 
+        onWarmUpModel: function(sModelType) {
+            MessageBox.information(
+                "Warm-up will send a test request to HuggingFace to cache the model. This may take 20-30 seconds for the first load.",
+                {
+                    title: "Warm Up " + sModelType + " Model",
+                    actions: [MessageBox.Action.OK, MessageBox.Action.CANCEL],
+                    onClose: (sAction) => {
+                        if (sAction === MessageBox.Action.OK) {
+                            this.getView().setBusy(true);
+                            MessageToast.show("Warming up model, this may take 20-30 seconds...");
+                            
+                            fetch("/api/v1/hf-models/warmup", {
+                                method: "POST",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({ modelType: sModelType })
+                            })
+                                .then(r => r.json())
+                                .then((result) => {
+                                    MessageToast.show("Model warm-up completed!");
+                                    this._loadAll(); // Refresh status
+                                })
+                                .catch((err) => {
+                                    MessageBox.error("Model warm-up failed: " + err.message);
+                                })
+                                .finally(() => {
+                                    this.getView().setBusy(false);
+                                });
+                        }
+                    }
+                }
+            );
+        },
+
         onNavBack: function () {
             this.getOwnerComponent().getRouter().navTo("dashboard");
         },        onRefresh: function () {

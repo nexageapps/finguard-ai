@@ -149,3 +149,110 @@ html, body, #content {
         transition: none;
     }
 }
+
+/* Demo Tiles */
+.demoTile {
+    min-height: 10rem;
+    border: 2px solid var(--sapGroup_ContentBorderColor);
+    border-radius: 0.75rem;
+    transition: all 0.2s ease;
+    cursor: pointer;
+}
+
+.demoTile:hover {
+    border-color: var(--sapButton_Emphasized_BorderColor);
+    box-shadow: 0 0.25rem 1rem rgba(0, 0, 0, 0.15);
+    transform: translateY(-2px);
+}
+
+.demoTile .sapMGTContent {
+    padding: 1rem;
+}
+
+/* KPI Tiles with better styling */
+.kpiTile {
+    min-height: 9rem;
+    border: 1px solid var(--sapTile_BorderColor, var(--sapGroup_ContentBorderColor));
+    border-radius: 0.75rem;
+    transition: all 0.2s ease;
+    cursor: pointer;
+    background: var(--sapTile_Background, var(--sapBackgroundColor));
+}
+
+.kpiTile:hover {
+    border-color: var(--sapField_Hover_BorderColor);
+    box-shadow: 0 0.25rem 1rem rgba(0, 0, 0, 0.1);
+    transform: translateY(-2px);
+}
+
+.kpiTile:active {
+    transform: translateY(0);
+    box-shadow: 0 0.125rem 0.5rem rgba(0, 0, 0, 0.1);
+}
+
+.kpiTile .sapMTileContent {
+    padding: 1rem;
+}
+
+.kpiTile .sapMNCValue {
+    font-size: 2.5rem;
+    font-weight: 600;
+}
+
+/* Filter indicator */
+.sapMObjectStatus {
+    padding: 0.25rem 0.75rem;
+    border-radius: 0.25rem;
+}
+
+/* Better table styling */
+.finguardDataTable .sapMListTblRow {
+    border-bottom: 1px solid var(--sapList_BorderColor);
+}
+
+.finguardDataTable .sapMListTblRow:last-child {
+    border-bottom: none;
+}
+
+/* Improved panel headers */
+.sapMPanel .sapMPanelHdr {
+    background: var(--sapGroup_TitleBackground);
+    border-bottom: 1px solid var(--sapGroup_ContentBorderColor);
+    padding: 0.75rem 1rem;
+}
+
+/* Better message strips */
+.sapMMsgStrip {
+    border-radius: 0.5rem;
+    padding: 0.75rem 1rem;
+}
+
+/* Responsive improvements */
+@media (max-width: 1024px) {
+    .kpiTile .sapMNCValue {
+        font-size: 2rem;
+    }
+    
+    .demoTile {
+        min-height: 9rem;
+    }
+}
+
+@media (max-width: 600px) {
+    .kpiTile,
+    .demoTile {
+        min-height: 8rem;
+    }
+    
+    .kpiTile .sapMNCValue {
+        font-size: 1.75rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .kpiTile,
+    .demoTile {
+        transition: none;
+        transform: none !important;
+    }
+}
