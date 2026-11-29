@@ -6,10 +6,9 @@ const cors = require('cors');
 const app = express();
 const PORT = process.env.PORT || 4004;
 
-// Middleware
+// Middleware - IMPORTANT: API routes must come BEFORE static files
 app.use(cors());
 app.use(express.json());
-app.use(express.static(path.join(__dirname, '../frontend/webapp')));
 
 // PostgreSQL connection
 const dbConfig = {
@@ -907,6 +906,14 @@ app.get('/api/v1/$metadata', (req, res) => {
     </Schema>
   </edmx:DataServices>
 </edmx:Edmx>`);
+});
+
+// Serve static files AFTER all API routes
+app.use(express.static(path.join(__dirname, '../frontend/webapp')));
+
+// Catch-all route for SPA (must be last)
+app.get('*', (req, res) => {
+  res.sendFile(path.join(__dirname, '../frontend/webapp/index.html'));
 });
 
 // Start server

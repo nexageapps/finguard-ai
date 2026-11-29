@@ -49,35 +49,65 @@
                             columnsM="1">
                             <form:content>
                                 <core:Title text="Hugging Face &amp; LLM Configuration"/>
-                                <Label text="Classification Model (Tier 2)"/>
+                                <Label text="Classification Model (Fraud Detection)"/>
                                 <ComboBox
                                     selectedKey="{settings>/hfClassificationModel}"
                                     value="{settings>/hfClassificationModel}"
                                     width="100%">
-                                    <core:Item key="ProsusAI/finbert" text="ProsusAI/finbert (Financial BERT)"/>
-                                    <core:Item key="microsoft/deberta-v3-small" text="microsoft/deberta-v3-small"/>
-                                    <core:Item key="microsoft/deberta-v3-base" text="microsoft/deberta-v3-base"/>
+                                    <core:Item key="ProsusAI/finbert" text="FinBERT - Financial Language Model (Recommended)"/>
+                                    <core:Item key="microsoft/deberta-v3-small" text="DeBERTa v3 Small - Fast &amp; Efficient"/>
+                                    <core:Item key="microsoft/deberta-v3-base" text="DeBERTa v3 Base - Balanced Performance"/>
+                                    <core:Item key="distilbert-base-uncased" text="DistilBERT - Lightweight &amp; Fast"/>
+                                    <core:Item key="roberta-base" text="RoBERTa Base - Robust Performance"/>
+                                    <core:Item key="finiteautomata/bertweet-base-sentiment-analysis" text="BERTweet - Text Analysis"/>
+                                    <core:Item key="cardiffnlp/twitter-roberta-base-sentiment" text="Twitter RoBERTa - Sentiment"/>
+                                    <core:Item key="mrm8488/bert-mini-finetuned-age_news-classification" text="BERT Mini - Fast Classification"/>
                                 </ComboBox>
 
-                                <Label text="Embedding Model (Intel RAG)"/>
+                                <Label text="Embedding Model (Semantic Search)"/>
                                 <ComboBox
                                     selectedKey="{settings>/hfEmbeddingModel}"
                                     value="{settings>/hfEmbeddingModel}"
                                     width="100%">
-                                    <core:Item key="BAAI/bge-small-en-v1.5" text="BAAI/bge-small-en-v1.5 (384-dim)"/>
-                                    <core:Item key="BAAI/bge-base-en-v1.5" text="BAAI/bge-base-en-v1.5 (768-dim)"/>
-                                    <core:Item key="intfloat/e5-base-v2" text="intfloat/e5-base-v2 (768-dim)"/>
+                                    <core:Item key="BAAI/bge-small-en-v1.5" text="BGE Small - 384-dim (Fast, Recommended)"/>
+                                    <core:Item key="BAAI/bge-base-en-v1.5" text="BGE Base - 768-dim (High Quality)"/>
+                                    <core:Item key="BAAI/bge-large-en-v1.5" text="BGE Large - 1024-dim (Best Quality)"/>
+                                    <core:Item key="intfloat/e5-small-v2" text="E5 Small - 384-dim (Efficient)"/>
+                                    <core:Item key="intfloat/e5-base-v2" text="E5 Base - 768-dim (Balanced)"/>
+                                    <core:Item key="intfloat/e5-large-v2" text="E5 Large - 1024-dim (Advanced)"/>
+                                    <core:Item key="sentence-transformers/all-MiniLM-L6-v2" text="MiniLM - 384-dim (Popular)"/>
+                                    <core:Item key="sentence-transformers/all-mpnet-base-v2" text="MPNet - 768-dim (All-round)"/>
+                                    <core:Item key="thenlper/gte-small" text="GTE Small - 384-dim (Efficient)"/>
+                                    <core:Item key="thenlper/gte-base" text="GTE Base - 768-dim (Standard)"/>
                                 </ComboBox>
 
-                                <Label text="Tier-3 Synthesis Provider"/>
+                                <Label text="Tier-3 LLM Provider"/>
                                 <Select selectedKey="{settings>/llmProvider}" width="100%">
                                     <core:Item key="anthropic" text="Anthropic Claude (Structured Output)"/>
-                                    <core:Item key="openai" text="OpenAI"/>
+                                    <core:Item key="openai" text="OpenAI GPT"/>
+                                    <core:Item key="huggingface" text="Hugging Face Inference API"/>
+                                    <core:Item key="ollama" text="Ollama (Local)"/>
                                     <core:Item key="offline" text="Deterministic Narrative Fallback"/>
                                 </Select>
 
                                 <Label text="LLM Model ID"/>
-                                <Input value="{settings>/llmModel}" placeholder="claude-3-5-sonnet-20241022"/>
+                                <ComboBox
+                                    selectedKey="{settings>/llmModel}"
+                                    value="{settings>/llmModel}"
+                                    editable="true"
+                                    width="100%">
+                                    <core:Item key="claude-3-5-sonnet-20241022" text="Claude 3.5 Sonnet (Recommended)"/>
+                                    <core:Item key="claude-3-opus-20240229" text="Claude 3 Opus (Most Capable)"/>
+                                    <core:Item key="claude-3-haiku-20240307" text="Claude 3 Haiku (Fast)"/>
+                                    <core:Item key="gpt-4-turbo-preview" text="GPT-4 Turbo"/>
+                                    <core:Item key="gpt-4" text="GPT-4"/>
+                                    <core:Item key="gpt-3.5-turbo" text="GPT-3.5 Turbo"/>
+                                    <core:Item key="meta-llama/Llama-2-70b-chat-hf" text="Llama 2 70B Chat (HF)"/>
+                                    <core:Item key="mistralai/Mixtral-8x7B-Instruct-v0.1" text="Mixtral 8x7B Instruct (HF)"/>
+                                    <core:Item key="google/flan-t5-xxl" text="FLAN-T5 XXL (HF)"/>
+                                    <core:Item key="llama2:70b" text="Llama 2 70B (Ollama)"/>
+                                    <core:Item key="mistral:latest" text="Mistral (Ollama)"/>
+                                </ComboBox>
 
                                 <core:Title text="Environment Secrets Status (Read-Only)"/>
                                 <Label text="Anthropic API Key"/>
