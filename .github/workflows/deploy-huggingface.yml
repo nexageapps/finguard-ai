@@ -29,6 +29,7 @@ jobs:
           echo "✅ Hugging Face CLI installed"
       
       - name: Validate configuration
+        id: validate
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
           HF_SPACE_REPO: ${{ inputs.space_repo || vars.HF_SPACE_REPO }}
@@ -46,12 +47,19 @@ jobs:
             exit 1
           fi
           
+          case "$HF_SPACE_REPO" in
+            https://huggingface.co/spaces/*)
+              HF_SPACE_REPO="${HF_SPACE_REPO#https://huggingface.co/spaces/}"
+              ;;
+          esac
+
           if [[ ! "$HF_SPACE_REPO" =~ ^[a-zA-Z0-9_-]+/[a-zA-Z0-9_-]+$ ]]; then
             echo "❌ ERROR: Invalid HF_SPACE_REPO format: $HF_SPACE_REPO"
-            echo "Expected format: username/space-name"
+            echo "Expected format: username/space-name or https://huggingface.co/spaces/username/space-name"
             exit 1
           fi
           
+          echo "space_repo=$HF_SPACE_REPO" >> "$GITHUB_OUTPUT"
           echo "✅ Configuration validated"
           echo "📦 Target Space: $HF_SPACE_REPO"
       
@@ -199,7 +207,7 @@ EOF
       - name: Create or update Space
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
-          HF_SPACE_REPO: ${{ inputs.space_repo || vars.HF_SPACE_REPO }}
+          HF_SPACE_REPO: ${{ steps.validate.outputs.space_repo }}
         run: |
           # Check if Space exists
           if huggingface-cli repo info --repo-type space "$HF_SPACE_REPO" &>/dev/null; then
@@ -214,7 +222,7 @@ EOF
       - name: Upload files to Space
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
-          HF_SPACE_REPO: ${{ inputs.space_repo || vars.HF_SPACE_REPO }}
+          HF_SPACE_REPO: ${{ steps.validate.outputs.space_repo }}
         run: |
           echo "⬆️  Uploading files to Space..."
           
@@ -241,7 +249,7 @@ EOF
       
       - name: Deployment summary
         env:
-          HF_SPACE_REPO: ${{ inputs.space_repo || vars.HF_SPACE_REPO }}
+          HF_SPACE_REPO: ${{ steps.validate.outputs.space_repo }}
         run: |
           echo ""
           echo "╔════════════════════════════════════════════════════════╗"
@@ -259,4 +267,3 @@ EOF
           echo ""
           echo "📝 Test with invoices: INV-50001 to INV-50005"
           echo ""
-
