@@ -9,6 +9,9 @@
     
     <uxap:ObjectPageLayout
         id="caseDetailPage"
+        class="finguardObjectPage"
+        busy="{detail>/busy}"
+        busyIndicatorDelay="300"
         showTitleInHeaderContent="true"
         upperCaseAnchorBar="false">
         
@@ -85,7 +88,7 @@
                             <VBox class="sapUiSmallMargin">
                                 <!-- Risk Score Card -->
                                 <layout:Grid defaultSpan="L6 M12 S12" class="sapUiSmallMarginBottom">
-                                    <Panel headerText="Overall Risk Score" class="sapUiResponsiveMargin">
+                                    <Panel headerText="Overall Risk Score" class="sapUiResponsiveMargin finguardPanel">
                                         <VBox alignItems="Center" class="sapUiMediumMarginTopBottom">
                                             <HBox alignItems="Center" justifyContent="Center">
                                                 <core:Icon
@@ -293,7 +296,7 @@
                                 
                                 <MessageStrip
                                     visible="{detail>/explainability/vendorVerification/bankChangeDetected}"
-                                    text="⚠️ ALERT: Bank account change detected within 30 days. Verify via independent phone call before payment."
+                                    text="ALERT: Bank account change detected within 30 days. Verify via independent phone call before payment."
                                     type="Error"
                                     showIcon="true"
                                     class="sapUiSmallMargin"/>
