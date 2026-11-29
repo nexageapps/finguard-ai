@@ -53,4 +53,4 @@ jobs:
         run: docker build -t finguard-ai:test .
       - name: Test Docker image
         run: |
-          docker run --rm finguard-ai:test python -c "import apps.api.main; print('Import successful')"
+          docker run --rm finguard-ai:test python -c "from backend.main import app; print(f'Import successful: {app.title}')"
