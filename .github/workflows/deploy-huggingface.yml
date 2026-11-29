@@ -11,7 +11,7 @@ on:
       space_repo:
         description: "Hugging Face Space repo (username/space-name)"
         required: false
-        default: ""
+        default: "HeisenbergLupenix/finguard-ai"
 
 permissions:
   contents: read
@@ -39,7 +39,7 @@ jobs:
       - name: Validate deployment configuration
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
-          HF_SPACE_REPO: ${{ inputs.space_repo || vars.HF_SPACE_REPO }}
+          HF_SPACE_REPO: ${{ inputs.space_repo || vars.HF_SPACE_REPO || 'HeisenbergLupenix/finguard-ai' }}
         run: |
           test -n "$HF_TOKEN" || { echo "::error::Add HF_TOKEN as a repository Actions secret."; exit 1; }
           test -n "$HF_SPACE_REPO" || { echo "::error::Set HF_SPACE_REPO as a repository Actions variable or provide the workflow input."; exit 1; }
@@ -74,7 +74,7 @@ jobs:
       - name: Create Space and upload repository
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
-          HF_SPACE_REPO: ${{ inputs.space_repo || vars.HF_SPACE_REPO }}
+          HF_SPACE_REPO: ${{ inputs.space_repo || vars.HF_SPACE_REPO || 'HeisenbergLupenix/finguard-ai' }}
         run: |
           python - <<'PY'
           import os
@@ -105,7 +105,7 @@ jobs:
 
       - name: Deployment summary
         env:
-          HF_SPACE_REPO: ${{ inputs.space_repo || vars.HF_SPACE_REPO }}
+          HF_SPACE_REPO: ${{ inputs.space_repo || vars.HF_SPACE_REPO || 'HeisenbergLupenix/finguard-ai' }}
         run: |
           echo "Space: https://huggingface.co/spaces/$HF_SPACE_REPO"
           echo "App: https://$HF_SPACE_REPO.hf.space"
