@@ -1,17 +1,23 @@
 <div align="center">
 
-<img src="assets/finguard-logo.png" width="120" height="120" alt="FinGuard AI Logo" />
+<img src="assets/finguard-logo.png" width="112" height="112" alt="FinGuard AI" />
 
 # FinGuard AI
 
-**AI-Powered Fraud Investigation Platform for SAP Enterprises**
+### Explainable invoice fraud investigation for SAP-connected finance teams
 
-[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
-[![SAP CAP](https://img.shields.io/badge/SAP-CAP_8.5-0FAAFF?logo=sap)](backend/package.json)
-[![OpenUI5](https://img.shields.io/badge/OpenUI5-1.120-FF9900?logo=sap)](frontend/webapp/manifest.json)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16+pgvector-316192?logo=postgresql)](docker-compose.yml)
+An open-source reference implementation that combines SAP Fiori-style UI, deterministic fraud checks, AI-assisted investigation workflows, and supplier intelligence to help finance teams review suspicious invoices.
 
-[Quick Start](#quick-start) • [Architecture](#architecture) • [Features](#features) • [Documentation](#documentation)
+<p>
+  <a href="https://github.com/nexageapps/finguard-ai/stargazers"><img src="https://img.shields.io/github/stars/nexageapps/finguard-ai?style=flat" alt="GitHub stars"></a>
+  <a href="https://github.com/nexageapps/finguard-ai/network/members"><img src="https://img.shields.io/github/forks/nexageapps/finguard-ai?style=flat" alt="GitHub forks"></a>
+  <a href="https://github.com/nexageapps/finguard-ai/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue.svg" alt="Apache 2.0 license"></a>
+  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.12+-3776AB?logo=python&logoColor=white" alt="Python 3.12+"></a>
+  <a href="https://fastapi.tiangolo.com/"><img src="https://img.shields.io/badge/API-FastAPI-009688?logo=fastapi&logoColor=white" alt="FastAPI"></a>
+  <a href="https://ui5.sap.com/"><img src="https://img.shields.io/badge/UI-SAP%20UI5-0FAAFF?logo=sap&logoColor=white" alt="SAP UI5"></a>
+</p>
+
+[Overview](#overview) · [Features](#features) · [Architecture](#architecture) · [Quick start](#quick-start) · [Configuration](#configuration) · [API](#api-reference) · [Deployment](#deployment) · [Roadmap](#roadmap)
 
 </div>
 
@@ -19,287 +25,456 @@
 
 ## Overview
 
-FinGuard AI is an enterprise-grade fraud investigation platform that combines **SAP CAP Native AI**, **SAP UI5 Fiori**, and **LangGraph multi-agent orchestration** to detect invoice fraud, verify suppliers, and provide explainable risk assessments.
+Invoice fraud can involve more than a suspicious amount. A changed supplier bank account, purchase-order mismatch, duplicate invoice reference, or a pattern reported by a fraud advisory source may each provide an important signal.
 
-## Architecture
+**FinGuard AI** brings these checks into an investigation workflow. It evaluates invoice information, gathers evidence from specialist analysis steps, and produces a risk assessment with signals, reasoning, and recommendations for human review.
 
-```mermaid
-flowchart TB
-    subgraph "Frontend Layer"
-        UI["SAP UI5 Fiori<br/>(Dashboard, Case Detail, Settings)"]
-    end
-    
-    subgraph "SAP CAP Backend (Port 4004)"
-        CAP["Express + CAP Services"]
-        FING["FinGuard Service<br/>(Cases, Assessments, Vendors)"]
-        AI_SVC["🤖 AI Service<br/>(Embeddings, Chat, Risk Assessment)"]
-    end
-    
-    subgraph "CAP Native AI"
-        EMB["Vector Embeddings<br/>(1536-dim)"]
-        CHAT["LLM Chat<br/>(GPT-4 / Claude)"]
-        VSEARCH["Semantic Search"]
-    end
-    
-    subgraph "Python AI Layer (Port 8000)"
-        API["FastAPI + LangGraph<br/>(Multi-Agent Orchestration)"]
-    end
-    
-    DB[("PostgreSQL 16<br/>+ pgvector")]
-    SAP["SAP S/4HANA<br/>(Optional)"]
-    
-    UI --> CAP
-    CAP --> FING
-    CAP --> AI_SVC
-    AI_SVC --> EMB
-    AI_SVC --> CHAT
-    AI_SVC --> VSEARCH
-    CAP --> API
-    FING --> DB
-    AI_SVC --> DB
-    API --> DB
-    API --> SAP
-    
-    style AI_SVC fill:#0FAAFF,color:#fff
-    style EMB fill:#00A4EF
-    style CHAT fill:#00A4EF
-```
+The project is designed as an extensible reference application for exploring agentic AI in SAP finance scenarios. It is not a certified SAP product or an autonomous payment-control system.
 
-### Component Responsibilities
+### What it does
 
-| Layer | Technology | Responsibility |
-|-------|-----------|----------------|
-| **Frontend** | SAP UI5 / Fiori | Dashboard, Case Detail with explainability, Settings |
-| **CAP Backend** | Node.js, SAP CAP 8.5 | OData services, AI orchestration, business logic |
-| **AI Services** | CAP AI Core, Azure OpenAI | Embeddings, LLM chat, semantic search |
-| **Python AI** | FastAPI, LangGraph | Multi-agent fraud detection (Document → Vendor → Detect → Intel → Risk) |
-| **Database** | PostgreSQL 16 + pgvector | Cases, signals, vendors, audit trail, vector search |
-| **SAP Integration** | OData Client | Read-only access to S/4HANA (Suppliers, Invoices, POs) |
+- Evaluates invoice and purchase-order information for potential anomalies.
+- Checks supplier information and bank-account change indicators when SAP connectivity is configured.
+- Combines deterministic fraud rules with optional machine-learning classification.
+- Retrieves related fraud intelligence using semantic similarity.
+- Coordinates specialist investigation steps with LangGraph.
+- Presents risk findings and investigation information through a SAP UI5 interface.
 
----
+### Try the demo
 
-## Quick Start
+The application includes a showcase experience using synthetic invoice data. You can explore the interface and test the assessment flow without connecting a live SAP system.
 
-### Prerequisites
+- **Live demo:** [Open FinGuard AI on Hugging Face Spaces](https://huggingface.co/spaces)
+- **Source code:** [nexageapps/finguard-ai](https://github.com/nexageapps/finguard-ai)
 
-- **Node.js 18+** and **Python 3.12+**
-- **Docker** and **Docker Compose**
-- **Git**
-
-### Installation & Setup
-
-```bash
-# 1. Clone repository
-git clone https://github.com/your-org/finguard-ai.git
-cd finguard-ai
-
-# 2. Start PostgreSQL database
-docker compose up -d db
-
-# 3. Install backend dependencies
-cd backend
-npm install
-
-# 4. Deploy database schema and sample data
-node deploy-postgres.js
-
-# 5. Start CAP backend
-npm start
-```
-
-### Access the Application
-
-Open your browser and navigate to:
-
-- **Dashboard**: http://localhost:4004
-- **API Documentation**: http://localhost:4004/api/v1/$metadata
-- **Health Check**: http://localhost:4004/health
-
-### Test with Sample Data
-
-The application includes 5 synthetic invoices for testing:
-
-| Invoice ID | Supplier | Risk Level | Flags |
-|-----------|----------|------------|-------|
-| **INV-50001** | Acme Industrial | Medium | PO mismatch |
-| **INV-50002** | Global Tech | High | Bank account change |
-| **INV-50003** | Continental Mfg | Medium | Duplicate reference |
-| **INV-50004** | Eastern Europe | **Very High** | Multiple signals |
-| **INV-50005** | Pacific Office | Low | Clean invoice |
-
-**To test:**
-1. Click "New Investigation"
-2. Enter invoice ID (e.g., `INV-50002`)
-3. Click "Fetch Details"
-4. Click "Create Investigation"
-5. Click "View Details" to see the case
-6. Click "Run Assessment" for AI analysis
+> **Demo disclaimer:** Use synthetic data only in public demonstrations. Do not enter real supplier, employee, banking, invoice, or other confidential business information.
 
 ---
 
 ## Features
 
-### 1. **Modern SAP Fiori UI5 Dashboard**
-- KPI tiles showing total cases, open cases, high-risk cases, and average risk score
-- Responsive table with case list, risk badges, and action buttons
-- Real-time status updates and filtering
+### Invoice risk assessment
 
-### 2. **Detailed Case Analysis with Explainability**
-- **Risk Score Breakdown**: Visual indicators showing overall risk (0-100 scale)
-- **AI Analysis Summary**: Model used, confidence level, and ML score contribution
-- **Detected Signals**: Table of fraud indicators with severity, confidence, and descriptions
-- **Reasoning**: Natural language explanation of why the case was flagged
-- **Recommendation**: Actionable guidance for investigators
+- Invoice-to-purchase-order amount comparison.
+- Duplicate invoice reference indicators.
+- Supplier bank-account change indicators.
+- Rule-based fraud signals and severity levels.
+- Consolidated risk score and risk classification.
 
-### 3. **Document & Vendor Verification**
-- Invoice field extraction and PO reconciliation
-- Supplier verification with risk rating
-- Bank account change detection (high-priority alert)
-- Blacklist checking
+### Multi-agent investigation
 
-### 4. **Fraud Intelligence Matching**
-- Semantic search over fraud advisory database (CERT NZ, FBI IC3, Scamwatch AU)
-- Similarity scoring to match against known fraud patterns
-- Supporting evidence with links to external advisories
+The LangGraph workflow separates investigation responsibilities into focused steps:
 
-### 5. **Audit Trail**
-- Complete investigation timeline
-- Agent actions (Document, Vendor, Detect, Intel, Risk agents)
-- Timestamps and details for compliance
+| Agent | Responsibility |
+|---|---|
+| Document | Reviews invoice fields and purchase-order variances |
+| Vendor | Checks supplier information and bank-change indicators |
+| Detect | Evaluates deterministic rules and optional ML classification |
+| Intelligence | Searches relevant fraud advisories and patterns |
+| Risk | Consolidates findings into an explainable assessment |
+| Audit | Records investigation events and review routing |
 
-### 6. **CAP Native AI Integration**
-- **Development Mode**: Mocked AI services (works offline, no API keys)
-- **Production Mode**: Azure OpenAI, SAP AI Core, or custom models
-- **Vector Embeddings**: 1536-dimension semantic search
-- **LLM Chat Assistant**: Interactive fraud investigation guidance
+The workflow is designed to make the investigation stages explicit and extensible. Agent execution and external integrations depend on the configured services and credentials.
 
-### 7. **Admin Settings**
-- Configure AI models (Classification, Embedding, LLM)
-- Adjust risk thresholds and scoring weights
-- Monitor service health (CAP, PostgreSQL, FastAPI)
-- Hugging Face deployment settings
+### Explainability and evidence
+
+- Overall risk score and risk level.
+- Individual fraud signals and supporting details.
+- Assessment reasoning and recommendations.
+- Investigation event and audit information in the workflow response.
+
+### SAP-oriented user experience
+
+- SAP UI5 application using Fiori design principles.
+- Dashboard, case detail, and settings navigation.
+- Responsive layouts and semantic risk indicators.
+- API-backed application structure.
+
+### Integration and extensibility
+
+- SAP S/4HANA OData client for read-oriented supplier and procurement data access.
+- PostgreSQL with pgvector for relational and vector-search use cases.
+- Optional Hugging Face classification and embedding models.
+- Optional LLM-backed reasoning and observability integrations.
 
 ---
 
-## Documentation
+## Architecture
 
-### Core Documentation
-- **[CAP AI Quick Start](CAP_AI_QUICKSTART.md)** - Get started with CAP Native AI in 5 minutes
-- **[CAP Native AI Guide](docs/CAP_NATIVE_AI.md)** - Complete technical reference for AI services
-- **[Hugging Face Deployment](HUGGINGFACE_DEPLOYMENT.md)** - Deploy demo to HF Spaces
+FinGuard AI is organized into a UI layer, API layer, agent orchestration layer, integration middleware, and data services.
 
-### Additional Resources
-- [Architecture Details](docs/ARCHITECTURE.md)
-- [Frontend Guide](docs/FRONTEND.md)
-- [SAP Integration](docs/SAP_INTEGRATION.md)
-- [Technical Specification](docs/TECHNICAL_SPEC.md)
-- [Deployment Guide](docs/DEPLOYMENT.md)
+```mermaid
+flowchart TB
+    USER["Finance Investigator"]
+    UI["SAP UI5 / Fiori Web Application"]
+    API["FastAPI Application"]
+    RULES["Deterministic Fraud Rules"]
+    GRAPH["LangGraph Investigation Workflow"]
+    DOC["Document Agent"]
+    VENDOR["Vendor Agent"]
+    DETECT["Detection Agent"]
+    INTEL["Intelligence Agent"]
+    RISK["Risk Assessment Agent"]
+    AUDIT["Audit Agent"]
+    SAP["SAP S/4HANA OData"]
+    DB[("PostgreSQL")]
+    VECTOR[("pgvector")]
+    LLM["Optional LLM / Model Providers"]
+
+    USER --> UI
+    UI --> API
+    API --> RULES
+    API --> GRAPH
+    GRAPH --> DOC
+    DOC --> VENDOR
+    DOC --> DETECT
+    DOC --> INTEL
+    VENDOR --> RISK
+    DETECT --> RISK
+    INTEL --> RISK
+    RISK --> AUDIT
+    VENDOR <--> SAP
+    INTEL <--> VECTOR
+    VECTOR --> DB
+    API <--> DB
+    DETECT <--> LLM
+    RISK <--> LLM
+    AUDIT --> DB
+```
+
+### Technology stack
+
+| Area | Technology | Role |
+|---|---|---|
+| Web application | OpenUI5 / SAP UI5 | Fiori-style investigation interface |
+| API | Python, FastAPI, Pydantic | HTTP endpoints and request validation |
+| Agent orchestration | LangGraph, LangChain | Multi-step investigation workflow |
+| Fraud detection | Python rules, optional scikit-learn | Rule evaluation and ML scoring |
+| LLM integration | LangChain provider integrations | Optional reasoning and narrative generation |
+| Database | PostgreSQL 16 | Application and investigation data |
+| Vector search | pgvector | Similarity search over intelligence content |
+| SAP connectivity | OData client, OAuth2 | Read-oriented SAP data access |
+| Containerization | Docker | Local and hosted deployment |
+
+**Runtime note:** The Docker image and documented application entry point run the FastAPI service. The repository also contains SAP CAP-related backend assets; the current Docker quick-start path does not start a separate CAP server. Refer to the source and individual technical guides when evaluating CAP-specific functionality.
+
+### Investigation flow
+
+1. An investigator submits invoice information.
+2. The document step reviews invoice fields and purchase-order variances.
+3. Vendor, detection, and intelligence steps gather their respective findings.
+4. The risk step combines evidence into a risk assessment.
+5. The audit step records workflow events and review routing.
+6. The API returns the assessment for presentation to the investigator.
+
+---
+
+## Quick start
+
+### Prerequisites
+
+- Python **3.12 or later**
+- Git
+- Docker and Docker Compose (for the containerized setup)
+- Optional: Node.js 18+ for working with the SAP CAP backend assets
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/nexageapps/finguard-ai.git
+cd finguard-ai
+```
+
+### 2. Create a virtual environment
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+```
+
+On Windows PowerShell:
+
+```powershell
+.venv\Scripts\Activate.ps1
+```
+
+### 3. Install dependencies
+
+Install the API, agent, database, and development dependencies:
+
+```bash
+make install
+```
+
+Or install the required groups directly:
+
+```bash
+pip install -e ".[agents,db,dev]"
+```
+
+### 4. Configure environment variables
+
+```bash
+cp .env.example .env
+```
+
+Review the values in `.env`. You can start with the demo or local configuration; external model and SAP credentials are only needed for the integrations you enable.
+
+### 5. Start the application
+
+```bash
+make run
+```
+
+Open the following URLs:
+
+| Resource | URL |
+|---|---|
+| FinGuard AI web application | http://localhost:8000 |
+| API documentation | http://localhost:8000/docs |
+| Alternative API documentation | http://localhost:8000/redoc |
+| Health check | http://localhost:8000/health |
+
+### Run with Docker
+
+The repository includes a Dockerfile and Docker Compose configuration.
+
+```bash
+docker compose up --build
+```
+
+The container exposes the application on port **8000** on your host, mapped to port **7860** inside the container. PostgreSQL is available on port **5432**.
+
+To stop the services:
+
+```bash
+docker compose down
+```
+
+To stop services and remove the local database volume:
+
+```bash
+docker compose down -v
+```
+
+The last command permanently deletes the local PostgreSQL volume.
+
+---
+
+## Configuration
+
+FinGuard AI reads configuration from environment variables. Start with `.env.example` and only configure providers you intend to use.
+
+| Variable | Purpose |
+|---|---|
+| `APP_NAME` | Application name |
+| `APP_ENV` | Runtime environment |
+| `LOG_LEVEL` | Logging verbosity |
+| `API_HOST` | API bind address |
+| `API_PORT` | API port |
+| `DATABASE_URL` | PostgreSQL connection string |
+| `SAP_BASE_URL` | SAP S/4HANA OData base URL |
+| `SAP_CLIENT_ID` | SAP OAuth client ID |
+| `SAP_CLIENT_SECRET` | SAP OAuth client secret |
+| `LLM_PROVIDER` | Configured LLM provider |
+| `LLM_MODEL` | Model identifier |
+| `ANTHROPIC_API_KEY` | Optional Anthropic API key |
+| `OPENAI_API_KEY` | Optional OpenAI API key |
+| `HUGGINGFACE_API_KEY` | Optional Hugging Face API token |
+| `HF_CLASSIFICATION_MODEL` | Classification model identifier |
+| `HF_EMBEDDING_MODEL` | Embedding model identifier |
+| `LANGSMITH_TRACING` | Enable optional LangSmith tracing |
+| `LANGSMITH_API_KEY` | Optional LangSmith API key |
+
+Do not commit `.env` files, tokens, private keys, or production credentials. Use your hosting platform's secret-management facility for deployed environments.
+
+---
+
+## API reference
+
+The API is served by FastAPI. Interactive request and response schemas are available at `/docs` when the application is running.
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/health` | Service health check |
+| POST | `/api/v1/assessments/demo` | Run a deterministic demo assessment |
+| POST | `/api/v1/assessments/` | Run the LangGraph investigation workflow |
+| GET | `/api/v1/cases/` | Case listing route (implementation pending) |
+| POST | `/api/v1/cases/` | Case creation route (implementation pending) |
+| GET | `/api/v1/cases/{case_id}` | Case retrieval route (implementation pending) |
+
+### Example: demo assessment
+
+```bash
+curl -X POST http://localhost:8000/api/v1/assessments/demo \
+  -H "Content-Type: application/json" \
+  -d '{
+    "invoice_amount": 15000,
+    "purchase_order_amount": 10000,
+    "bank_account_changed": true,
+    "duplicate_reference": false
+  }'
+```
+
+Use the Swagger UI at `/docs` to inspect the exact request and response models for the full investigation endpoint.
+
+---
+
+## Project structure
+
+```text
+finguard-ai/
+├── ai/
+│   └── agents/              # Specialist agents and LangGraph workflow
+├── backend/
+│   ├── api/routes/          # FastAPI route handlers
+│   ├── core/                # Configuration and database lifecycle
+│   └── srv/                 # SAP CAP service assets
+├── frontend/
+│   └── webapp/              # SAP UI5 application
+│       ├── view/            # XML views
+│       ├── controller/      # UI controllers
+│       ├── model/           # UI models and formatters
+│       └── css/             # Application styles
+├── infra/
+│   └── postgres/            # PostgreSQL initialization scripts
+├── middleware/
+│   ├── database/            # Database repositories
+│   └── sap/                 # SAP OData integration
+├── shared/
+│   ├── contracts/           # Shared Pydantic models
+│   └── services/            # Detection and vector-search services
+├── tests/                   # Automated tests
+├── docs/                    # Architecture and technical guides
+├── Dockerfile
+├── docker-compose.yml
+├── Makefile
+└── pyproject.toml
+```
 
 ---
 
 ## Development
 
-### Run in Development Mode
+### Run tests
 
 ```bash
-# Backend with auto-reload
-cd backend
-npm run watch
-
-# Python AI service (optional)
-cd ..
-make run  # Starts FastAPI on port 8000
+make test
 ```
 
-### Run Tests
+Or:
 
 ```bash
-# Python tests
 pytest -v
+```
 
-# Lint code
+### Run lint checks
+
+```bash
 make lint
 ```
 
-### Project Structure
+### Start the API with reload
 
+```bash
+uvicorn backend.main:app --reload --host 0.0.0.0 --port 8000
 ```
-finguard-ai/
-├── frontend/webapp/           # SAP UI5 application (MVP pattern)
-│   ├── view/                  # XML views (Dashboard, CaseDetail, Settings)
-│   ├── controller/            # Controllers
-│   ├── presenter/             # Business logic presenters
-│   └── model/                 # Data models
-├── backend/
-│   ├── srv/                   # CAP service definitions (CDS + JS)
-│   │   ├── finguard-service.* # Main business service
-│   │   └── ai-service.*       # CAP AI service
-│   ├── db/                    # Database schema (CDS) and sample data
-│   ├── lib/                   # Mocked AI services for development
-│   └── server.js              # Express server
-├── ai/agents/                 # LangGraph multi-agent orchestration
-├── middleware/                # SAP OData client and repositories
-├── shared/                    # Common contracts and services
-└── docs/                      # Complete documentation
-```
+
+For contribution guidance, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ---
 
 ## Deployment
 
-### Local Docker
+### Hugging Face Spaces
+
+The repository includes a Docker-based deployment path for Hugging Face Spaces. Configure the Space to use the Docker SDK and expose port **7860**.
+
+See the [Hugging Face deployment guide](HUGGINGFACE_DEPLOYMENT.md) for setup, environment variables, and deployment scripts.
+
+### Docker
+
+Build and run the image:
 
 ```bash
 docker build -t finguard-ai .
-docker run -p 7860:7860 finguard-ai
+docker run --rm -p 7860:7860 finguard-ai
 ```
 
-### Hugging Face Spaces (Demo)
+Open http://localhost:7860.
 
-```bash
-export HF_TOKEN=your_token
-export HF_SPACE_REPO=your-username/finguard-ai
-./deploy-hf.sh
-```
+### SAP BTP / Cloud Foundry
 
-### SAP BTP Cloud Foundry
-
-```bash
-cf push
-```
-
-See [HUGGINGFACE_DEPLOYMENT.md](HUGGINGFACE_DEPLOYMENT.md) for detailed deployment instructions.
+Deployment assets and guidance are available in the repository. Review [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) and validate service bindings, database compatibility, secrets, routing, and buildpack configuration for your target landscape before deploying.
 
 ---
 
-## Security
+## Security and responsible use
 
-- **Demo Mode**: Synthetic data only, no production credentials
-- **SAP Read-Only**: Zero write permissions to ERP systems
-- **Audit Logging**: All AI decisions logged for compliance
-- **PII Redaction**: Automatic in LLM prompts
-- **Destination-Based**: Credentials managed via SAP BTP
+FinGuard AI is a reference implementation. It must be reviewed and adapted before use with real financial data or in production environments.
 
-See [SECURITY.md](SECURITY.md) for vulnerability reporting.
+- Use synthetic data for public demos and development.
+- Apply least-privilege, read-only SAP access where read-only access is sufficient.
+- Store secrets in a managed secret store; never commit credentials.
+- Enforce authentication and authorization at the API and infrastructure layers.
+- Restrict CORS origins for deployed environments.
+- Apply appropriate retention, encryption, and access controls to invoice and supplier data.
+- Treat model output as decision support, not proof of fraud.
+- Require qualified human review before taking financial or supplier actions.
+
+For vulnerability reporting, see [SECURITY.md](SECURITY.md).
 
 ---
 
-## License
+## Current scope and roadmap
 
-Apache License 2.0 - see [LICENSE](LICENSE) for details.
+The project is under active development. The following areas are useful next steps; they should not be interpreted as completed capabilities.
+
+- Complete persistent case-management API operations.
+- Strengthen authentication, authorization, and tenant isolation.
+- Expand automated integration and end-to-end test coverage.
+- Improve observability for agent execution and external model calls.
+- Harden SAP connectivity and deployment configuration.
+- Add reviewer feedback and controlled assessment evaluation.
+
+---
+
+## Documentation
+
+- [Architecture](docs/ARCHITECTURE.md)
+- [Frontend guide](docs/FRONTEND.md)
+- [SAP integration](docs/SAP_INTEGRATION.md)
+- [Technical specification](docs/TECHNICAL_SPEC.md)
+- [Deployment guide](docs/DEPLOYMENT.md)
+- [Hugging Face deployment](HUGGINGFACE_DEPLOYMENT.md)
+- [CAP Native AI guide](docs/CAP_NATIVE_AI.md)
+- [CAP AI quick start](CAP_AI_QUICKSTART.md)
 
 ---
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for development guidelines.
+Contributions, bug reports, and feature suggestions are welcome.
+
+1. Review the existing documentation and open issues.
+2. Create a focused branch for your change.
+3. Add or update tests where appropriate.
+4. Run `make lint` and `make test`.
+5. Submit a pull request describing the change and its validation.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for details.
+
+## License
+
+FinGuard AI is licensed under the [Apache License 2.0](LICENSE).
 
 ---
 
 <div align="center">
 
-**Built using SAP CAP, OpenUI5, and CAP Native AI**
+**FinGuard AI**  
+Explainable fraud investigation workflows for SAP finance scenarios.
 
-[Report Bug](https://github.com/your-org/finguard-ai/issues) • [Request Feature](https://github.com/your-org/finguard-ai/issues) • [Documentation](docs/)
+[Repository](https://github.com/nexageapps/finguard-ai) · [Issues](https://github.com/nexageapps/finguard-ai/issues) · [Discussions](https://github.com/nexageapps/finguard-ai/discussions)
 
 </div>
