@@ -47,8 +47,11 @@ The application includes a showcase experience using synthetic invoice data. You
 
 - **Live demo:** [FinGuard AI on Hugging Face Spaces](https://huggingface.co/spaces/HeisenbergLupenix/finguard-ai)
 - **Source code:** [nexageapps/finguard-ai](https://github.com/nexageapps/finguard-ai)
+- **Status:** ✅ **Fully functional** - Runs in deterministic mode (rule-based fraud detection) or AI-enhanced mode (with HuggingFace API key)
 
 > **Demo disclaimer:** Use synthetic data only in public demonstrations. Do not enter real supplier, employee, banking, invoice, or other confidential business information.
+
+> **HuggingFace Models:** The app uses a **hybrid approach** - deterministic rules provide the foundation, with optional AI enhancement via HuggingFace models (FinBERT, Nemotron, BGE). Without an API key, the system runs reliably in rule-based mode. See [HUGGINGFACE_STATUS.md](HUGGINGFACE_STATUS.md) for details.
 
 ---
 

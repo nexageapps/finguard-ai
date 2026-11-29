@@ -48,22 +48,25 @@
                 <!-- Sections -->
                 <uxap:sections>
                     
-                    <!-- Quick Demo Actions -->
-                    <uxap:ObjectPageSection title="Try FinGuard AI Demo" titleUppercase="false">
+                    <!-- Quick Demo Actions & KPIs Combined -->
+                    <uxap:ObjectPageSection title="FinGuard AI Demo &amp; Overview" titleUppercase="false">
                         <uxap:subSections>
                             <uxap:ObjectPageSubSection>
                                 <uxap:blocks>
                                     <VBox class="sapUiSmallMarginBottom">
                                         <MessageStrip
-                                            text="Quick demo actions to explore FinGuard AI capabilities with synthetic invoice data"
+                                            text="Try a demo scenario or click any metric to filter investigations"
                                             type="Information"
                                             showIcon="true"
                                             class="sapUiSmallMarginBottom"/>
                                         
+                                        <!-- 8 Tiles in 2 rows of 4 -->
                                         <layout:Grid
-                                            defaultSpan="L3 M6 S12"
+                                            defaultSpan="XL3 L3 M6 S12"
                                             hSpacing="1"
                                             vSpacing="1">
+                                            
+                                            <!-- Row 1: 4 Demo Scenarios -->
                                             
                                             <!-- Demo 1: Bank Account Changed -->
                                             <GenericTile
@@ -133,27 +136,9 @@
                                                 </layoutData>
                                             </GenericTile>
                                             
-                                        </layout:Grid>
-                                    </VBox>
-                                </uxap:blocks>
-                            </uxap:ObjectPageSubSection>
-                        </uxap:subSections>
-                    </uxap:ObjectPageSection>
-                    
-                    <!-- KPI Section with Filtering -->
-                    <uxap:ObjectPageSection title="Investigation Overview" titleUppercase="false">
-                        <uxap:subSections>
-                            <uxap:ObjectPageSubSection>
-                                <uxap:blocks>
-                                    <VBox class="sapUiSmallMarginBottom">
-                                        <Text text="Click on any tile to filter investigations by that criteria" class="sapUiSmallMarginBottom"/>
-                                        
-                                        <layout:Grid
-                                            defaultSpan="L3 M6 S12"
-                                            hSpacing="1"
-                                            vSpacing="1">
+                                            <!-- Row 2: 4 KPI Tiles -->
                                             
-                                            <!-- Total Cases Tile -->
+                                            <!-- KPI 1: Total Cases -->
                                             <GenericTile
                                                 id="totalCasesTile"
                                                 class="sapUiTinyMarginBegin sapUiTinyMarginTop kpiTile"
@@ -172,7 +157,7 @@
                                                 </layoutData>
                                             </GenericTile>
                                             
-                                            <!-- Open Cases Tile -->
+                                            <!-- KPI 2: Open Cases -->
                                             <GenericTile
                                                 id="openCasesTile"
                                                 class="sapUiTinyMarginBegin sapUiTinyMarginTop kpiTile"
@@ -191,7 +176,7 @@
                                                 </layoutData>
                                             </GenericTile>
                                             
-                                            <!-- High Risk Tile -->
+                                            <!-- KPI 3: High Risk -->
                                             <GenericTile
                                                 id="highRiskTile"
                                                 class="sapUiTinyMarginBegin sapUiTinyMarginTop kpiTile"
@@ -210,7 +195,7 @@
                                                 </layoutData>
                                             </GenericTile>
                                             
-                                            <!-- Avg Risk Score Tile -->
+                                            <!-- KPI 4: Avg Risk Score -->
                                             <GenericTile
                                                 id="avgRiskTile"
                                                 class="sapUiTinyMarginBegin sapUiTinyMarginTop kpiTile"

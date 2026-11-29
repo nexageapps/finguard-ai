@@ -982,8 +982,12 @@ app.get('/api/v1/$metadata', (req, res) => {
 // Serve static files AFTER all API routes
 app.use(express.static(path.join(__dirname, '../frontend/webapp')));
 
-// Catch-all route for SPA (must be last)
+// Catch-all route for SPA (must be last) - only for non-API routes
 app.get('*', (req, res) => {
+  // Don't catch API routes
+  if (req.path.startsWith('/api/')) {
+    return res.status(404).json({ error: 'API endpoint not found' });
+  }
   res.sendFile(path.join(__dirname, '../frontend/webapp/index.html'));
 });
 

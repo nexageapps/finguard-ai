@@ -29,7 +29,7 @@
 
         <content>
             <VBox class="finguardSettingsIntro sapUiResponsiveContentPadding">
-                <Title text="Platform configuration" level="H2"/>
+                <Title text="Platform Configuration" level="H2"/>
                 <Text text="Manage AI providers, risk governance, connectivity and demo deployment settings. Changes apply to the configured environment."/>
             </VBox>
             
@@ -176,7 +176,7 @@
 
                                 <MessageStrip
                                     visible="{= ${settings>/hfModelStatus/useInference} }"
-                                    text="💡 Using free inference endpoints (no API key required). For faster response, add HUGGINGFACE_API_KEY to environment."
+                                    text="Using free inference endpoints without API key. For faster response time, add HUGGINGFACE_API_KEY to environment."
                                     type="Information"
                                     showIcon="true"
                                     class="sapUiSmallMarginTop"/>

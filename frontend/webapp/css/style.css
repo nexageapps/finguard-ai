@@ -4,6 +4,7 @@
 html, body, #content {
     min-height: 100%;
     margin: 0;
+    font-family: "72", "72full", Arial, Helvetica, sans-serif;
 }
 
 .finguardPage,
@@ -13,20 +14,25 @@ html, body, #content {
 
 .finguardPage .sapMPageHeader,
 .finguardObjectPage .sapUxAPObjectPageHeader {
-    box-shadow: none;
+    box-shadow: 0 0.125rem 0.5rem rgba(0, 0, 0, 0.08);
+    background: linear-gradient(180deg, var(--sapPageHeader_Background) 0%, var(--sapObjectHeader_Background) 100%);
 }
 
 .finguardObjectPage .sapUxAPObjectPageSectionHeader {
-    border-bottom: 1px solid var(--sapGroup_ContentBorderColor);
+    border-bottom: 2px solid var(--sapGroup_ContentBorderColor);
+    padding-bottom: 0.5rem;
+    margin-bottom: 1rem;
 }
 
 .finguardObjectPage .sapUxAPObjectPageSectionTitle {
     color: var(--sapTextColor);
-    font-weight: 600;
+    font-weight: 700;
+    font-size: 1.25rem;
+    letter-spacing: -0.01em;
 }
 
 .finguardObjectPage .sapUxAPBlockContainer {
-    padding: 0.75rem 1rem 1.5rem;
+    padding: 1rem 1.5rem 2rem;
 }
 
 .finguardSectionContent {
@@ -34,22 +40,33 @@ html, body, #content {
 }
 
 .finguardTableToolbar {
-    min-height: 3.5rem;
-    padding: 0 0.75rem;
-    background: var(--sapGroup_ContentBackground);
+    min-height: 4rem;
+    padding: 0.75rem 1.25rem;
+    background: linear-gradient(135deg, var(--sapGroup_ContentBackground) 0%, var(--sapObjectHeader_Background) 100%);
     border: 1px solid var(--sapGroup_ContentBorderColor);
     border-bottom: 0;
-    border-radius: 0.5rem 0.5rem 0 0;
+    border-radius: 0.75rem 0.75rem 0 0;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.finguardTableToolbar .sapMTitle {
+    font-weight: 600;
+    color: var(--sapGroup_TitleTextColor);
 }
 
 .finguardDataTable {
     border: 1px solid var(--sapGroup_ContentBorderColor);
-    border-radius: 0 0 0.5rem 0.5rem;
+    border-radius: 0 0 0.75rem 0.75rem;
     overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 }
 
 .finguardDataTable .sapMListTblHeaderCell {
     background: var(--sapList_HeaderBackground);
+    font-weight: 600;
+    color: var(--sapList_HeaderTextColor);
+    padding: 1rem 0.75rem;
+    border-bottom: 2px solid var(--sapList_BorderColor);
 }
 
 .finguardDataTable .sapMListTblCell,
@@ -57,30 +74,39 @@ html, body, #content {
     vertical-align: middle;
 }
 
+.finguardDataTable .sapMListTblRow {
+    transition: background-color 0.2s ease, transform 0.1s ease;
+}
+
 .finguardDataTable .sapMListTblRow:hover {
     background: var(--sapList_HoverBackground);
+    box-shadow: inset 3px 0 0 var(--sapButton_Emphasized_BorderColor);
 }
 
 .finguardSettingsIntro {
-    padding-top: 1.5rem;
-    padding-bottom: 0.75rem;
+    padding: 1.5rem 0 1rem;
 }
 
 .finguardSettingsIntro .sapMTitle {
-    margin-bottom: 0.35rem;
+    margin-bottom: 0.5rem;
+    font-weight: 700;
+    font-size: 1.75rem;
+    color: var(--sapGroup_TitleTextColor);
 }
 
 .finguardSettingsIntro .sapMText {
-    max-width: 56rem;
+    max-width: 60rem;
     color: var(--sapContent_LabelColor);
-    line-height: 1.5;
+    line-height: 1.6;
+    font-size: 0.95rem;
 }
 
 .finguardSettings .sapMITBContent {
     background: var(--sapGroup_ContentBackground);
     border: 1px solid var(--sapGroup_ContentBorderColor);
     border-top: 0;
-    border-radius: 0 0 0.5rem 0.5rem;
+    border-radius: 0 0 0.75rem 0.75rem;
+    padding: 1rem;
 }
 
 .finguardSettings .sapUiFormTitle {
@@ -89,170 +115,361 @@ html, body, #content {
 
 .finguardPanel {
     border: 1px solid var(--sapGroup_ContentBorderColor);
-    border-radius: 0.5rem;
+    border-radius: 0.75rem;
     overflow: hidden;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+    transition: box-shadow 0.2s ease;
+}
+
+.finguardPanel:hover {
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
 }
 
 .finguardCard {
     margin: 0.75rem;
 }
 
-.tileLayout {
-    min-height: 8rem;
-    border: 1px solid var(--sapTile_BorderColor, var(--sapGroup_ContentBorderColor));
-    border-radius: 0.5rem;
-    transition: box-shadow 0.15s ease, border-color 0.15s ease;
-}
-
-.tileLayout:hover {
-    border-color: var(--sapField_Hover_BorderColor);
-    box-shadow: var(--sapContent_Shadow1);
-}
-
-.riskIndicator {
-    margin-top: 1rem;
-}
-
-/* Use semantic UI5 ObjectStatus states for risk. These classes are only
-   supplementary and intentionally inherit theme-aware semantic colors. */
-.highRiskStatus {
-    color: var(--sapNegativeTextColor);
-    font-weight: 600;
-}
-
-.mediumRiskStatus {
-    color: var(--sapCriticalTextColor);
-    font-weight: 600;
-}
-
-.lowRiskStatus {
-    color: var(--sapPositiveTextColor);
-    font-weight: 600;
-}
-
-@media (max-width: 600px) {
-    .finguardObjectPage .sapUxAPBlockContainer {
-        padding: 0.5rem;
-    }
-
-    .finguardTableToolbar {
-        padding: 0 0.5rem;
-    }
-
-    .finguardSettingsIntro {
-        padding-top: 1rem;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .tileLayout {
-        transition: none;
-    }
-}
-
-/* Demo Tiles */
+/* Demo Tiles - Enhanced */
 .demoTile {
-    min-height: 10rem;
+    min-height: 11rem;
     border: 2px solid var(--sapGroup_ContentBorderColor);
-    border-radius: 0.75rem;
-    transition: all 0.2s ease;
+    border-radius: 1rem;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     cursor: pointer;
+    background: linear-gradient(135deg, var(--sapTile_Background) 0%, var(--sapBackgroundColor) 100%);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    position: relative;
+    overflow: hidden;
+}
+
+.demoTile::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, #0070f2, #00a1e4);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.3s ease;
 }
 
 .demoTile:hover {
     border-color: var(--sapButton_Emphasized_BorderColor);
-    box-shadow: 0 0.25rem 1rem rgba(0, 0, 0, 0.15);
+    box-shadow: 0 8px 24px rgba(0, 112, 242, 0.15);
+    transform: translateY(-4px);
+}
+
+.demoTile:hover::before {
+    transform: scaleX(1);
+}
+
+.demoTile:active {
     transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 112, 242, 0.1);
 }
 
 .demoTile .sapMGTContent {
-    padding: 1rem;
+    padding: 1.5rem;
 }
 
-/* KPI Tiles with better styling */
+.demoTile .sapMGTHdrTxt {
+    font-weight: 600;
+    font-size: 1rem;
+    color: var(--sapTile_TitleTextColor);
+    margin-bottom: 0.25rem;
+}
+
+.demoTile .sapMGTSubHdrTxt {
+    font-size: 0.875rem;
+    color: var(--sapContent_LabelColor);
+}
+
+/* KPI Tiles - Premium look */
 .kpiTile {
-    min-height: 9rem;
-    border: 1px solid var(--sapTile_BorderColor, var(--sapGroup_ContentBorderColor));
-    border-radius: 0.75rem;
-    transition: all 0.2s ease;
+    min-height: 10rem;
+    border: 2px solid transparent;
+    border-radius: 1rem;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     cursor: pointer;
-    background: var(--sapTile_Background, var(--sapBackgroundColor));
+    background: linear-gradient(135deg, var(--sapTile_Background) 0%, rgba(255,255,255,0.5) 100%);
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+    position: relative;
+    overflow: hidden;
+}
+
+.kpiTile::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 300%;
+    height: 300%;
+    background: radial-gradient(circle, rgba(0, 112, 242, 0.08) 0%, transparent 70%);
+    transform: translate(-50%, -50%) scale(0);
+    transition: transform 0.5s ease;
 }
 
 .kpiTile:hover {
-    border-color: var(--sapField_Hover_BorderColor);
-    box-shadow: 0 0.25rem 1rem rgba(0, 0, 0, 0.1);
-    transform: translateY(-2px);
+    border-color: var(--sapButton_Emphasized_BorderColor);
+    box-shadow: 0 8px 32px rgba(0, 112, 242, 0.2);
+    transform: translateY(-6px) scale(1.02);
+}
+
+.kpiTile:hover::after {
+    transform: translate(-50%, -50%) scale(1);
 }
 
 .kpiTile:active {
-    transform: translateY(0);
-    box-shadow: 0 0.125rem 0.5rem rgba(0, 0, 0, 0.1);
+    transform: translateY(-3px) scale(1.01);
 }
 
 .kpiTile .sapMTileContent {
-    padding: 1rem;
+    padding: 1.5rem;
 }
 
 .kpiTile .sapMNCValue {
-    font-size: 2.5rem;
-    font-weight: 600;
+    font-size: 3rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    background: linear-gradient(135deg, var(--sapTextColor) 0%, var(--sapButton_Emphasized_BorderColor) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
 }
 
-/* Filter indicator */
+.kpiTile .sapMNCScale {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: var(--sapContent_LabelColor);
+}
+
+.kpiTile .sapMGTHdrTxt {
+    font-weight: 600;
+    font-size: 0.875rem;
+    color: var(--sapTile_TitleTextColor);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.kpiTile .sapMGTSubHdrTxt {
+    font-size: 0.8125rem;
+    color: var(--sapContent_LabelColor);
+    margin-top: 0.25rem;
+}
+
+/* Filter indicator - Polished */
 .sapMObjectStatus {
-    padding: 0.25rem 0.75rem;
-    border-radius: 0.25rem;
+    padding: 0.375rem 1rem;
+    border-radius: 2rem;
+    font-weight: 500;
+    font-size: 0.875rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    transition: all 0.2s ease;
+}
+
+.sapMObjectStatus:hover {
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
 }
 
 /* Better table styling */
 .finguardDataTable .sapMListTblRow {
     border-bottom: 1px solid var(--sapList_BorderColor);
+    transition: all 0.2s ease;
 }
 
 .finguardDataTable .sapMListTblRow:last-child {
     border-bottom: none;
 }
 
+.finguardDataTable .sapMListTblRow:hover .sapMListTblCell {
+    color: var(--sapList_TextColor);
+}
+
 /* Improved panel headers */
 .sapMPanel .sapMPanelHdr {
-    background: var(--sapGroup_TitleBackground);
-    border-bottom: 1px solid var(--sapGroup_ContentBorderColor);
-    padding: 0.75rem 1rem;
+    background: linear-gradient(135deg, var(--sapGroup_TitleBackground) 0%, var(--sapObjectHeader_Background) 100%);
+    border-bottom: 2px solid var(--sapGroup_ContentBorderColor);
+    padding: 1rem 1.25rem;
+    font-weight: 600;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.sapMPanel .sapMPanelContent {
+    padding: 1.25rem;
 }
 
 /* Better message strips */
 .sapMMsgStrip {
+    border-radius: 0.75rem;
+    padding: 1rem 1.25rem;
+    border-left: 4px solid;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    margin-bottom: 1rem;
+}
+
+.sapMMsgStrip.sapMMsgStripInformation {
+    border-left-color: var(--sapInformativeColor);
+    background: rgba(5, 126, 243, 0.08);
+}
+
+.sapMMsgStrip.sapMMsgStripWarning {
+    border-left-color: var(--sapCriticalColor);
+    background: rgba(231, 140, 7, 0.08);
+}
+
+.sapMMsgStrip.sapMMsgStripSuccess {
+    border-left-color: var(--sapPositiveColor);
+    background: rgba(43, 125, 43, 0.08);
+}
+
+/* Button enhancements */
+.sapMBtn {
+    transition: all 0.2s ease;
     border-radius: 0.5rem;
-    padding: 0.75rem 1rem;
+}
+
+.sapMBtn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+.sapMBtn.sapMBtnEmphasized {
+    background: linear-gradient(135deg, var(--sapButton_Emphasized_Background) 0%, var(--sapButton_Emphasized_BorderColor) 100%);
+    box-shadow: 0 2px 8px rgba(0, 112, 242, 0.25);
+}
+
+.sapMBtn.sapMBtnEmphasized:hover {
+    box-shadow: 0 4px 16px rgba(0, 112, 242, 0.35);
+}
+
+/* Page header improvements */
+.finguardPage .sapMPageHeader {
+    padding: 1rem 1.5rem;
+}
+
+.finguardPage .sapMTitle {
+    font-weight: 700;
+    font-size: 1.5rem;
+    letter-spacing: -0.01em;
+}
+
+/* Section dividers */
+.finguardObjectPage .sapUxAPObjectPageSection + .sapUxAPObjectPageSection {
+    margin-top: 2rem;
+}
+
+/* Loading states */
+.sapMBusyIndicator {
+    backdrop-filter: blur(4px);
+    background: rgba(255, 255, 255, 0.8);
+}
+
+/* Icon enhancements */
+.sapUiIcon {
+    transition: all 0.2s ease;
+}
+
+.kpiTile:hover .sapUiIcon,
+.demoTile:hover .sapUiIcon {
+    transform: scale(1.1);
+}
+
+/* Input field improvements */
+.sapMInput,
+.sapMComboBox,
+.sapMSelect {
+    border-radius: 0.5rem;
+    transition: all 0.2s ease;
+}
+
+.sapMInput:hover,
+.sapMComboBox:hover,
+.sapMSelect:hover {
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+}
+
+.sapMInputBaseFocused {
+    box-shadow: 0 0 0 2px var(--sapField_Focus_BorderColor);
 }
 
 /* Responsive improvements */
 @media (max-width: 1024px) {
     .kpiTile .sapMNCValue {
-        font-size: 2rem;
+        font-size: 2.5rem;
     }
     
     .demoTile {
-        min-height: 9rem;
+        min-height: 10rem;
+    }
+    
+    .finguardObjectPage .sapUxAPBlockContainer {
+        padding: 0.75rem 1rem 1.5rem;
     }
 }
 
 @media (max-width: 600px) {
     .kpiTile,
     .demoTile {
-        min-height: 8rem;
+        min-height: 9rem;
     }
     
     .kpiTile .sapMNCValue {
-        font-size: 1.75rem;
+        font-size: 2rem;
+    }
+    
+    .finguardTableToolbar {
+        padding: 0.5rem 0.75rem;
+    }
+    
+    .finguardSettingsIntro {
+        padding-top: 1rem;
+    }
+    
+    .finguardSettingsIntro .sapMTitle {
+        font-size: 1.5rem;
     }
 }
 
+/* Smooth scrolling */
+html {
+    scroll-behavior: smooth;
+}
+
+/* Selection states */
+::selection {
+    background: rgba(0, 112, 242, 0.2);
+    color: var(--sapTextColor);
+}
+
+/* Focus visible for accessibility */
+*:focus-visible {
+    outline: 2px solid var(--sapField_Focus_BorderColor);
+    outline-offset: 2px;
+    border-radius: 0.25rem;
+}
+
 @media (prefers-reduced-motion: reduce) {
-    .kpiTile,
-    .demoTile {
-        transition: none;
-        transform: none !important;
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* Print styles */
+@media print {
+    .finguardPage .sapMPageHeader,
+    .sapMBtn,
+    .sapMMessageStrip {
+        display: none;
+    }
+    
+    .finguardDataTable {
+        border: 1px solid #000;
     }
 }
