@@ -302,8 +302,12 @@ html, body, #content {
 .sapMPanel .sapMPanelHdr {
     background: linear-gradient(135deg, var(--sapGroup_TitleBackground) 0%, var(--sapObjectHeader_Background) 100%);
     border-bottom: 2px solid var(--sapGroup_ContentBorderColor);
-    padding: 1rem 1.25rem;
+    height: auto !important;
+    min-height: 2.75rem;
+    line-height: 1.4 !important;
+    padding: 0.75rem 1.25rem;
     font-weight: 600;
+    overflow: visible;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
 }
 
@@ -619,14 +623,20 @@ html {
 /* Fix VerticalLayout in ObjectPage header */
 .sapUxAPObjectPageHeaderContent .sapUiVlt {
     width: auto !important;
-    min-width: 150px !important;
-    max-width: 300px !important;
+    min-width: 200px !important;
+    max-width: none !important;
+    margin-right: 2.5rem !important;
+    margin-bottom: 0.5rem !important;
     overflow: visible !important;
+}
+
+.sapUxAPObjectPageHeaderContent .sapUiVlt > .sapUiVltCell {
+    margin-bottom: 0.35rem;
 }
 
 /* Fix ObjectPage header content spacing */
 .sapUxAPObjectPageHeaderContent {
-    padding: 1rem !important;
+    padding: 1rem 1.5rem !important;
     overflow: visible !important;
 }
 

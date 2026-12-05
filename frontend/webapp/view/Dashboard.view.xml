@@ -48,95 +48,17 @@
                 <!-- Sections -->
                 <uxap:sections>
                     
-                    <!-- Quick Demo Actions & KPIs Combined -->
-                    <uxap:ObjectPageSection title="FinGuard AI Demo &amp; Overview" titleUppercase="false">
+                    <!-- KPI Overview Section -->
+                    <uxap:ObjectPageSection title="Overview" titleUppercase="false">
                         <uxap:subSections>
                             <uxap:ObjectPageSubSection>
                                 <uxap:blocks>
                                     <VBox class="sapUiSmallMarginBottom">
-                                        <MessageStrip
-                                            text="Try a demo scenario or click any metric to filter investigations"
-                                            type="Information"
-                                            showIcon="true"
-                                            class="sapUiSmallMarginBottom"/>
-                                        
-                                        <!-- 8 Tiles in 2 rows of 4 -->
+                                        <!-- 4 KPI Tiles -->
                                         <layout:Grid
                                             defaultSpan="XL3 L3 M6 S12"
                                             hSpacing="1"
                                             vSpacing="1">
-                                            
-                                            <!-- Row 1: 4 Demo Scenarios -->
-                                            
-                                            <!-- Demo 1: Bank Account Changed -->
-                                            <GenericTile
-                                                class="sapUiTinyMarginBegin sapUiTinyMarginTop demoTile"
-                                                header="Demo: Bank Account Changed"
-                                                subheader="High Risk Scenario"
-                                                press=".onRunDemo('bank-change')">
-                                                <TileContent>
-                                                    <VBox alignItems="Center" class="sapUiSmallMargin">
-                                                        <core:Icon src="sap-icon://business-card" size="2rem" color="#BB0000"/>
-                                                        <Text text="Supplier changed bank account within 30 days" textAlign="Center" class="sapUiTinyMarginTop"/>
-                                                    </VBox>
-                                                </TileContent>
-                                                <layoutData>
-                                                    <FlexItemData growFactor="1"/>
-                                                </layoutData>
-                                            </GenericTile>
-                                            
-                                            <!-- Demo 2: PO Amount Mismatch -->
-                                            <GenericTile
-                                                class="sapUiTinyMarginBegin sapUiTinyMarginTop demoTile"
-                                                header="Demo: PO Amount Mismatch"
-                                                subheader="Medium Risk Scenario"
-                                                press=".onRunDemo('po-mismatch')">
-                                                <TileContent>
-                                                    <VBox alignItems="Center" class="sapUiSmallMargin">
-                                                        <core:Icon src="sap-icon://expense-report" size="2rem" color="#E78C07"/>
-                                                        <Text text="Invoice amount exceeds PO by significant margin" textAlign="Center" class="sapUiTinyMarginTop"/>
-                                                    </VBox>
-                                                </TileContent>
-                                                <layoutData>
-                                                    <FlexItemData growFactor="1"/>
-                                                </layoutData>
-                                            </GenericTile>
-                                            
-                                            <!-- Demo 3: Duplicate Invoice -->
-                                            <GenericTile
-                                                class="sapUiTinyMarginBegin sapUiTinyMarginTop demoTile"
-                                                header="Demo: Duplicate Invoice"
-                                                subheader="Medium Risk Scenario"
-                                                press=".onRunDemo('duplicate')">
-                                                <TileContent>
-                                                    <VBox alignItems="Center" class="sapUiSmallMargin">
-                                                        <core:Icon src="sap-icon://duplicate" size="2rem" color="#E78C07"/>
-                                                        <Text text="Potential duplicate invoice reference detected" textAlign="Center" class="sapUiTinyMarginTop"/>
-                                                    </VBox>
-                                                </TileContent>
-                                                <layoutData>
-                                                    <FlexItemData growFactor="1"/>
-                                                </layoutData>
-                                            </GenericTile>
-                                            
-                                            <!-- Demo 4: Clean Invoice -->
-                                            <GenericTile
-                                                class="sapUiTinyMarginBegin sapUiTinyMarginTop demoTile"
-                                                header="Demo: Clean Invoice"
-                                                subheader="Low Risk Scenario"
-                                                press=".onRunDemo('clean')">
-                                                <TileContent>
-                                                    <VBox alignItems="Center" class="sapUiSmallMargin">
-                                                        <core:Icon src="sap-icon://sys-enter-2" size="2rem" color="#2B7D2B"/>
-                                                        <Text text="Normal transaction passes all fraud checks" textAlign="Center" class="sapUiTinyMarginTop"/>
-                                                    </VBox>
-                                                </TileContent>
-                                                <layoutData>
-                                                    <FlexItemData growFactor="1"/>
-                                                </layoutData>
-                                            </GenericTile>
-                                            
-                                            <!-- Row 2: 4 KPI Tiles -->
                                             
                                             <!-- KPI 1: Total Cases -->
                                             <GenericTile
@@ -152,9 +74,6 @@
                                                         icon="sap-icon://folder"
                                                         iconDescription="All Cases"/>
                                                 </TileContent>
-                                                <layoutData>
-                                                    <FlexItemData growFactor="1"/>
-                                                </layoutData>
                                             </GenericTile>
                                             
                                             <!-- KPI 2: Open Cases -->
@@ -171,9 +90,6 @@
                                                         icon="sap-icon://alert"
                                                         iconDescription="Open"/>
                                                 </TileContent>
-                                                <layoutData>
-                                                    <FlexItemData growFactor="1"/>
-                                                </layoutData>
                                             </GenericTile>
                                             
                                             <!-- KPI 3: High Risk -->
@@ -190,9 +106,6 @@
                                                         icon="sap-icon://warning"
                                                         iconDescription="High Risk"/>
                                                 </TileContent>
-                                                <layoutData>
-                                                    <FlexItemData growFactor="1"/>
-                                                </layoutData>
                                             </GenericTile>
                                             
                                             <!-- KPI 4: Avg Risk Score -->
@@ -210,15 +123,89 @@
                                                         scale="%"
                                                         iconDescription="Average"/>
                                                 </TileContent>
-                                                <layoutData>
-                                                    <FlexItemData growFactor="1"/>
-                                                </layoutData>
                                             </GenericTile>
                                             
                                         </layout:Grid>
-                                        
+                                    </VBox>
+                                </uxap:blocks>
+                            </uxap:ObjectPageSubSection>
+                        </uxap:subSections>
+                    </uxap:ObjectPageSection>
+
+                    <!-- Object Page Filter Section -->
+                    <uxap:ObjectPageSection title="Filter Investigations" titleUppercase="false">
+                        <uxap:subSections>
+                            <uxap:ObjectPageSubSection>
+                                <uxap:blocks>
+                                    <VBox class="sapUiSmallMarginBottom">
+                                        <layout:Grid
+                                            defaultSpan="XL3 L3 M6 S12"
+                                            hSpacing="1"
+                                            vSpacing="1">
+                                            <VBox>
+                                                <Label text="Search" labelFor="caseSearchField"/>
+                                                <SearchField
+                                                    id="caseSearchField"
+                                                    width="100%"
+                                                    value="{dashboard>/filters/search}"
+                                                    placeholder="Case #, invoice, or supplier..."
+                                                    liveChange=".onFilterChange"
+                                                    search=".onFilterChange"/>
+                                            </VBox>
+                                            <VBox>
+                                                <Label text="Status" labelFor="statusFilterSelect"/>
+                                                <Select
+                                                    id="statusFilterSelect"
+                                                    width="100%"
+                                                    selectedKey="{dashboard>/filters/status}"
+                                                    change=".onFilterChange">
+                                                    <core:Item key="" text="All Statuses"/>
+                                                    <core:Item key="open" text="Open"/>
+                                                    <core:Item key="investigating" text="Investigating"/>
+                                                    <core:Item key="reviewed" text="Reviewed"/>
+                                                    <core:Item key="closed" text="Closed"/>
+                                                </Select>
+                                            </VBox>
+                                            <VBox>
+                                                <Label text="Risk Level" labelFor="riskFilterSelect"/>
+                                                <Select
+                                                    id="riskFilterSelect"
+                                                    width="100%"
+                                                    selectedKey="{dashboard>/filters/riskLevel}"
+                                                    change=".onFilterChange">
+                                                    <core:Item key="" text="All Risk Levels"/>
+                                                    <core:Item key="high" text="High"/>
+                                                    <core:Item key="medium" text="Medium"/>
+                                                    <core:Item key="low" text="Low"/>
+                                                </Select>
+                                            </VBox>
+                                            <VBox>
+                                                <Label text="Priority" labelFor="priorityFilterSelect"/>
+                                                <HBox alignItems="Center" width="100%">
+                                                    <Select
+                                                        id="priorityFilterSelect"
+                                                        width="100%"
+                                                        selectedKey="{dashboard>/filters/priority}"
+                                                        change=".onFilterChange">
+                                                        <core:Item key="" text="All Priorities"/>
+                                                        <core:Item key="high" text="High"/>
+                                                        <core:Item key="medium" text="Medium"/>
+                                                        <core:Item key="low" text="Low"/>
+                                                        <layoutData><FlexItemData growFactor="1"/></layoutData>
+                                                    </Select>
+                                                    <Button
+                                                        id="resetFiltersBtn"
+                                                        text="Reset"
+                                                        type="Transparent"
+                                                        icon="sap-icon://clear-filter"
+                                                        press=".onClearFilter"
+                                                        class="sapUiTinyMarginBegin"/>
+                                                </HBox>
+                                            </VBox>
+                                        </layout:Grid>
+
                                         <!-- Active Filter Display -->
-                                        <HBox alignItems="Center" class="sapUiSmallMarginTop" visible="{= ${dashboard>/activeFilter} !== 'all' }">
+                                        <HBox alignItems="Center" class="sapUiSmallMarginTop" visible="{= ${dashboard>/activeFilter} !== 'all' || !!${dashboard>/filters/search} || !!${dashboard>/filters/status} || !!${dashboard>/filters/riskLevel} || !!${dashboard>/filters/priority} }">
                                             <Text text="Active Filter: " class="sapUiTinyMarginEnd"/>
                                             <ObjectStatus
                                                 text="{dashboard>/activeFilterText}"

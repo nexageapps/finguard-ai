@@ -174,6 +174,38 @@ sap.ui.define([
                 "unknown": "None"
             };
             return riskMap[sRiskLevel] || "None";
+        },
+
+        formatDate: function (sValue) {
+            if (!sValue) {
+                return "—";
+            }
+            const oDate = new Date(sValue);
+            if (isNaN(oDate.getTime())) {
+                return sValue;
+            }
+            return oDate.toLocaleDateString(undefined, {
+                year: "numeric",
+                month: "short",
+                day: "2-digit"
+            });
+        },
+
+        formatDateTime: function (sValue) {
+            if (!sValue) {
+                return "—";
+            }
+            const oDate = new Date(sValue);
+            if (isNaN(oDate.getTime())) {
+                return sValue;
+            }
+            return oDate.toLocaleString(undefined, {
+                year: "numeric",
+                month: "short",
+                day: "2-digit",
+                hour: "2-digit",
+                minute: "2-digit"
+            });
         }
     });
 });

@@ -1,122 +1,99 @@
-/* EMERGENCY FIX: Text Truncation Override - Load LAST */
-/* This file contains nuclear CSS rules to force text wrapping everywhere */
+/* FinGuard AI - Text & Layout Final Fix
+   Strategy: Target only what's needed, don't break SAP tile rendering
+*/
 
-/* Global wildcard - override everything */
-* {
+/* ── 1. HEADER TEXT (tile headers/subheaders) ─────────────────────── */
+.sapMGTHdrTxt,
+.sapMGTSubHdrTxt,
+.sapMGTHdrTxtFirstLine,
+.sapMGTFooterTxt,
+.sapMGTInfoTxt {
+    white-space: normal !important;
+    overflow: visible !important;
     text-overflow: clip !important;
+    word-wrap: break-word !important;
+    -webkit-line-clamp: unset !important;
+    display: block !important;
 }
 
-/* Force all text elements */
+/* ── 2. GENERIC TILE - allow content to grow ──────────────────────── */
+.sapMGT {
+    height: auto !important;
+    min-height: 7rem !important;
+}
+
+.sapMGT.sapMGTTwoByOne {
+    height: auto !important;
+    min-height: 8.5rem !important;
+}
+
+/* Don't break the tile frame, just allow inner content to expand */
+.sapMGTContent {
+    height: auto !important;
+    overflow: visible !important;
+}
+
+.sapMTileContent {
+    overflow: visible !important;
+    height: auto !important;
+}
+
+/* ── 3. ALL LABELS AND TEXT - no truncation ───────────────────────── */
 .sapMLabel,
+.sapUiFormElementLbl {
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    word-wrap: break-word !important;
+}
+
 .sapMText,
-.sapMObjectStatus,
-.sapMObjectNumber,
-.sapMTitle,
-label,
-span,
-p,
-div {
+.sapMFT {
     white-space: normal !important;
-    word-wrap: break-word !important;
-    overflow-wrap: break-word !important;
     overflow: visible !important;
     text-overflow: clip !important;
-}
-
-/* ObjectPage header - MAXIMUM FORCE */
-.sapUxAPObjectPageHeaderContent,
-.sapUxAPObjectPageHeaderContent * {
-    white-space: normal !important;
     word-wrap: break-word !important;
-    overflow: visible !important;
-    text-overflow: clip !important;
-    max-width: 100% !important;
 }
 
+/* ── 4. OBJECT PAGE HEADER - fix cramped labels ───────────────────── */
 .sapUxAPObjectPageHeaderContent .sapUiVlt {
-    width: auto !important;
-    min-width: 250px !important;
+    min-width: 200px !important;
     max-width: none !important;
-    flex: 1 !important;
+    margin-right: 2.5rem !important;
+    margin-bottom: 0.5rem !important;
+    overflow: visible !important;
 }
 
-/* Demo tiles - MAXIMUM HEIGHT AND VISIBILITY */
-.demoTile,
-.demoTile *,
-.sapMGenericTile,
-.sapMGenericTile * {
+.sapUxAPObjectPageHeaderContent .sapMLabel,
+.sapUxAPObjectPageHeaderContent .sapMText {
     white-space: normal !important;
     word-wrap: break-word !important;
     overflow: visible !important;
     text-overflow: clip !important;
-}
-
-.demoTile {
-    min-height: 16rem !important;
-    height: auto !important;
-}
-
-.demoTile .sapMTileContent {
-    min-height: 11rem !important;
-    height: auto !important;
-    padding: 1.5rem !important;
-    overflow: visible !important;
-}
-
-.demoTile .sapMText {
-    font-size: 0.875rem !important;
-    line-height: 1.6 !important;
-    padding: 0.5rem !important;
-    height: auto !important;
-    min-height: 3rem !important;
-}
-
-.demoTile .sapUiVBox {
-    min-height: 9rem !important;
-    padding: 0.5rem !important;
-}
-
-/* KPI tiles */
-.kpiTile {
-    min-height: 14rem !important;
-}
-
-.kpiTile .sapMText {
-    white-space: normal !important;
-    word-wrap: break-word !important;
-}
-
-/* ALL containers */
-.sapUiVBox,
-.sapUiHBox,
-.sapMFlexBox,
-.sapUiVlt,
-.sapMVBox,
-.sapMHBox,
-div[class*="Box"],
-div[class*="Layout"] {
-    overflow: visible !important;
     max-width: none !important;
 }
 
-/* Settings page */
-.finguardSettings,
-.finguardSettings * {
+/* ── 5. SETTINGS PAGE ─────────────────────────────────────────────── */
+.finguardSettings .sapMLabel,
+.finguardSettings .sapMText {
     white-space: normal !important;
     word-wrap: break-word !important;
     overflow: visible !important;
-    text-overflow: clip !important;
 }
 
-/* Remove ANY ellipsis */
-[style*="text-overflow: ellipsis"] {
-    text-overflow: clip !important;
-}
-
-[style*="white-space: nowrap"] {
+/* ── 6. PANELS AND LISTS ──────────────────────────────────────────── */
+.sapMPanel .sapMLabel,
+.sapMPanel .sapMText,
+.sapMList .sapMLabel,
+.sapMList .sapMText {
     white-space: normal !important;
+    word-wrap: break-word !important;
+    overflow: visible !important;
 }
 
-[style*="overflow: hidden"] {
+/* ── 7. OBJECT STATUS ─────────────────────────────────────────────── */
+.sapMObjectStatus .sapMObjectStatusText {
+    white-space: normal !important;
     overflow: visible !important;
+    text-overflow: clip !important;
 }

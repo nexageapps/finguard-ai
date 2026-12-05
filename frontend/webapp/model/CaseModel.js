@@ -12,6 +12,7 @@ sap.ui.define([
                 cases: [],
                 selectedCase: null,
                 filters: {
+                    search: "",
                     status: "",
                     riskLevel: "",
                     priority: ""
@@ -39,9 +40,11 @@ sap.ui.define([
                     return response.json();
                 })
                 .then(data => {
-                    oModel.setProperty("/cases", data.value || []);
+                    const aCases = data.value || [];
+                    oModel.setProperty("/allCases", JSON.parse(JSON.stringify(aCases)));
+                    oModel.setProperty("/cases", aCases);
                     this._updateStatistics(oModel);
-                    return data.value;
+                    return aCases;
                 })
                 .catch(error => {
                     console.error("Error fetching cases:", error);

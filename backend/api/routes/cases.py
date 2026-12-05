@@ -1,36 +1,86 @@
 """Fraud case management endpoints."""
 
-from typing import List
+from datetime import UTC, datetime
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
 
-from shared.contracts.case import FraudCase, CreateCaseRequest
+from ai.agents.orchestrator import investigation_graph
+from shared.contracts.case import CreateCaseRequest, FraudCase, FraudSignal
+from shared.contracts.risk import InvestigationRequest
 
 router = APIRouter()
 
+# In-memory case store for standalone / demo / test execution
+_CASES_STORE: dict[UUID, FraudCase] = {}
 
-@router.post("/", response_model=FraudCase)
+
+@router.post("/", response_model=FraudCase, status_code=201)
 async def create_case(request: CreateCaseRequest) -> FraudCase:
-    """Create a new fraud investigation case."""
-    # TODO: Implement case creation logic with AI agent orchestration
-    raise HTTPException(status_code=501, detail="Not implemented")
+    """Create a new fraud investigation case and run the AI agent workflow."""
+    investigation_req = InvestigationRequest(
+        invoice_reference=request.invoice_id,
+        supplier_id=request.supplier_id,
+        invoice_amount=1.0,
+        purchase_order_amount=1.0,
+        invoice_text=request.description or "",
+    )
+    result = await investigation_graph.ainvoke(
+        {
+            "request": investigation_req,
+            "status": "received",
+            "fraud_signals": [],
+            "audit_trail": [],
+        }
+    )
+    assessment = result["assessment"]
+
+    now = datetime.now(UTC)
+    signals = [
+        FraudSignal(
+            signal_code=signal.code,
+            severity=signal.severity,
+            evidence={"explanation": signal.explanation, "source": signal.source},
+            created_at=now,
+        )
+        for signal in assessment.signals
+    ]
+    status = "investigating" if assessment.risk_level in {"medium", "high"} else "open"
+
+    case = FraudCase(
+        invoice_id=request.invoice_id,
+        supplier_id=request.supplier_id,
+        status=status,
+        risk_level=assessment.risk_level,
+        signals=signals,
+        created_at=now,
+        updated_at=now,
+    )
+    _CASES_STORE[case.id] = case
+    return case
 
 
 @router.get("/{case_id}", response_model=FraudCase)
 async def get_case(case_id: UUID) -> FraudCase:
     """Retrieve a fraud case by ID."""
-    # TODO: Implement case retrieval
-    raise HTTPException(status_code=501, detail="Not implemented")
+    case = _CASES_STORE.get(case_id)
+    if case is None:
+        raise HTTPException(status_code=404, detail="Case not found")
+    return case
 
 
-@router.get("/", response_model=List[FraudCase])
+@router.get("/", response_model=list[FraudCase])
 async def list_cases(
-    status: str = None,
-    risk_level: str = None,
-    limit: int = 50,
-    offset: int = 0,
-) -> List[FraudCase]:
+    status: str | None = None,
+    risk_level: str | None = None,
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+) -> list[FraudCase]:
     """List fraud cases with optional filters."""
-    # TODO: Implement case listing
-    raise HTTPException(status_code=501, detail="Not implemented")
+    cases = list(_CASES_STORE.values())
+    if status is not None:
+        cases = [c for c in cases if c.status == status]
+    if risk_level is not None:
+        cases = [c for c in cases if c.risk_level == risk_level]
+    cases.sort(key=lambda c: c.created_at, reverse=True)
+    return cases[offset : offset + limit]

@@ -30,53 +30,108 @@ sap.ui.define([
          */
         onFilterByTile: function(sFilterType) {
             const oModel = this.getView().getModel("dashboard");
-            
-            // Get original cases - if not stored yet, store them now
+            oModel.setProperty("/activeFilter", sFilterType);
+            this._applyAllFilters(true);
+        },
+
+        /**
+         * Handle Object Page FilterBar changes (search, status, riskLevel, priority)
+         */
+        onFilterChange: function(oEvent) {
+            const oModel = this.getView().getModel("dashboard");
+            if (oEvent && oEvent.getParameter && typeof oEvent.getParameter("newValue") === "string") {
+                oModel.setProperty("/filters/search", oEvent.getParameter("newValue"));
+            } else if (oEvent && oEvent.getParameter && typeof oEvent.getParameter("query") === "string") {
+                oModel.setProperty("/filters/search", oEvent.getParameter("query"));
+            }
+            this._applyAllFilters(false);
+        },
+
+        /**
+         * Apply combined tile + Object Page FilterBar filters
+         * @private
+         */
+        _applyAllFilters: function(bShowToast) {
+            const oModel = this.getView().getModel("dashboard");
             let aAllCases = oModel.getProperty("/allCases");
             if (!aAllCases || aAllCases.length === 0) {
                 aAllCases = oModel.getProperty("/cases") || [];
                 oModel.setProperty("/allCases", JSON.parse(JSON.stringify(aAllCases)));
             }
-            
-            let aFilteredCases = [];
-            let sFilterText = "";
-            
-            switch(sFilterType) {
-                case 'all':
-                    aFilteredCases = JSON.parse(JSON.stringify(aAllCases));
-                    sFilterText = "All Cases";
-                    break;
-                case 'open':
-                    aFilteredCases = aAllCases.filter(c => c.status === 'open' || c.status === 'investigating');
-                    sFilterText = "Open Cases";
-                    break;
-                case 'high-risk':
-                    aFilteredCases = aAllCases.filter(c => c.riskLevel === 'high');
-                    sFilterText = "High Risk Cases";
-                    break;
-                case 'avg':
-                    // Show cases around average risk
-                    const avgScore = oModel.getProperty("/statistics/avgRiskScore");
-                    aFilteredCases = aAllCases.filter(c => {
-                        const score = c.riskScore || 0;
-                        return score >= (avgScore - 15) && score <= (avgScore + 15);
-                    });
-                    sFilterText = "Cases Near Average Risk";
-                    break;
-            }
-            
-            oModel.setProperty("/cases", aFilteredCases);
-            oModel.setProperty("/activeFilter", sFilterType);
+
+            const sTileFilter = oModel.getProperty("/activeFilter") || "all";
+            const oFilters = oModel.getProperty("/filters") || {};
+            const sSearch = (oFilters.search || "").trim().toLowerCase();
+            const sStatus = oFilters.status || "";
+            const sRisk = oFilters.riskLevel || "";
+            const sPriority = oFilters.priority || "";
+            const avgScore = oModel.getProperty("/statistics/avgRiskScore") || 0;
+
+            const aFiltered = aAllCases.filter(c => {
+                if (sTileFilter === "open" && c.status !== "open" && c.status !== "investigating") {
+                    return false;
+                }
+                if (sTileFilter === "high-risk" && c.riskLevel !== "high") {
+                    return false;
+                }
+                if (sTileFilter === "avg") {
+                    const score = c.riskScore || 0;
+                    if (score < (avgScore - 15) || score > (avgScore + 15)) {
+                        return false;
+                    }
+                }
+                if (sStatus && c.status !== sStatus) {
+                    return false;
+                }
+                if (sRisk && c.riskLevel !== sRisk) {
+                    return false;
+                }
+                if (sPriority && c.priority !== sPriority) {
+                    return false;
+                }
+                if (sSearch) {
+                    const sHaystack = [
+                        c.caseNumber,
+                        c.invoiceId,
+                        c.supplierId,
+                        c.supplierName
+                    ].filter(Boolean).join(" ").toLowerCase();
+                    if (!sHaystack.includes(sSearch)) {
+                        return false;
+                    }
+                }
+                return true;
+            });
+
+            const aLabels = [];
+            if (sTileFilter === "open") { aLabels.push("Open Cases"); }
+            else if (sTileFilter === "high-risk") { aLabels.push("High Risk Cases"); }
+            else if (sTileFilter === "avg") { aLabels.push("Near Avg Risk"); }
+            if (sSearch) { aLabels.push(`Search: "${oFilters.search.trim()}"`); }
+            if (sStatus) { aLabels.push(`Status: ${sStatus}`); }
+            if (sRisk) { aLabels.push(`Risk: ${sRisk}`); }
+            if (sPriority) { aLabels.push(`Priority: ${sPriority}`); }
+
+            const sFilterText = aLabels.length > 0 ? aLabels.join(" · ") : "All Cases";
+            oModel.setProperty("/cases", aFiltered);
             oModel.setProperty("/activeFilterText", sFilterText);
-            
-            MessageToast.show(`Filtered: ${sFilterText} (${aFilteredCases.length} cases)`);
+
+            if (bShowToast) {
+                MessageToast.show(`Filtered: ${sFilterText} (${aFiltered.length} cases)`);
+            }
         },
 
         /**
          * Clear active filter
          */
         onClearFilter: function() {
-            this.onFilterByTile('all');
+            const oModel = this.getView().getModel("dashboard");
+            oModel.setProperty("/activeFilter", "all");
+            oModel.setProperty("/filters/search", "");
+            oModel.setProperty("/filters/status", "");
+            oModel.setProperty("/filters/riskLevel", "");
+            oModel.setProperty("/filters/priority", "");
+            this._applyAllFilters(true);
         },
 
         /**

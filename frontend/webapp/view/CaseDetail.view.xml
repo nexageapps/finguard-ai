@@ -46,32 +46,35 @@
         
         <!-- Header Content -->
         <uxap:headerContent>
-            <layout:VerticalLayout>
+            <layout:VerticalLayout class="sapUiMediumMarginEnd sapUiSmallMarginBottom">
                 <ObjectStatus
                     title="Status"
                     text="{detail>/status}"
-                    state="{path: 'detail>/status', formatter: '.formatStatusState'}"/>
+                    state="{path: 'detail>/status', formatter: '.formatStatusState'}"
+                    class="sapUiTinyMarginBottom"/>
                 <ObjectStatus
                     title="Risk Level"
                     text="{detail>/riskLevel}"
-                    state="{path: 'detail>/riskLevel', formatter: '.formatRiskState'}"/>
+                    state="{path: 'detail>/riskLevel', formatter: '.formatRiskState'}"
+                    class="sapUiTinyMarginBottom"/>
                 <Label text="Assigned To"/>
-                <Text text="{detail>/assignedTo}"/>
+                <Text text="{= ${detail>/assignedTo} || 'Unassigned' }"/>
             </layout:VerticalLayout>
-            <layout:VerticalLayout>
+            <layout:VerticalLayout class="sapUiMediumMarginEnd sapUiSmallMarginBottom">
                 <Label text="Invoice Amount"/>
                 <ObjectNumber
                     number="{detail>/invoiceAmount}"
                     unit="{detail>/currency}"
-                    emphasized="true"/>
+                    emphasized="true"
+                    class="sapUiTinyMarginBottom"/>
                 <Label text="Supplier"/>
-                <Text text="{detail>/supplierName}"/>
+                <Text text="{= ${detail>/supplierName} || '—' }"/>
             </layout:VerticalLayout>
-            <layout:VerticalLayout>
+            <layout:VerticalLayout class="sapUiMediumMarginEnd sapUiSmallMarginBottom">
                 <Label text="Invoice Date"/>
-                <Text text="{path: 'detail>/invoiceDate', type: 'sap.ui.model.type.Date', formatOptions: {pattern: 'MMM dd, yyyy'}}"/>
+                <Text text="{path: 'detail>/invoiceDate', formatter: '.formatDate'}" class="sapUiTinyMarginBottom"/>
                 <Label text="Created"/>
-                <Text text="{path: 'detail>/createdAt', type: 'sap.ui.model.type.Date', formatOptions: {pattern: 'MMM dd, yyyy HH:mm'}}"/>
+                <Text text="{path: 'detail>/createdAt', formatter: '.formatDateTime'}"/>
             </layout:VerticalLayout>
         </uxap:headerContent>
         

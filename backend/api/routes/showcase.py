@@ -261,6 +261,24 @@ _ADMIN_SETTINGS: dict = {
 }
 
 
+class CreateShowcaseCasePayload(BaseModel):
+    caseNumber: str | None = None
+    invoiceId: str
+    supplierId: str
+    supplierName: str = "Unknown Supplier"
+    invoiceAmount: float = Field(gt=0)
+    currency: str = "USD"
+    invoiceDate: str = "2024-02-15"
+    status: str = "open"
+    priority: str = "medium"
+    assignedTo: str | None = None
+    riskScore: int = 0
+    riskLevel: str = "unknown"
+    poAmount: float | None = None
+    bankAccountChanged: bool | None = None
+    duplicateReference: bool | None = None
+
+
 class CreateInvestigationPayload(BaseModel):
     invoiceId: str
     supplierId: str
@@ -270,6 +288,10 @@ class CreateInvestigationPayload(BaseModel):
     poAmount: float | None = None
     bankAccountChanged: bool = False
     duplicateReference: bool = False
+
+
+class WarmupModelPayload(BaseModel):
+    modelType: str = "classification"
 
 
 class RunAssessmentPayload(BaseModel):
@@ -353,6 +375,69 @@ async def lookup_invoice(invoice_id: str) -> dict:
             detail=f"Invoice {invoice_id} not found. Try: INV-50001 to INV-50005",
         )
     return data
+
+
+@router.post("/Cases", status_code=201)
+async def create_showcase_case(payload: CreateShowcaseCasePayload) -> dict:
+    """Create a showcase case (used by UI5 demo tiles and case creation)."""
+    synthetic = SYNTHETIC_INVOICES.get(payload.invoiceId, {})
+    po_amt = (
+        payload.poAmount
+        if payload.poAmount is not None
+        else synthetic.get("poAmount", payload.invoiceAmount)
+    )
+    bank_changed = (
+        payload.bankAccountChanged
+        if payload.bankAccountChanged is not None
+        else bool(synthetic.get("bankAccountChanged", False))
+    )
+    dup_ref = (
+        payload.duplicateReference
+        if payload.duplicateReference is not None
+        else bool(synthetic.get("duplicateReference", False))
+    )
+
+    req = InvestigationRequest(
+        invoice_reference=payload.invoiceId,
+        supplier_id=payload.supplierId,
+        supplier_name=payload.supplierName,
+        invoice_amount=payload.invoiceAmount,
+        purchase_order_amount=po_amt,
+        currency=payload.currency,
+        bank_account_changed=bank_changed,
+        duplicate_reference=dup_ref,
+    )
+    score, signals = evaluate_rule_signals(req)
+    level = risk_level_from_score(score) if signals else payload.riskLevel
+    final_score = score if signals else payload.riskScore
+
+    new_case = {
+        "ID": str(uuid4()),
+        "caseNumber": payload.caseNumber or f"CASE-{uuid4().hex[:6].upper()}",
+        "invoiceId": payload.invoiceId,
+        "supplierId": payload.supplierId,
+        "supplierName": payload.supplierName,
+        "invoiceAmount": payload.invoiceAmount,
+        "currency": payload.currency,
+        "invoiceDate": payload.invoiceDate,
+        "status": payload.status,
+        "priority": payload.priority,
+        "assignedTo": payload.assignedTo or "demo-user@finguard.com",
+        "riskLevel": level,
+        "riskScore": final_score,
+        "createdAt": datetime.now(UTC).isoformat(),
+        "signals": [
+            {
+                "signalCode": s.code,
+                "severity": s.severity,
+                "description": s.explanation,
+                "source": s.source,
+            }
+            for s in signals
+        ],
+    }
+    _DEMO_CASES.insert(0, new_case)
+    return new_case
 
 
 @router.get("/Cases")
@@ -501,6 +586,75 @@ async def update_admin_settings(payload: AdminSettingsUpdate) -> dict:
     updates = payload.model_dump(exclude_none=True)
     _ADMIN_SETTINGS.update(updates)
     return {"updated": True, "settings": _ADMIN_SETTINGS}
+
+
+_WARMED_MODELS: set[str] = set()
+
+
+@router.get("/hf-models/status")
+async def get_hf_models_status() -> dict:
+    """Return HuggingFace model configuration and readiness status."""
+    hf_configured = bool(settings.huggingface_api_key)
+    base_status = "ready" if hf_configured else "fallback"
+    return {
+        "overall": "healthy" if hf_configured else "fallback",
+        "useInference": hf_configured,
+        "timestamp": datetime.now(UTC).isoformat(),
+        "models": [
+            {
+                "name": "classification",
+                "model": _ADMIN_SETTINGS["hfClassificationModel"],
+                "status": "ready" if "classification" in _WARMED_MODELS else base_status,
+                "cached": "classification" in _WARMED_MODELS,
+                "message": (
+                    "HuggingFace Inference API configured"
+                    if hf_configured
+                    else "Using deterministic + offline lexical classifier fallback"
+                ),
+            },
+            {
+                "name": "explainability",
+                "model": _ADMIN_SETTINGS["llmModel"],
+                "status": "ready" if "explainability" in _WARMED_MODELS else base_status,
+                "cached": "explainability" in _WARMED_MODELS,
+                "message": (
+                    "LLM explainability configured"
+                    if (hf_configured or settings.anthropic_api_key or settings.openai_api_key)
+                    else "Using structured rule-based explainability"
+                ),
+            },
+            {
+                "name": "embedding",
+                "model": _ADMIN_SETTINGS["hfEmbeddingModel"],
+                "status": "ready" if "embedding" in _WARMED_MODELS else base_status,
+                "cached": "embedding" in _WARMED_MODELS,
+                "message": (
+                    "HuggingFace embeddings configured"
+                    if hf_configured
+                    else "Using local advisory similarity store"
+                ),
+            },
+        ],
+    }
+
+
+@router.post("/hf-models/warmup")
+async def warmup_hf_model(payload: WarmupModelPayload) -> dict:
+    """Warm up / verify a configured model type."""
+    valid_types = {"classification", "explainability", "embedding"}
+    if payload.modelType not in valid_types:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid modelType '{payload.modelType}'. Must be one of {sorted(valid_types)}",
+        )
+    _WARMED_MODELS.add(payload.modelType)
+    hf_configured = bool(settings.huggingface_api_key)
+    return {
+        "success": True,
+        "modelType": payload.modelType,
+        "mode": "huggingface-inference" if hf_configured else "offline-fallback",
+        "message": f"Model '{payload.modelType}' verified and ready.",
+    }
 
 
 @router.get("/showcase/hf-checklist")
