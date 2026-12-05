@@ -307,15 +307,9 @@ export HF_SPACE_REPO=your-username/finguard-ai
 - **Storage**: 50GB (sufficient)
 - **Bandwidth**: Generous free allowance
 
-### Upgrade to Persistent Storage (Optional)
+### Database and persistence status
 
-If you need persistent database:
-
-1. Go to Space Settings
-2. Enable "Persistent Storage"
-3. Cost: ~$5/month for 50GB
-
-**Note:** Current demo uses ephemeral storage - database resets on restart
+The current app does **not** persist case or showcase records to a database. Those routes use in-memory stores, so data is cleared when the Space process restarts. PostgreSQL/pgvector schemas and a connection-pool lifecycle are included in the repository, but no case repository connects these routes to PostgreSQL. A Hugging Face Space does not automatically provide a database. For durable data, provision a managed PostgreSQL service, store its URL as a Space Secret, and implement and validate the repository integration. Space persistent storage only preserves files; it does not turn the current in-memory case store into a database.
 
 ## 🆘 Troubleshooting
 

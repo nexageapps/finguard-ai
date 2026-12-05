@@ -1,6 +1,42 @@
 ## SAP S/4HANA Integration Guide
 
-FinGuard AI integrates with SAP S/4HANA via standard OData APIs for read-only access to accounts payable data.
+FinGuard AI has a prototype SAP S/4HANA OData client for read-oriented AP data. It is not yet a complete production integration: OAuth is a placeholder, the agent does not authenticate before its supplier lookup, and arbitrary OData response bodies are not accepted by the assessment endpoint.
+
+## Current data input
+
+No invoice PDF is required or accepted by the current assessment API. Send structured JSON to `POST /api/v1/assessments/` after mapping relevant SAP fields to the `InvestigationRequest` contract. For example:
+
+| FinGuard field | SAP source (typical) |
+|---|---|
+| `invoice_reference` | Supplier invoice document number |
+| `supplier_id` | Supplier number |
+| `supplier_name` | Supplier master name |
+| `invoice_amount` | Invoice gross amount |
+| `purchase_order_amount` | PO total using the same currency and amount basis |
+| `po_number` | Referenced purchase order |
+| `currency` | SAP document currency |
+| `bank_account_changed`, `days_since_bank_change` | Must be derived from authorized supplier master change history |
+| `duplicate_reference` | Must be derived from invoice history or duplicate checks |
+
+The current connector does not derive the bank-change or duplicate indicators automatically. Do not send full supplier bank details when a boolean risk indicator is sufficient. Keep real SAP responses and credentials private; use sanitized samples when preparing mappings in public issues or documentation.
+
+Example request:
+
+```json
+{
+  "invoice_reference": "5100000001",
+  "supplier_id": "1000001",
+  "supplier_name": "Example Supplier",
+  "invoice_amount": 12500.00,
+  "purchase_order_amount": 12000.00,
+  "bank_account_changed": false,
+  "duplicate_reference": false,
+  "po_number": "4500000001",
+  "currency": "USD",
+  "invoice_text": "",
+  "days_since_bank_change": null
+}
+```
 
 ## Architecture
 

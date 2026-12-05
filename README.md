@@ -51,10 +51,6 @@ The application includes a showcase experience using synthetic invoice data. You
 
 > **Demo disclaimer:** Use synthetic data only in public demonstrations. Do not enter real supplier, employee, banking, invoice, or other confidential business information.
 
-![FinGuard AI investigation dashboard](assets/screenshots/finguard-dashboard.png)
-
-*Dashboard preview using synthetic showcase cases.*
-
 > **Model behavior:** Deterministic rules provide the baseline. Hugging Face classification and embedding models, and LLM-backed reasoning, are optional and require the relevant packages, configuration, and credentials. See [docs/HUGGINGFACE_STATUS.md](docs/HUGGINGFACE_STATUS.md) for details.
 
 ---
@@ -102,7 +98,7 @@ The workflow is designed to make the investigation stages explicit and extensibl
 ### Integration and extensibility
 
 - SAP S/4HANA OData client for read-oriented supplier and procurement data access.
-- PostgreSQL with pgvector for relational and vector-search use cases.
+- PostgreSQL and pgvector schema and initialization assets for planned persistence and vector-search deployments.
 - Optional Hugging Face classification and embedding models.
 - Optional LLM-backed reasoning and observability integrations.
 
@@ -131,17 +127,15 @@ flowchart LR
     AUDIT --> RESPONSE["Explainable assessment"]
     RESPONSE --> UI
 
-    SAP["SAP S/4HANA OData<br/>(optional)\n"] -. "configured supplier lookup" .-> VENDOR
-    HF["Hugging Face Inference Providers<br/>(optional)\n"] -. "classification / embeddings / narrative" .-> DETECT
+    SAP["SAP S/4HANA OData<br/>(prototype connector)"] -. "supplier lookup; finish auth and mapping" .-> VENDOR
+    HF["Hugging Face Inference Providers<br/>(optional)"] -. "classification / embeddings / narrative" .-> DETECT
     HF -.-> INTEL
     HF -.-> RISK
-    DB[("PostgreSQL + pgvector<br/>(optional)\n")] -. "configured persistence" .-> API
-
     classDef optional stroke-dasharray: 5 5;
-    class SAP,HF,DB optional;
+    class SAP,HF optional;
 ```
 
-Dashed connections are optional integrations. The default showcase uses synthetic in-memory cases and deterministic fallbacks; it does not require SAP, PostgreSQL, or a Hugging Face token. The deployed FastAPI entry point serves both the UI and API. CAP assets are a separate optional path and are not started by the standard Docker or Hugging Face deployment.
+Dashed connections are optional or partial integrations. The default showcase uses synthetic in-memory cases and deterministic fallbacks; it does not require SAP or a Hugging Face token. PostgreSQL and pgvector assets exist in the repository, but the standard case and showcase routes are not backed by them. The SAP OData client is a prototype: authentication is not completed, and raw SAP responses are not automatically mapped into assessment requests. The deployed FastAPI entry point serves both the UI and API. CAP assets are a separate optional path and are not started by the standard Docker or Hugging Face deployment.
 
 ### Technology stack
 
@@ -152,8 +146,8 @@ Dashed connections are optional integrations. The default showcase uses syntheti
 | Agent orchestration | LangGraph, LangChain | Multi-step investigation workflow |
 | Fraud detection | Python rules, optional scikit-learn | Rule evaluation and ML scoring |
 | LLM integration | LangChain provider integrations | Optional reasoning and narrative generation |
-| Database | PostgreSQL 16 | Application and investigation data |
-| Vector search | pgvector | Similarity search over intelligence content |
+| Database assets | PostgreSQL 16, pgvector | Prepared schemas and initialization scripts; not yet wired to the standard case routes |
+| Advisory similarity | In-memory advisory index | Hugging Face embeddings when configured, deterministic hash vectors otherwise |
 | SAP connectivity | OData client, OAuth2 | Read-oriented SAP data access |
 | Containerization | Docker | Local and hosted deployment |
 
@@ -238,7 +232,7 @@ Open the following URLs:
 
 ### Run with Docker
 
-The repository includes a Dockerfile and Docker Compose configuration.
+The repository includes a Dockerfile and Docker Compose configuration. Compose starts PostgreSQL for development, but the current case and showcase routes use in-memory storage and do not persist to that database.
 
 ```bash
 docker compose up --build
@@ -305,6 +299,28 @@ The API is served by FastAPI. Interactive request and response schemas are avail
 | GET | `/api/v1/cases/` | List fraud cases with status, risk level, and pagination filters |
 | POST | `/api/v1/cases/` | Create a fraud case and run the LangGraph investigation workflow |
 | GET | `/api/v1/cases/{case_id}` | Retrieve a fraud case by UUID |
+
+### Structured SAP input (no PDF upload)
+
+The assessment endpoint accepts JSON fields rather than PDF files or arbitrary SAP response objects. A SAP adapter or caller must map the relevant fields into the FinGuard request contract. For example, supplier invoice and purchase order API responses can be mapped to `invoice_reference`, `supplier_id`, `invoice_amount`, `purchase_order_amount`, `po_number`, and `currency`; bank-change and duplicate indicators must be derived from SAP history or controls and supplied as booleans. Use matching amount basis and currency when comparing invoice and PO totals.
+
+```json
+{
+  "invoice_reference": "5100000001",
+  "supplier_id": "1000001",
+  "supplier_name": "Example Supplier",
+  "invoice_amount": 12500.00,
+  "purchase_order_amount": 12000.00,
+  "bank_account_changed": false,
+  "duplicate_reference": false,
+  "po_number": "4500000001",
+  "currency": "USD",
+  "invoice_text": "",
+  "days_since_bank_change": null
+}
+```
+
+Cases are currently held in process memory, including on Hugging Face Spaces, and disappear when the process restarts. The repository's PostgreSQL/pgvector files do not create a connected database automatically. Durable storage requires an external database plus repository and route integration; enabling Space persistent storage alone does not wire these routes to a database. Keep raw SAP responses and credentials out of public issues, screenshots, and commits; share only sanitized examples when building a field mapping.
 | GET / POST | `/api/v1/Cases` | List or create showcase investigation cases for the UI5 app |
 | POST | `/api/v1/createInvestigation` | Create a new showcase investigation case from invoice inputs |
 | GET | `/api/v1/lookupInvoice/{invoice_id}` | Look up a synthetic invoice (`INV-50001` to `INV-50005`) |
@@ -358,6 +374,7 @@ finguard-ai/
 │   └── services/            # Detection and vector-search services
 ├── tests/                   # Automated tests
 ├── docs/                    # Architecture and technical guides
+├── assets/screenshots/      # README UI preview
 ├── archive/                 # Historical files; not used at runtime
 ├── Dockerfile
 ├── docker-compose.yml
