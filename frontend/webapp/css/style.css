@@ -131,7 +131,7 @@ html, body, #content {
 
 /* Demo Tiles - Enhanced */
 .demoTile {
-    min-height: 11rem;
+    min-height: 13rem !important;
     border: 2px solid var(--sapGroup_ContentBorderColor);
     border-radius: 1rem;
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
@@ -139,7 +139,7 @@ html, body, #content {
     background: linear-gradient(135deg, var(--sapTile_Background) 0%, var(--sapBackgroundColor) 100%);
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
     position: relative;
-    overflow: hidden;
+    overflow: visible !important;
 }
 
 .demoTile::before {
@@ -511,13 +511,37 @@ html {
     display: block !important;
 }
 
-/* Ensure text in tiles is not truncated */
+/* Ensure text in tiles is not truncated - ENHANCED */
 .demoTile .sapMText,
-.kpiTile .sapMText {
+.kpiTile .sapMText,
+.demoTile .sapMTileContent .sapMText,
+.demoTile .sapUiVBox .sapMText,
+.demoTile .sapMFlexBox .sapMText {
     white-space: normal !important;
     word-wrap: break-word !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    display: block !important;
     text-align: center;
-    line-height: 1.4;
+    line-height: 1.4 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    padding: 0.25rem 0.5rem !important;
+}
+
+/* Fix specific tile content containers */
+.demoTile .sapMTileContent,
+.demoTile .sapUiVBox,
+.demoTile .sapMFlexBox {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow: visible !important;
+}
+
+/* Fix icon container alignment */
+.demoTile .sapUiIcon {
+    display: block !important;
+    margin: 0.5rem auto !important;
 }
 
 /* Fix MessageStrip text truncation */
