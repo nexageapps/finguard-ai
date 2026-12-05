@@ -18,9 +18,9 @@ COPY infra ./infra
 COPY frontend ./frontend
 
 # Safe defaults for the public Hugging Face demo Space
-ENV APP_ENV=demo LLM_PROVIDER=offline API_HOST=0.0.0.0 API_PORT=7860 DATABASE_URL=
+ENV APP_ENV=demo LLM_PROVIDER=offline API_HOST=0.0.0.0 API_PORT=7860 DATABASE_URL= HF_HOME=/app/.cache/huggingface
 
-RUN pip install --no-cache-dir ".[agents,db]"
+RUN pip install --no-cache-dir --extra-index-url https://download.pytorch.org/whl/cpu ".[agents,db,local-hf]"
 
 EXPOSE 7860
 CMD ["uvicorn", "backend.main:app", "--host", "0.0.0.0", "--port", "7860"]

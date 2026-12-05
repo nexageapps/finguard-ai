@@ -90,8 +90,9 @@ The workflow is designed to make the investigation stages explicit and extensibl
 ### SAP-oriented user experience
 
 - SAP UI5 application using Fiori design principles.
-- Dashboard, case detail, and settings navigation.
-- Responsive layouts and semantic risk indicators.
+- Dashboard with KPI overview tiles and an Object Page Filter bar (search, status, risk level, and priority).
+- Case detail view with explainability cards, agent trace, and risk breakdown.
+- Administration & Settings page with local low-MB Hugging Face model download/caching, scoring governance, and system health.
 - API-backed application structure.
 
 ### Integration and extensibility
@@ -210,10 +211,10 @@ Install the API, agent, database, and development dependencies:
 make install
 ```
 
-Or install the required groups directly:
+Or install the required groups directly (include `local-hf` to download and run low-MB Hugging Face models locally):
 
 ```bash
-pip install -e ".[agents,db,dev]"
+pip install -e ".[agents,db,local-hf,dev]"
 ```
 
 ### 4. Configure environment variables
@@ -303,9 +304,14 @@ The API is served by FastAPI. Interactive request and response schemas are avail
 | GET | `/health` | Service health check |
 | POST | `/api/v1/assessments/demo` | Run a deterministic demo assessment |
 | POST | `/api/v1/assessments/` | Run the LangGraph investigation workflow |
-| GET | `/api/v1/cases/` | Case listing route (implementation pending) |
-| POST | `/api/v1/cases/` | Case creation route (implementation pending) |
-| GET | `/api/v1/cases/{case_id}` | Case retrieval route (implementation pending) |
+| GET | `/api/v1/cases/` | List fraud cases with status, risk level, and pagination filters |
+| POST | `/api/v1/cases/` | Create a fraud case and run the LangGraph investigation workflow |
+| GET | `/api/v1/cases/{case_id}` | Retrieve a fraud case by UUID |
+| GET / POST | `/api/v1/Cases` | List or create showcase investigation cases for the UI5 app |
+| POST | `/api/v1/runAssessment` | Run a full showcase assessment and store explainability findings |
+| GET | `/api/v1/hf-models/status` | Inspect Hugging Face / local model cache status |
+| POST | `/api/v1/hf-models/download` | Download and activate a low-MB classification or embedding model locally |
+| POST | `/api/v1/hf-models/warmup` | Verify / warm up a configured model |
 
 ### Example: demo assessment
 

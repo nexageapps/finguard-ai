@@ -19,6 +19,7 @@ dependencies = [
 
 [project.optional-dependencies]
 agents = ["langchain>=0.3,<2", "langgraph>=0.2,<2", "langchain-anthropic>=0.1,<1"]
+local-hf = ["huggingface_hub>=0.25,<1", "transformers>=4.44,<5", "torch>=2.3,<3"]
 ui = ["gradio>=5.0,<6.0"]
 ml = ["scikit-learn>=1.5,<2", "pandas>=2.2,<4"]
 ocr = ["paddleocr>=2.8"]
