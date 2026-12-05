@@ -28,8 +28,8 @@ class Settings(BaseSettings):
     sap_timeout: int = 30
     
     # LLM Configuration
-    llm_provider: str = "anthropic"
-    llm_model: str = "claude-3-5-sonnet-20241022"
+    llm_provider: str = "huggingface"
+    llm_model: str = "meta-llama/Llama-3.1-8B-Instruct:fastest"
     openai_api_key: str = ""
     anthropic_api_key: str = ""
 

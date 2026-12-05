@@ -158,6 +158,7 @@ def test_settings_update_and_validation() -> None:
         json={
             "hfClassificationModel": "microsoft/deberta-v3-small",
             "hfEmbeddingModel": "thenlper/gte-small",
+            "llmProvider": "offline",
             "llmModel": "microsoft/Phi-3-mini-4k-instruct",
             "fusionAlpha": 0.7,
             "highRiskThreshold": 75,
@@ -169,6 +170,7 @@ def test_settings_update_and_validation() -> None:
     updated = put_resp.json()["settings"]
     assert updated["hfClassificationModel"] == "microsoft/deberta-v3-small"
     assert updated["hfEmbeddingModel"] == "thenlper/gte-small"
+    assert updated["llmProvider"] == "offline"
     assert updated["llmModel"] == "microsoft/Phi-3-mini-4k-instruct"
     assert updated["fusionAlpha"] == 0.7
     assert updated["humanReviewRequired"] is False

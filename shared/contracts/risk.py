@@ -77,6 +77,8 @@ class RiskAssessment(BaseModel):
     intel_matches: list[IntelMatch] = Field(default_factory=list)
     recommendation: str
     reasoning: str | None = None
+    explanation_provider: str = "deterministic"
+    explanation_model: str = "rule-based"
     audit_trail: list[AuditEvent] = Field(default_factory=list)
     decision_boundary: str = (
         "Triage assistance only. A qualified human reviewer must determine the outcome."

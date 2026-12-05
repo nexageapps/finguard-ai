@@ -338,6 +338,8 @@ def _findings_from_assessment(case_item: dict, result: dict) -> dict:
             "riskLevel": assessment.risk_level,
             "backend": ml_info.backend if ml_info else "langgraph-orchestrator",
             "model": ml_info.model_name if ml_info else "langgraph-hybrid-v1",
+            "explanationProvider": assessment.explanation_provider,
+            "explanationModel": assessment.explanation_model,
             "decisionBoundary": assessment.decision_boundary,
         },
         "vendorVerification": {
@@ -591,6 +593,10 @@ async def update_admin_settings(payload: AdminSettingsUpdate) -> dict:
         settings.hf_classification_model = updates["hfClassificationModel"]
     if "hfEmbeddingModel" in updates:
         settings.hf_embedding_model = updates["hfEmbeddingModel"]
+    if "llmProvider" in updates:
+        settings.llm_provider = updates["llmProvider"]
+    if "llmModel" in updates:
+        settings.llm_model = updates["llmModel"]
     return {"updated": True, "settings": _ADMIN_SETTINGS}
 
 
@@ -647,6 +653,11 @@ async def get_hf_models_status() -> dict:
     cls_ready = cls_local or "classification" in _WARMED_MODELS
     emb_ready = emb_local or "embedding" in _WARMED_MODELS
 
+    explanation_ready = (
+        (settings.llm_provider in {"huggingface", "hf", "hf-inference"} and hf_configured)
+        or (settings.llm_provider == "anthropic" and bool(settings.anthropic_api_key))
+    )
+
     return {
         "overall": "healthy" if (hf_configured or cls_local or emb_local) else "fallback",
         "useInference": hf_configured,
@@ -673,12 +684,12 @@ async def get_hf_models_status() -> dict:
             {
                 "name": "explainability",
                 "model": llm_model,
-                "status": "ready" if "explainability" in _WARMED_MODELS else base_status,
-                "cached": "explainability" in _WARMED_MODELS,
+                "status": "ready" if explanation_ready else "fallback",
+                "cached": explanation_ready,
                 "localCached": False,
                 "message": (
-                    "LLM explainability configured"
-                    if (hf_configured or settings.anthropic_api_key or settings.openai_api_key)
+                    f"{settings.llm_provider.title()} narrative provider configured"
+                    if explanation_ready
                     else "Using structured rule-based explainability"
                 ),
             },

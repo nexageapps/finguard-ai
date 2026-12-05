@@ -281,8 +281,8 @@ FinGuard AI reads configuration from environment variables. Start with `.env.exa
 | `SAP_BASE_URL` | SAP S/4HANA OData base URL |
 | `SAP_CLIENT_ID` | SAP OAuth client ID |
 | `SAP_CLIENT_SECRET` | SAP OAuth client secret |
-| `LLM_PROVIDER` | LLM provider selection |
-| `LLM_MODEL` | Model identifier |
+| `LLM_PROVIDER` | Narrative provider: `huggingface`, `anthropic`, or `offline` |
+| `LLM_MODEL` | Narrative model (default: `meta-llama/Llama-3.1-8B-Instruct:fastest`) |
 | `ANTHROPIC_API_KEY` | Optional Anthropic API key |
 | `OPENAI_API_KEY` | Optional OpenAI API key |
 | `HUGGINGFACE_API_KEY` | Optional Hugging Face API token |
@@ -292,6 +292,8 @@ FinGuard AI reads configuration from environment variables. Start with `.env.exa
 | `LANGSMITH_API_KEY` | Optional LangSmith API key |
 
 Do not commit `.env` files, tokens, private keys, or production credentials. Use your hosting platform's secret-management facility for deployed environments.
+
+When Hugging Face narrative generation is enabled, the app sends minimized assessment evidence (signals, model cues, and advisory summaries) to the configured inference provider. It excludes invoice and supplier identifiers and raw invoice text. The narrative never changes the deterministic risk score. Hugging Face Inference Providers may route requests to third-party providers; review the provider's terms and account pricing before using sensitive business data.
 
 ---
 

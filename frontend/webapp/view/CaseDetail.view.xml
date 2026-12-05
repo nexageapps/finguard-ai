@@ -117,8 +117,18 @@
                                     </Panel>
                                     
                                     <!-- ML/AI Analysis Card -->
-                                    <Panel headerText="AI Analysis Summary" class="sapUiResponsiveMargin">
+                                    <Panel headerText="Narrative &amp; Model Evidence" class="sapUiResponsiveMargin finguardExplainabilityCard">
                                         <VBox class="sapUiSmallMargin">
+                                            <Label text="Explanation source"/>
+                                            <ObjectStatus
+                                                text="{= ${detail>/explainability/summary/explanationProvider} === 'huggingface' ? 'Hugging Face Inference' : ${detail>/explainability/summary/explanationProvider} || 'Deterministic' }"
+                                                state="{= ${detail>/explainability/summary/explanationProvider} === 'huggingface' ? 'Success' : 'Information' }"
+                                                icon="sap-icon://machine"
+                                                class="sapUiTinyMarginBottom"/>
+
+                                            <Label text="Narrative model"/>
+                                            <Text text="{= ${detail>/explainability/summary/explanationModel} || 'Rule-based fallback' }" class="sapUiTinyMarginBottom"/>
+
                                             <Label text="Assessment Type"/>
                                             <Text text="{detail>/explainability/summary/backend}" class="sapUiTinyMarginBottom"/>
                                             

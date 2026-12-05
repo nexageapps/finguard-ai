@@ -13,7 +13,7 @@ sap.ui.define([
                 hfClassificationModel: "ProsusAI/finbert",
                 hfEmbeddingModel: "BAAI/bge-small-en-v1.5",
                 llmProvider: "huggingface",
-                llmModel: "meta-llama/Llama-3.2-3B-Instruct",
+                llmModel: "meta-llama/Llama-3.1-8B-Instruct:fastest",
                 fusionAlpha: 0.65,
                 highRiskThreshold: 70,
                 mediumRiskThreshold: 40,
@@ -67,7 +67,9 @@ sap.ui.define([
             
             // Update default model based on provider
             if (sSelectedKey === "huggingface") {
-                oModel.setProperty("/llmModel", "meta-llama/Llama-3.2-3B-Instruct");
+                oModel.setProperty("/llmModel", "meta-llama/Llama-3.1-8B-Instruct:fastest");
+            } else if (sSelectedKey === "anthropic") {
+                oModel.setProperty("/llmModel", "claude-3-5-sonnet-20241022");
             } else {
                 oModel.setProperty("/llmModel", "offline-fallback");
             }

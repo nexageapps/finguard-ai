@@ -3,6 +3,9 @@
 import httpx
 
 from ai.agents.detect.classifier import FraudTextClassifier
+from ai.agents.risk.agent import run_risk_agent
+from backend.core.config import settings
+from shared.contracts.risk import InvestigationRequest, RiskSignal
 from shared.services.vectorstore import AdvisoryStore
 
 
@@ -40,6 +43,68 @@ def test_hf_inference_api_response_parsing() -> None:
     assert res.backend == "huggingface-inference-api"
     assert res.fraud_probability == 0.87
     assert res.label == "suspicious"
+
+
+def test_hf_explainability_uses_minimized_evidence(monkeypatch) -> None:
+    monkeypatch.setattr(settings, "llm_provider", "huggingface")
+    monkeypatch.setattr(settings, "llm_model", "meta-llama/Llama-3.1-8B-Instruct:fastest")
+    monkeypatch.setattr(settings, "huggingface_api_key", "hf_test")
+    captured: dict = {}
+
+    def fake_post(url: str, headers: dict, json: dict, timeout: float) -> httpx.Response:
+        captured["url"] = url
+        captured["headers"] = headers
+        captured["payload"] = json
+        return httpx.Response(
+            200,
+            json={
+                "choices": [
+                    {
+                        "message": {
+                            "content": (
+                                '{"reasoning":"A bank change needs independent verification.",'
+                                '"recommendation":"Verify the change using a trusted contact."}'
+                            )
+                        }
+                    }
+                ]
+            },
+            request=httpx.Request("POST", url),
+        )
+
+    monkeypatch.setattr("ai.agents.risk.agent.httpx.post", fake_post)
+    request = InvestigationRequest(
+        invoice_reference="PRIVATE-INVOICE-73",
+        supplier_id="PRIVATE-SUPPLIER-19",
+        invoice_amount=15000,
+        purchase_order_amount=15000,
+        invoice_text="PRIVATE RAW INVOICE NOTES",
+    )
+    assessment, _ = run_risk_agent(
+        request=request,
+        rule_score=50,
+        signals=[
+            RiskSignal(
+                code="BANK_CHANGE_REQUIRES_VERIFICATION",
+                severity="high",
+                explanation="A bank-detail change requires independent verification.",
+            )
+        ],
+        ml_score=None,
+        intel_matches=[],
+        prior_audit=[],
+    )
+
+    evidence_text = captured["payload"]["messages"][1]["content"]
+    assert captured["url"] == "https://router.huggingface.co/v1/chat/completions"
+    assert captured["headers"]["Authorization"] == "Bearer hf_test"
+    assert "PRIVATE-INVOICE-73" not in evidence_text
+    assert "PRIVATE-SUPPLIER-19" not in evidence_text
+    assert "PRIVATE RAW INVOICE NOTES" not in evidence_text
+    assert assessment.explanation_provider == "huggingface"
+    assert assessment.explanation_model == settings.llm_model
+    assert assessment.score == 50
+    assert "independent verification" in assessment.reasoning
 
 
 def test_advisory_store_retrieves_relevant_bec_guidance() -> None:

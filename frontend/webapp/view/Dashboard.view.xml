@@ -44,6 +44,16 @@
                         </uxap:snappedHeading>
                     </uxap:ObjectPageDynamicHeaderTitle>
                 </uxap:headerTitle>
+
+                <uxap:headerContent>
+                    <HBox class="finguardDashboardIntro" alignItems="Center" wrap="Wrap">
+                        <core:Icon src="sap-icon://shield" size="1.5rem" class="sapUiSmallMarginEnd"/>
+                        <VBox>
+                            <ObjectStatus text="Human review required" state="Information" icon="sap-icon://person-placeholder"/>
+                            <Text text="Prioritize open high-risk cases, then review the evidence behind each score."/>
+                        </VBox>
+                    </HBox>
+                </uxap:headerContent>
                 
                 <!-- Sections -->
                 <uxap:sections>

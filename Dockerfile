@@ -18,7 +18,7 @@ COPY infra ./infra
 COPY frontend ./frontend
 
 # Safe defaults for the public Hugging Face demo Space
-ENV APP_ENV=demo LLM_PROVIDER=offline API_HOST=0.0.0.0 API_PORT=7860 DATABASE_URL= HF_HOME=/app/.cache/huggingface
+ENV APP_ENV=demo LLM_PROVIDER=huggingface LLM_MODEL=meta-llama/Llama-3.1-8B-Instruct:fastest API_HOST=0.0.0.0 API_PORT=7860 DATABASE_URL= HF_HOME=/app/.cache/huggingface
 
 RUN pip install --no-cache-dir --extra-index-url https://download.pytorch.org/whl/cpu ".[agents,db,local-hf]"
 

@@ -39,6 +39,34 @@ html, body, #content {
     width: 100%;
 }
 
+.finguardDashboardIntro {
+    width: 100%;
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--sapInformationBorderColor);
+    border-radius: 0.75rem;
+    background: var(--sapInformationBackground);
+}
+
+.finguardDashboardIntro > .sapUiIcon {
+    color: var(--sapInformationColor);
+}
+
+.finguardDashboardIntro .sapMText {
+    margin-top: 0.25rem;
+    color: var(--sapContent_LabelColor);
+}
+
+.finguardExplainabilityCard {
+    border-inline-start: 0.25rem solid var(--sapInformationColor);
+}
+
+.finguardExplainabilityCard .sapMLabel {
+    color: var(--sapContent_LabelColor);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
 .finguardTableToolbar {
     min-height: 4rem;
     padding: 0.75rem 1.25rem;

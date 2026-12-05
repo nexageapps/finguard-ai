@@ -47,7 +47,7 @@
                         
                         <VBox class="sapUiSmallMargin">
                             <Panel headerText="Hugging Face Model Configuration" expandable="false">
-                                <l:Grid defaultSpan="L4 M6 S12" class="sapUiSmallMarginTop">
+                                    <l:Grid defaultSpan="XL3 L6 M6 S12" hSpacing="1" vSpacing="1" class="sapUiSmallMarginTop">
                                     <VBox>
                                         <Label text="Classification Model" class="sapUiTinyMarginBottom"/>
                                         <Text text="For fraud detection and risk scoring" class="sapUiTinyMarginBottom"/>
@@ -84,15 +84,29 @@
                                             selectedKey="{settings>/llmModel}"
                                             selectionChange=".onModelChange"
                                             width="100%">
-                                            <core:Item key="nvidia/Llama-3.1-Nemotron-70B-Instruct-HF" text="Nemotron 70B (Best Quality)"/>
-                                            <core:Item key="meta-llama/Llama-3.2-3B-Instruct" text="Llama 3.2 3B (Fast)"/>
-                                            <core:Item key="microsoft/Phi-3-mini-4k-instruct" text="Phi-3 Mini (Compact)"/>
+                                            <core:Item key="meta-llama/Llama-3.1-8B-Instruct:fastest" text="Llama 3.1 8B · HF Inference (Recommended)"/>
+                                            <core:Item key="claude-3-5-sonnet-20241022" text="Claude 3.5 Sonnet · Anthropic"/>
+                                            <core:Item key="offline-fallback" text="Rule-based fallback"/>
                                         </ComboBox>
+                                    </VBox>
+
+                                    <VBox>
+                                        <Label text="Narrative Provider" class="sapUiTinyMarginBottom"/>
+                                        <Text text="Choose how the evidence summary is generated" class="sapUiTinyMarginBottom"/>
+                                        <Select
+                                            id="narrativeProviderSelect"
+                                            selectedKey="{settings>/llmProvider}"
+                                            change=".onProviderChange"
+                                            width="100%">
+                                            <core:Item key="huggingface" text="Hugging Face Inference"/>
+                                            <core:Item key="anthropic" text="Anthropic"/>
+                                            <core:Item key="offline" text="Deterministic only"/>
+                                        </Select>
                                     </VBox>
                                 </l:Grid>
                                 
                                 <MessageStrip
-                                    text="Models use free HuggingFace Inference API. First request loads the model (20-30s). Use the warm-up buttons below to cache models on HuggingFace servers."
+                                    text="Hugging Face inference requires a token with Inference Providers access. Provider pricing and latency depend on your account and selected route. When enabled, only risk signals, model cues and public advisory summaries are sent; invoice and supplier identifiers and raw invoice text are excluded."
                                     type="Information"
                                     showIcon="true"
                                     class="sapUiSmallMarginTop"/>
@@ -218,12 +232,12 @@
                                     </VBox>
 
                                     <VBox class="finguardSettingCard">
-                                        <Label text="LLM Provider (Anthropic)"/>
+                                        <Label text="Narrative provider"/>
                                         <ObjectStatus
-                                            text="{= ${settings>/secretsStatus/anthropicConfigured} ? 'Configured' : 'Offline Rule Explainability' }"
-                                            state="{= ${settings>/secretsStatus/anthropicConfigured} ? 'Success' : 'None' }"
-                                            icon="{= ${settings>/secretsStatus/anthropicConfigured} ? 'sap-icon://sys-enter-2' : 'sap-icon://information' }"/>
-                                        <Text text="Used for deep narrative risk reasoning" class="sapUiTinyMarginTop"/>
+                                            text="{= ${settings>/llmProvider} === 'huggingface' ? (${settings>/secretsStatus/huggingfaceConfigured} ? 'Hugging Face ready' : 'Hugging Face token required') : ${settings>/llmProvider} === 'anthropic' ? (${settings>/secretsStatus/anthropicConfigured} ? 'Anthropic ready' : 'Anthropic key required') : 'Deterministic explanations'}"
+                                            state="{= (${settings>/llmProvider} === 'huggingface' &amp;&amp; ${settings>/secretsStatus/huggingfaceConfigured}) || (${settings>/llmProvider} === 'anthropic' &amp;&amp; ${settings>/secretsStatus/anthropicConfigured}) ? 'Success' : 'Information' }"
+                                            icon="{= ${settings>/llmProvider} === 'offline' ? 'sap-icon://information' : 'sap-icon://machine' }"/>
+                                        <Text text="Generated explanations never change the deterministic risk score." class="sapUiTinyMarginTop"/>
                                     </VBox>
 
                                     <VBox class="finguardSettingCard">
