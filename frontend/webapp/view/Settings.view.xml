@@ -56,9 +56,9 @@
                                             selectedKey="{settings>/hfClassificationModel}"
                                             selectionChange=".onModelChange"
                                             width="100%">
-                                            <core:Item key="ProsusAI/finbert" text="FinBERT (Recommended)"/>
-                                            <core:Item key="distilbert-base-uncased" text="DistilBERT (Fast)"/>
-                                            <core:Item key="microsoft/deberta-v3-small" text="DeBERTa v3 (Efficient)"/>
+                                            <core:Item key="ProsusAI/finbert" text="FinBERT (~440 MB · Recommended)"/>
+                                            <core:Item key="distilbert-base-uncased" text="DistilBERT (~260 MB · Fast)"/>
+                                            <core:Item key="microsoft/deberta-v3-small" text="DeBERTa v3 Small (~140 MB · Low MB)"/>
                                         </ComboBox>
                                     </VBox>
                                     
@@ -70,9 +70,9 @@
                                             selectedKey="{settings>/hfEmbeddingModel}"
                                             selectionChange=".onModelChange"
                                             width="100%">
-                                            <core:Item key="BAAI/bge-small-en-v1.5" text="BGE Small (Recommended)"/>
-                                            <core:Item key="sentence-transformers/all-MiniLM-L6-v2" text="MiniLM (Popular)"/>
-                                            <core:Item key="thenlper/gte-small" text="GTE Small (Efficient)"/>
+                                            <core:Item key="BAAI/bge-small-en-v1.5" text="BGE Small (~130 MB · Recommended)"/>
+                                            <core:Item key="sentence-transformers/all-MiniLM-L6-v2" text="MiniLM (~90 MB · Popular)"/>
+                                            <core:Item key="thenlper/gte-small" text="GTE Small (~67 MB · Lowest MB)"/>
                                         </ComboBox>
                                     </VBox>
                                     
@@ -98,91 +98,135 @@
                                     class="sapUiSmallMarginTop"/>
                             </Panel>
 
-                            <!-- Model Status & Cache Section -->
-                            <Panel headerText="Model Status &amp; Warm-Up" expandable="true" expanded="true" class="sapUiSmallMarginTop">
-                                <l:Grid defaultSpan="L4 M6 S12" class="sapUiSmallMarginTop">
+                            <!-- Model Status & Local Cache Section -->
+                            <Panel headerText="Model Status, Local Cache &amp; Warm-Up" expandable="true" expanded="true" class="sapUiSmallMarginTop">
+                                <headerToolbar>
+                                    <OverflowToolbar>
+                                        <Title text="Model Status, Local Cache &amp; Warm-Up"/>
+                                        <ToolbarSpacer/>
+                                        <Button
+                                            text="Download Low-MB Models"
+                                            icon="sap-icon://download-from-cloud"
+                                            type="Emphasized"
+                                            press=".onDownloadAllLocal"/>
+                                    </OverflowToolbar>
+                                </headerToolbar>
+                                <l:Grid defaultSpan="L4 M6 S12" hSpacing="1" vSpacing="1" class="sapUiSmallMarginTop">
                                     <!-- Classification Model Status -->
-                                    <VBox class="sapUiSmallMarginBottom">
+                                    <VBox class="finguardSettingCard">
                                         <HBox justifyContent="SpaceBetween" alignItems="Center">
-                                            <Label text="FinBERT Classification"/>
+                                            <Title text="Classification Model" level="H5"/>
                                             <ObjectStatus
                                                 text="{settings>/hfModelStatus/classificationStatus}"
                                                 state="{= ${settings>/hfModelStatus/classificationStatus} === 'ready' ? 'Success' : ${settings>/hfModelStatus/classificationStatus} === 'loading' ? 'Warning' : 'None' }"
                                                 icon="{= ${settings>/hfModelStatus/classificationStatus} === 'ready' ? 'sap-icon://sys-enter-2' : ${settings>/hfModelStatus/classificationStatus} === 'loading' ? 'sap-icon://pending' : 'sap-icon://information' }"/>
                                         </HBox>
-                                        <Text 
-                                            text="{= ${settings>/hfModelStatus/classificationCached} ? 'Model cached and ready' : 'Not cached (first load: 20-30s)' }"
+                                        <Text text="{settings>/hfClassificationModel}" class="sapUiTinyMarginTop"/>
+                                        <Text
+                                            text="{= ${settings>/hfModelStatus/classificationMessage} || (${settings>/hfModelStatus/classificationCached} ? 'Downloaded / cached and ready' : 'Not cached locally') }"
                                             class="sapUiTinyMarginTop"/>
-                                        <Button
-                                            text="Warm Up Now"
-                                            icon="sap-icon://upload-to-cloud"
-                                            type="Ghost"
-                                            press=".onWarmUpModel('classification')"
-                                            class="sapUiTinyMarginTop"/>
+                                        <HBox class="sapUiSmallMarginTop" wrap="Wrap">
+                                            <Button
+                                                text="Download &amp; Use Locally"
+                                                icon="sap-icon://download-from-cloud"
+                                                type="Emphasized"
+                                                press=".onDownloadModel('classification')"
+                                                class="sapUiTinyMarginEnd"/>
+                                            <Button
+                                                text="Warm Up"
+                                                icon="sap-icon://upload-to-cloud"
+                                                type="Ghost"
+                                                press=".onWarmUpModel('classification')"/>
+                                        </HBox>
                                     </VBox>
 
                                     <!-- Explainability Model Status -->
-                                    <VBox class="sapUiSmallMarginBottom">
+                                    <VBox class="finguardSettingCard">
                                         <HBox justifyContent="SpaceBetween" alignItems="Center">
-                                            <Label text="Nemotron Explainability"/>
+                                            <Title text="Explainability LLM" level="H5"/>
                                             <ObjectStatus
                                                 text="{settings>/hfModelStatus/explainabilityStatus}"
                                                 state="{= ${settings>/hfModelStatus/explainabilityStatus} === 'ready' ? 'Success' : ${settings>/hfModelStatus/explainabilityStatus} === 'loading' ? 'Warning' : 'None' }"
                                                 icon="{= ${settings>/hfModelStatus/explainabilityStatus} === 'ready' ? 'sap-icon://sys-enter-2' : ${settings>/hfModelStatus/explainabilityStatus} === 'loading' ? 'sap-icon://pending' : 'sap-icon://information' }"/>
                                         </HBox>
-                                        <Text 
-                                            text="{= ${settings>/hfModelStatus/explainabilityCached} ? 'Model cached and ready' : 'Not cached (first load: 20-30s)' }"
+                                        <Text text="{settings>/llmModel}" class="sapUiTinyMarginTop"/>
+                                        <Text
+                                            text="{= ${settings>/hfModelStatus/explainabilityMessage} || 'API / structured rule-based explainability (3B-70B LLMs run remotely)' }"
                                             class="sapUiTinyMarginTop"/>
-                                        <Button
-                                            text="Warm Up Now"
-                                            icon="sap-icon://upload-to-cloud"
-                                            type="Ghost"
-                                            press=".onWarmUpModel('explainability')"
-                                            class="sapUiTinyMarginTop"/>
+                                        <HBox class="sapUiSmallMarginTop" wrap="Wrap">
+                                            <Button
+                                                text="Warm Up"
+                                                icon="sap-icon://upload-to-cloud"
+                                                type="Ghost"
+                                                press=".onWarmUpModel('explainability')"/>
+                                        </HBox>
                                     </VBox>
 
                                     <!-- Embedding Model Status -->
-                                    <VBox class="sapUiSmallMarginBottom">
+                                    <VBox class="finguardSettingCard">
                                         <HBox justifyContent="SpaceBetween" alignItems="Center">
-                                            <Label text="BGE Embeddings"/>
+                                            <Title text="Embedding Model" level="H5"/>
                                             <ObjectStatus
                                                 text="{settings>/hfModelStatus/embeddingStatus}"
                                                 state="{= ${settings>/hfModelStatus/embeddingStatus} === 'ready' ? 'Success' : ${settings>/hfModelStatus/embeddingStatus} === 'loading' ? 'Warning' : 'None' }"
                                                 icon="{= ${settings>/hfModelStatus/embeddingStatus} === 'ready' ? 'sap-icon://sys-enter-2' : ${settings>/hfModelStatus/embeddingStatus} === 'loading' ? 'sap-icon://pending' : 'sap-icon://information' }"/>
                                         </HBox>
-                                        <Text 
-                                            text="{= ${settings>/hfModelStatus/embeddingCached} ? 'Model cached and ready' : 'Not cached (first load: 20-30s)' }"
+                                        <Text text="{settings>/hfEmbeddingModel}" class="sapUiTinyMarginTop"/>
+                                        <Text
+                                            text="{= ${settings>/hfModelStatus/embeddingMessage} || (${settings>/hfModelStatus/embeddingCached} ? 'Downloaded / cached and ready' : 'Not cached locally') }"
                                             class="sapUiTinyMarginTop"/>
-                                        <Button
-                                            text="Warm Up Now"
-                                            icon="sap-icon://upload-to-cloud"
-                                            type="Ghost"
-                                            press=".onWarmUpModel('embedding')"
-                                            class="sapUiTinyMarginTop"/>
+                                        <HBox class="sapUiSmallMarginTop" wrap="Wrap">
+                                            <Button
+                                                text="Download &amp; Use Locally"
+                                                icon="sap-icon://download-from-cloud"
+                                                type="Emphasized"
+                                                press=".onDownloadModel('embedding')"
+                                                class="sapUiTinyMarginEnd"/>
+                                            <Button
+                                                text="Warm Up"
+                                                icon="sap-icon://upload-to-cloud"
+                                                type="Ghost"
+                                                press=".onWarmUpModel('embedding')"/>
+                                        </HBox>
                                     </VBox>
                                 </l:Grid>
 
                                 <MessageStrip
-                                    visible="{= ${settings>/hfModelStatus/useInference} }"
-                                    text="Using free HuggingFace Inference API without authentication. For faster response times, add HUGGINGFACE_API_KEY to your environment."
+                                    visible="{= !${settings>/secretsStatus/huggingfaceConfigured} &amp;&amp; !${settings>/hfModelStatus/classificationLocalCached} }"
+                                    text="No HUGGINGFACE_API_KEY configured. Click 'Download &amp; Use Locally' to store a low-MB model in the hosted app, or add HUGGINGFACE_API_KEY to your environment."
                                     type="Information"
+                                    showIcon="true"
+                                    class="sapUiSmallMarginTop"/>
+                                <MessageStrip
+                                    visible="{= !!${settings>/hfModelStatus/classificationLocalCached} }"
+                                    text="{= 'Local model cache active at: ' + (${settings>/hfModelStatus/cacheDir} || '~/.cache/huggingface/finguard') }"
+                                    type="Success"
                                     showIcon="true"
                                     class="sapUiSmallMarginTop"/>
                             </Panel>
 
                             <!-- API Keys Status -->
-                            <Panel headerText="API Configuration Status" expandable="true" class="sapUiSmallMarginTop">
-                                <l:Grid defaultSpan="L6 M6 S12" class="sapUiSmallMarginTop">
-                                    <VBox>
+                            <Panel headerText="API &amp; Integration Status" expandable="true" class="sapUiSmallMarginTop">
+                                <l:Grid defaultSpan="L4 M6 S12" hSpacing="1" vSpacing="1" class="sapUiSmallMarginTop">
+                                    <VBox class="finguardSettingCard">
                                         <Label text="HuggingFace API Key"/>
                                         <ObjectStatus
-                                            text="{= ${settings>/secretsStatus/huggingfaceConfigured} ? 'Configured' : 'Using Free Inference' }"
+                                            text="{= ${settings>/secretsStatus/huggingfaceConfigured} ? 'Configured' : 'Not Set (Local / Fallback)' }"
                                             state="{= ${settings>/secretsStatus/huggingfaceConfigured} ? 'Success' : 'None' }"
                                             icon="{= ${settings>/secretsStatus/huggingfaceConfigured} ? 'sap-icon://sys-enter-2' : 'sap-icon://information' }"/>
-                                        <Text text="Optional - improves response speed" class="sapUiTinyMarginTop"/>
+                                        <Text text="Optional — local low-MB models work without a key" class="sapUiTinyMarginTop"/>
                                     </VBox>
 
-                                    <VBox>
+                                    <VBox class="finguardSettingCard">
+                                        <Label text="LLM Provider (Anthropic)"/>
+                                        <ObjectStatus
+                                            text="{= ${settings>/secretsStatus/anthropicConfigured} ? 'Configured' : 'Offline Rule Explainability' }"
+                                            state="{= ${settings>/secretsStatus/anthropicConfigured} ? 'Success' : 'None' }"
+                                            icon="{= ${settings>/secretsStatus/anthropicConfigured} ? 'sap-icon://sys-enter-2' : 'sap-icon://information' }"/>
+                                        <Text text="Used for deep narrative risk reasoning" class="sapUiTinyMarginTop"/>
+                                    </VBox>
+
+                                    <VBox class="finguardSettingCard">
                                         <Label text="SAP S/4HANA Connection"/>
                                         <ObjectStatus
                                             text="{= ${settings>/secretsStatus/sapConfigured} ? 'Connected' : 'Using Synthetic Data' }"

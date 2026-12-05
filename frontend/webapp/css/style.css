@@ -666,7 +666,16 @@ html {
     max-width: 100% !important;
 }
 
-/* Fix Settings page label visibility */
+/* Settings page model status cards */
+.finguardSettingCard {
+    background: var(--sapTile_Background, #ffffff);
+    border: 1px solid var(--sapGroup_ContentBorderColor, #d9d9d9);
+    border-radius: 0.75rem;
+    padding: 1rem 1.25rem;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+}
+
+/* Settings page label visibility */
 .finguardSettings .sapUiGrid .sapMLabel {
     display: block;
     width: 100%;

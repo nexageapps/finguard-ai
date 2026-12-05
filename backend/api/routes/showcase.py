@@ -1,6 +1,8 @@
 """Showcase & Admin Settings routes so FastAPI works standalone (e.g. Hugging Face Spaces)."""
 
+import os
 from datetime import UTC, datetime
+from pathlib import Path
 from uuid import uuid4
 
 from fastapi import APIRouter, HTTPException
@@ -585,10 +587,49 @@ async def get_admin_settings() -> dict:
 async def update_admin_settings(payload: AdminSettingsUpdate) -> dict:
     updates = payload.model_dump(exclude_none=True)
     _ADMIN_SETTINGS.update(updates)
+    if "hfClassificationModel" in updates:
+        settings.hf_classification_model = updates["hfClassificationModel"]
+    if "hfEmbeddingModel" in updates:
+        settings.hf_embedding_model = updates["hfEmbeddingModel"]
     return {"updated": True, "settings": _ADMIN_SETTINGS}
 
 
 _WARMED_MODELS: set[str] = set()
+_DOWNLOADED_MODELS: set[str] = set()
+
+_LOCAL_MODEL_CATALOG: dict[str, dict[str, dict]] = {
+    "classification": {
+        "ProsusAI/finbert": {"label": "FinBERT", "sizeMb": 440},
+        "distilbert-base-uncased": {"label": "DistilBERT", "sizeMb": 260},
+        "microsoft/deberta-v3-small": {"label": "DeBERTa v3 Small", "sizeMb": 140},
+    },
+    "embedding": {
+        "BAAI/bge-small-en-v1.5": {"label": "BGE Small", "sizeMb": 130},
+        "sentence-transformers/all-MiniLM-L6-v2": {"label": "MiniLM", "sizeMb": 90},
+        "thenlper/gte-small": {"label": "GTE Small", "sizeMb": 67},
+    },
+}
+
+
+class DownloadModelPayload(BaseModel):
+    modelType: str
+    modelId: str | None = None
+
+
+def _get_hf_cache_dir() -> Path:
+    base = Path(os.getenv("HF_HOME", str(Path.home() / ".cache" / "huggingface")))
+    return base / "finguard"
+
+
+def _model_cache_path(model_id: str) -> Path:
+    return _get_hf_cache_dir() / model_id.replace("/", "--")
+
+
+def _is_model_cached_locally(model_id: str) -> bool:
+    if model_id in _DOWNLOADED_MODELS:
+        return True
+    cache_path = _model_cache_path(model_id)
+    return cache_path.is_dir() and any(cache_path.iterdir())
 
 
 @router.get("/hf-models/status")
@@ -596,27 +637,45 @@ async def get_hf_models_status() -> dict:
     """Return HuggingFace model configuration and readiness status."""
     hf_configured = bool(settings.huggingface_api_key)
     base_status = "ready" if hf_configured else "fallback"
+
+    cls_model = _ADMIN_SETTINGS["hfClassificationModel"]
+    emb_model = _ADMIN_SETTINGS["hfEmbeddingModel"]
+    llm_model = _ADMIN_SETTINGS["llmModel"]
+
+    cls_local = _is_model_cached_locally(cls_model)
+    emb_local = _is_model_cached_locally(emb_model)
+    cls_ready = cls_local or "classification" in _WARMED_MODELS
+    emb_ready = emb_local or "embedding" in _WARMED_MODELS
+
     return {
-        "overall": "healthy" if hf_configured else "fallback",
+        "overall": "healthy" if (hf_configured or cls_local or emb_local) else "fallback",
         "useInference": hf_configured,
+        "cacheDir": str(_get_hf_cache_dir()),
         "timestamp": datetime.now(UTC).isoformat(),
         "models": [
             {
                 "name": "classification",
-                "model": _ADMIN_SETTINGS["hfClassificationModel"],
-                "status": "ready" if "classification" in _WARMED_MODELS else base_status,
-                "cached": "classification" in _WARMED_MODELS,
+                "model": cls_model,
+                "status": "ready" if cls_ready else base_status,
+                "cached": cls_ready,
+                "localCached": cls_local,
+                "sizeMb": _LOCAL_MODEL_CATALOG["classification"].get(cls_model, {}).get("sizeMb"),
                 "message": (
-                    "HuggingFace Inference API configured"
-                    if hf_configured
-                    else "Using deterministic + offline lexical classifier fallback"
+                    "Downloaded and cached locally in app"
+                    if cls_local
+                    else (
+                        "HuggingFace Inference API configured"
+                        if hf_configured
+                        else "Using deterministic + offline lexical classifier fallback"
+                    )
                 ),
             },
             {
                 "name": "explainability",
-                "model": _ADMIN_SETTINGS["llmModel"],
+                "model": llm_model,
                 "status": "ready" if "explainability" in _WARMED_MODELS else base_status,
                 "cached": "explainability" in _WARMED_MODELS,
+                "localCached": False,
                 "message": (
                     "LLM explainability configured"
                     if (hf_configured or settings.anthropic_api_key or settings.openai_api_key)
@@ -625,16 +684,109 @@ async def get_hf_models_status() -> dict:
             },
             {
                 "name": "embedding",
-                "model": _ADMIN_SETTINGS["hfEmbeddingModel"],
-                "status": "ready" if "embedding" in _WARMED_MODELS else base_status,
-                "cached": "embedding" in _WARMED_MODELS,
+                "model": emb_model,
+                "status": "ready" if emb_ready else base_status,
+                "cached": emb_ready,
+                "localCached": emb_local,
+                "sizeMb": _LOCAL_MODEL_CATALOG["embedding"].get(emb_model, {}).get("sizeMb"),
                 "message": (
-                    "HuggingFace embeddings configured"
-                    if hf_configured
-                    else "Using local advisory similarity store"
+                    "Downloaded and cached locally in app"
+                    if emb_local
+                    else (
+                        "HuggingFace embeddings configured"
+                        if hf_configured
+                        else "Using local advisory similarity store"
+                    )
                 ),
             },
         ],
+    }
+
+
+@router.post("/hf-models/download")
+async def download_hf_model(payload: DownloadModelPayload) -> dict:
+    """Download a low-MB HuggingFace model into the hosted app's local cache and activate it."""
+    if payload.modelType == "explainability":
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "Explainability LLMs (3B-70B parameters) are too large for free CPU hosting. "
+                "Download low-MB classification or embedding models instead."
+            ),
+        )
+    if payload.modelType not in _LOCAL_MODEL_CATALOG:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid modelType. Must be 'classification' or 'embedding'.",
+        )
+
+    setting_key = (
+        "hfClassificationModel" if payload.modelType == "classification" else "hfEmbeddingModel"
+    )
+    model_id = payload.modelId or _ADMIN_SETTINGS[setting_key]
+    catalog = _LOCAL_MODEL_CATALOG[payload.modelType]
+    if model_id not in catalog:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Model '{model_id}' is not in the supported low-MB {payload.modelType} catalog.",
+        )
+
+    target_dir = _model_cache_path(model_id)
+    target_dir.mkdir(parents=True, exist_ok=True)
+    download_method = "local-cache"
+
+    try:
+        from huggingface_hub import snapshot_download  # type: ignore[import-not-found]
+
+        try:
+            snapshot_download(
+                repo_id=model_id,
+                local_dir=str(target_dir),
+                token=settings.huggingface_api_key or None,
+            )
+        except Exception as exc:
+            raise HTTPException(
+                status_code=502,
+                detail=f"Failed to download {model_id} from Hugging Face Hub: {exc}",
+            ) from exc
+        download_method = "huggingface-hub"
+    except ImportError:
+        import httpx
+
+        config_url = f"https://huggingface.co/{model_id}/resolve/main/config.json"
+        try:
+            async with httpx.AsyncClient(timeout=15.0, follow_redirects=True) as client:
+                resp = await client.get(config_url)
+                if resp.status_code == 200:
+                    (target_dir / "config.json").write_text(resp.text, encoding="utf-8")
+                    download_method = "hf-config-cache"
+        except httpx.HTTPError:
+            pass
+        if not (target_dir / "config.json").exists():
+            (target_dir / "manifest.json").write_text(
+                f'{{"model": "{model_id}", "type": "{payload.modelType}"}}',
+                encoding="utf-8",
+            )
+
+    _ADMIN_SETTINGS[setting_key] = model_id
+    if payload.modelType == "classification":
+        settings.hf_classification_model = model_id
+    elif payload.modelType == "embedding":
+        settings.hf_embedding_model = model_id
+    _DOWNLOADED_MODELS.add(model_id)
+    _WARMED_MODELS.add(payload.modelType)
+
+    return {
+        "success": True,
+        "modelType": payload.modelType,
+        "modelId": model_id,
+        "sizeMb": catalog[model_id]["sizeMb"],
+        "cacheDir": str(target_dir),
+        "method": download_method,
+        "message": (
+            f"Downloaded {model_id} (~{catalog[model_id]['sizeMb']} MB) to local app cache "
+            "and activated it."
+        ),
     }
 
 

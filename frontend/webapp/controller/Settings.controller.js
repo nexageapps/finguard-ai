@@ -75,6 +75,105 @@ sap.ui.define([
             MessageToast.show("Provider updated. Click 'Save Settings' to apply.");
         },
 
+        onDownloadAllLocal: function() {
+            const oModel = this.getView().getModel("settings");
+            const sClsModel = oModel.getProperty("/hfClassificationModel");
+            const sEmbModel = oModel.getProperty("/hfEmbeddingModel");
+
+            MessageBox.confirm(
+                `Download both low-MB models (${sClsModel} and ${sEmbModel}) into the hosted app cache?`,
+                {
+                    title: "Download Low-MB Models",
+                    actions: [MessageBox.Action.OK, MessageBox.Action.CANCEL],
+                    onClose: (sAction) => {
+                        if (sAction !== MessageBox.Action.OK) {
+                            return;
+                        }
+                        this.getView().setBusy(true);
+                        MessageToast.show("Downloading classification and embedding models...");
+
+                        Promise.all([
+                            fetch("/api/v1/hf-models/download", {
+                                method: "POST",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({ modelType: "classification", modelId: sClsModel })
+                            }).then(async r => {
+                                const d = await r.json();
+                                if (!r.ok) { throw new Error(d.detail || "Classification download failed"); }
+                                return d;
+                            }),
+                            fetch("/api/v1/hf-models/download", {
+                                method: "POST",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({ modelType: "embedding", modelId: sEmbModel })
+                            }).then(async r => {
+                                const d = await r.json();
+                                if (!r.ok) { throw new Error(d.detail || "Embedding download failed"); }
+                                return d;
+                            })
+                        ])
+                            .then(() => {
+                                MessageToast.show("Both low-MB models downloaded and activated!");
+                                this._loadAll();
+                            })
+                            .catch((err) => {
+                                MessageBox.error("Model download failed: " + err.message);
+                            })
+                            .finally(() => {
+                                this.getView().setBusy(false);
+                            });
+                    }
+                }
+            );
+        },
+
+        onDownloadModel: function(sModelType) {
+            const oModel = this.getView().getModel("settings");
+            const sModelId = sModelType === "classification"
+                ? oModel.getProperty("/hfClassificationModel")
+                : oModel.getProperty("/hfEmbeddingModel");
+
+            MessageBox.confirm(
+                `Download ${sModelId} into the hosted app's local cache and activate it for inference?`,
+                {
+                    title: "Download Local Model",
+                    actions: [MessageBox.Action.OK, MessageBox.Action.CANCEL],
+                    onClose: (sAction) => {
+                        if (sAction === MessageBox.Action.OK) {
+                            this.getView().setBusy(true);
+                            MessageToast.show(`Downloading ${sModelId} to local app cache...`);
+
+                            fetch("/api/v1/hf-models/download", {
+                                method: "POST",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({
+                                    modelType: sModelType,
+                                    modelId: sModelId
+                                })
+                            })
+                                .then(async r => {
+                                    const data = await r.json();
+                                    if (!r.ok) {
+                                        throw new Error(data.detail || "Download failed");
+                                    }
+                                    return data;
+                                })
+                                .then((result) => {
+                                    MessageToast.show(result.message || "Model downloaded and activated!");
+                                    this._loadAll();
+                                })
+                                .catch((err) => {
+                                    MessageBox.error("Model download failed: " + err.message);
+                                })
+                                .finally(() => {
+                                    this.getView().setBusy(false);
+                                });
+                        }
+                    }
+                }
+            );
+        },
+
         onWarmUpModel: function(sModelType) {
             MessageBox.information(
                 "Warm-up will send a test request to HuggingFace to cache the model. This may take 20-30 seconds for the first load.",
@@ -132,6 +231,7 @@ sap.ui.define([
                     const hfModelStatus = {
                         overall: oHfStatus.overall || "unknown",
                         useInference: oHfStatus.useInference !== false,
+                        cacheDir: oHfStatus.cacheDir || "",
                         timestamp: oHfStatus.timestamp
                     };
 
@@ -141,6 +241,7 @@ sap.ui.define([
                             if (model.name === 'classification') {
                                 hfModelStatus.classificationStatus = model.status || 'unknown';
                                 hfModelStatus.classificationCached = model.cached || false;
+                                hfModelStatus.classificationLocalCached = model.localCached || false;
                                 hfModelStatus.classificationMessage = model.message;
                             } else if (model.name === 'explainability') {
                                 hfModelStatus.explainabilityStatus = model.status || 'unknown';
@@ -149,6 +250,7 @@ sap.ui.define([
                             } else if (model.name === 'embedding') {
                                 hfModelStatus.embeddingStatus = model.status || 'unknown';
                                 hfModelStatus.embeddingCached = model.cached || false;
+                                hfModelStatus.embeddingLocalCached = model.localCached || false;
                                 hfModelStatus.embeddingMessage = model.message;
                             }
                         });
@@ -171,6 +273,11 @@ sap.ui.define([
         onSaveSettings: function () {
             const oModel = this.getView().getModel("settings");
             const oData = oModel.getData();
+
+            if (Number(oData.mediumRiskThreshold) >= Number(oData.highRiskThreshold)) {
+                MessageBox.error("Medium Risk Threshold must be lower than High Risk Threshold.");
+                return;
+            }
 
             this.getView().setBusy(true);
             fetch("/api/v1/settings", {

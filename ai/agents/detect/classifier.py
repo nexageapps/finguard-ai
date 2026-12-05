@@ -2,8 +2,10 @@
 
 import logging
 import math
+import os
 import re
 from collections.abc import Callable
+from pathlib import Path
 
 import httpx
 
@@ -67,6 +69,12 @@ class FraudTextClassifier:
                 matched_cues=[],
             )
 
+        local_dir = self._local_model_dir()
+        if local_dir is not None:
+            local_result = self._score_via_local_transformers(cleaned, model_ref=str(local_dir))
+            if local_result is not None:
+                return local_result
+
         if self.api_key:
             hf_result = self._score_via_hf_api(cleaned)
             if hf_result is not None:
@@ -78,8 +86,15 @@ class FraudTextClassifier:
 
         return self._score_offline_logistic(cleaned)
 
+    def _local_model_dir(self) -> Path | None:
+        base = Path(os.getenv("HF_HOME", str(Path.home() / ".cache" / "huggingface")))
+        candidate = base / "finguard" / self.model_name.replace("/", "--")
+        if candidate.is_dir() and any(candidate.iterdir()):
+            return candidate
+        return None
+
     def _score_via_hf_api(self, text: str) -> MLSignalScore | None:
-        url = f"https://api-inference.huggingface.co/models/{self.model_name}"
+        url = f"https://router.huggingface.co/hf-inference/models/{self.model_name}"
         headers = {"Authorization": f"Bearer {self.api_key}"}
         try:
             if self._post_fn is not None:
@@ -121,11 +136,16 @@ class FraudTextClassifier:
             return max(0.0, min(1.0, 1.0 - scores_by_label["positive"]))
         return max(scores_by_label.values(), default=0.0)
 
-    def _score_via_local_transformers(self, text: str) -> MLSignalScore | None:
+    def _score_via_local_transformers(
+        self,
+        text: str,
+        model_ref: str | None = None,
+    ) -> MLSignalScore | None:
         try:  # pragma: no cover - optional heavy dependency
             from transformers import pipeline
 
-            clf = pipeline("text-classification", model=self.model_name, top_k=None)
+            target = model_ref or self.model_name
+            clf = pipeline("text-classification", model=target, top_k=None)
             output = clf(text[:512])
             prob = self._extract_hf_risk_probability(output)
             return MLSignalScore(

@@ -161,3 +161,53 @@ def test_showcase_demo_case_and_hf_models_endpoints() -> None:
         json={"modelType": "unknown"},
     )
     assert bad_warmup.status_code == 400
+
+
+def test_hf_model_local_download_and_status(tmp_path, monkeypatch) -> None:
+    from pathlib import Path
+
+    import huggingface_hub
+
+    from backend.api.routes.showcase import _DOWNLOADED_MODELS, _WARMED_MODELS
+
+    _DOWNLOADED_MODELS.clear()
+    _WARMED_MODELS.clear()
+    monkeypatch.setenv("HF_HOME", str(tmp_path))
+
+    def _fake_snapshot_download(repo_id: str, local_dir: str, token: str | None = None) -> str:
+        Path(local_dir).mkdir(parents=True, exist_ok=True)
+        (Path(local_dir) / "config.json").write_text(f'{{"_name_or_path": "{repo_id}"}}')
+        return local_dir
+
+    monkeypatch.setattr(huggingface_hub, "snapshot_download", _fake_snapshot_download)
+
+    dl_cls = client.post(
+        "/api/v1/hf-models/download",
+        json={"modelType": "classification", "modelId": "microsoft/deberta-v3-small"},
+    )
+    assert dl_cls.status_code == 200
+    body = dl_cls.json()
+    assert body["success"] is True
+    assert body["modelId"] == "microsoft/deberta-v3-small"
+    assert body["sizeMb"] == 140
+
+    dl_emb = client.post(
+        "/api/v1/hf-models/download",
+        json={"modelType": "embedding", "modelId": "thenlper/gte-small"},
+    )
+    assert dl_emb.status_code == 200
+    assert dl_emb.json()["sizeMb"] == 67
+
+    dl_llm = client.post(
+        "/api/v1/hf-models/download",
+        json={"modelType": "explainability"},
+    )
+    assert dl_llm.status_code == 400
+
+    status_resp = client.get("/api/v1/hf-models/status")
+    assert status_resp.status_code == 200
+    models = {m["name"]: m for m in status_resp.json()["models"]}
+    assert models["classification"]["localCached"] is True
+    assert models["classification"]["status"] == "ready"
+    assert models["embedding"]["localCached"] is True
+    assert models["embedding"]["status"] == "ready"
