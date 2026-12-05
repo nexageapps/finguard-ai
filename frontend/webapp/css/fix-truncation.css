@@ -1,0 +1,122 @@
+/* EMERGENCY FIX: Text Truncation Override - Load LAST */
+/* This file contains nuclear CSS rules to force text wrapping everywhere */
+
+/* Global wildcard - override everything */
+* {
+    text-overflow: clip !important;
+}
+
+/* Force all text elements */
+.sapMLabel,
+.sapMText,
+.sapMObjectStatus,
+.sapMObjectNumber,
+.sapMTitle,
+label,
+span,
+p,
+div {
+    white-space: normal !important;
+    word-wrap: break-word !important;
+    overflow-wrap: break-word !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+}
+
+/* ObjectPage header - MAXIMUM FORCE */
+.sapUxAPObjectPageHeaderContent,
+.sapUxAPObjectPageHeaderContent * {
+    white-space: normal !important;
+    word-wrap: break-word !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    max-width: 100% !important;
+}
+
+.sapUxAPObjectPageHeaderContent .sapUiVlt {
+    width: auto !important;
+    min-width: 250px !important;
+    max-width: none !important;
+    flex: 1 !important;
+}
+
+/* Demo tiles - MAXIMUM HEIGHT AND VISIBILITY */
+.demoTile,
+.demoTile *,
+.sapMGenericTile,
+.sapMGenericTile * {
+    white-space: normal !important;
+    word-wrap: break-word !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+}
+
+.demoTile {
+    min-height: 16rem !important;
+    height: auto !important;
+}
+
+.demoTile .sapMTileContent {
+    min-height: 11rem !important;
+    height: auto !important;
+    padding: 1.5rem !important;
+    overflow: visible !important;
+}
+
+.demoTile .sapMText {
+    font-size: 0.875rem !important;
+    line-height: 1.6 !important;
+    padding: 0.5rem !important;
+    height: auto !important;
+    min-height: 3rem !important;
+}
+
+.demoTile .sapUiVBox {
+    min-height: 9rem !important;
+    padding: 0.5rem !important;
+}
+
+/* KPI tiles */
+.kpiTile {
+    min-height: 14rem !important;
+}
+
+.kpiTile .sapMText {
+    white-space: normal !important;
+    word-wrap: break-word !important;
+}
+
+/* ALL containers */
+.sapUiVBox,
+.sapUiHBox,
+.sapMFlexBox,
+.sapUiVlt,
+.sapMVBox,
+.sapMHBox,
+div[class*="Box"],
+div[class*="Layout"] {
+    overflow: visible !important;
+    max-width: none !important;
+}
+
+/* Settings page */
+.finguardSettings,
+.finguardSettings * {
+    white-space: normal !important;
+    word-wrap: break-word !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+}
+
+/* Remove ANY ellipsis */
+[style*="text-overflow: ellipsis"] {
+    text-overflow: clip !important;
+}
+
+[style*="white-space: nowrap"] {
+    white-space: normal !important;
+}
+
+[style*="overflow: hidden"] {
+    overflow: visible !important;
+}

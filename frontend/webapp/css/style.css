@@ -172,6 +172,13 @@ html, body, #content {
 
 .demoTile .sapMGTContent {
     padding: 1.5rem;
+    overflow: visible !important;
+}
+
+.demoTile .sapMTileContent {
+    overflow: visible !important;
+    height: auto !important;
+    min-height: 8rem !important;
 }
 
 .demoTile .sapMGTHdrTxt {
@@ -179,11 +186,15 @@ html, body, #content {
     font-size: 1rem;
     color: var(--sapTile_TitleTextColor);
     margin-bottom: 0.25rem;
+    white-space: normal !important;
+    overflow: visible !important;
 }
 
 .demoTile .sapMGTSubHdrTxt {
     font-size: 0.875rem;
     color: var(--sapContent_LabelColor);
+    white-space: normal !important;
+    overflow: visible !important;
 }
 
 /* KPI Tiles - Premium look */
@@ -474,6 +485,73 @@ html {
     }
 }
 
+/* MAXIMUM PRIORITY: Override ALL SAP UI5 text truncation - NUCLEAR OPTION */
+* {
+    text-overflow: clip !important;
+}
+
+.sapMLabel,
+.sapMText,
+.sapUiFormElementLbl,
+.sapMObjectStatus,
+.sapMObjectNumber,
+.sapMTitle,
+.sapUxAPObjectPageHeaderObjectTitle,
+.sapMObjectIdentifierTitle,
+.sapMObjectIdentifierText {
+    white-space: normal !important;
+    word-wrap: break-word !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    max-width: none !important;
+}
+
+/* Force all text elements to wrap */
+.sapMLabel *,
+.sapMText *,
+.sapMObjectStatus * {
+    white-space: normal !important;
+    word-wrap: break-word !important;
+    text-overflow: clip !important;
+}
+
+/* Ensure containers don't clip content - MAXIMUM PRIORITY */
+.sapUiVBox,
+.sapUiHBox,
+.sapMFlexBox,
+.sapUiVlt,
+.sapUiHLayout,
+.sapUiLayout,
+.sapMVBox,
+.sapMHBox {
+    overflow: visible !important;
+    max-width: none !important;
+    width: auto !important;
+}
+
+/* GLOBAL FIX: Prevent ALL text truncation across the entire app */
+.sapMLabel,
+.sapMText,
+.sapUiFormElementLbl,
+.sapMObjectStatus,
+.sapMObjectNumber,
+.sapMTitle {
+    white-space: normal !important;
+    word-wrap: break-word !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+}
+
+/* Ensure containers don't clip content */
+.sapUiVBox,
+.sapUiHBox,
+.sapMFlexBox,
+.sapUiVlt,
+.sapUiHLayout,
+.sapUiLayout {
+    overflow: visible !important;
+}
+
 /* Fix text truncation issues */
 .sapMLabel,
 .sapUiFormElementLbl {
@@ -488,6 +566,94 @@ html {
     max-width: none !important;
     white-space: normal !important;
     word-wrap: break-word !important;
+}
+
+/* Fix ObjectPage header text truncation - ULTRA HIGH PRIORITY */
+.sapUxAPObjectPageHeaderContent,
+.sapUxAPObjectPageHeaderContent *,
+.sapUxAPObjectPageHeaderContent .sapUiVlt,
+.sapUxAPObjectPageHeaderContent .sapUiVlt *,
+.sapUxAPObjectPageHeaderContent .sapMLabel,
+.sapUxAPObjectPageHeaderContent .sapMText,
+.sapUxAPObjectPageHeaderContent .sapMObjectStatus,
+.sapUxAPObjectPageHeaderContent .sapMObjectStatus * {
+    white-space: normal !important;
+    word-wrap: break-word !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    max-width: none !important;
+}
+
+/* Remove width constraints from header VerticalLayout */
+.sapUxAPObjectPageHeaderContent .sapUiVlt,
+.sapUxAPObjectPageHeaderContent > .sapUiVlt {
+    width: auto !important;
+    min-width: 200px !important;
+    max-width: none !important;
+    overflow: visible !important;
+    flex-grow: 1 !important;
+}
+
+/* Increase header content spacing */
+.sapUxAPObjectPageHeaderContent {
+    padding: 1.5rem !important;
+    overflow: visible !important;
+    gap: 2rem !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+}
+
+/* Fix all labels and text in detail pages - MAXIMUM SPECIFICITY */
+.sapUxAPObjectPageHeaderContent .sapUiVlt,
+.sapUxAPObjectPageHeaderContent .sapMLabel,
+.sapUxAPObjectPageHeaderContent .sapMText,
+.sapUxAPObjectPageHeaderContent .sapMObjectStatus {
+    white-space: normal !important;
+    word-wrap: break-word !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    max-width: none !important;
+    width: auto !important;
+}
+
+/* Fix VerticalLayout in ObjectPage header */
+.sapUxAPObjectPageHeaderContent .sapUiVlt {
+    width: auto !important;
+    min-width: 150px !important;
+    max-width: 300px !important;
+    overflow: visible !important;
+}
+
+/* Fix ObjectPage header content spacing */
+.sapUxAPObjectPageHeaderContent {
+    padding: 1rem !important;
+    overflow: visible !important;
+}
+
+/* Fix all labels and text in detail pages */
+.finguardObjectPage .sapMLabel,
+.finguardObjectPage .sapMText,
+.finguardObjectPage .sapUiVBox .sapMLabel,
+.finguardObjectPage .sapUiVBox .sapMText {
+    white-space: normal !important;
+    word-wrap: break-word !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+}
+
+/* Fix Panel content text */
+.finguardPanel .sapMLabel,
+.finguardPanel .sapMText,
+.sapMPanel .sapMLabel,
+.sapMPanel .sapMText {
+    white-space: normal !important;
+    word-wrap: break-word !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    max-width: 100% !important;
 }
 
 /* Fix Settings page label visibility */
@@ -511,37 +677,53 @@ html {
     display: block !important;
 }
 
-/* Ensure text in tiles is not truncated - ENHANCED */
+/* Ensure text in tiles is not truncated - COMPREHENSIVE FIX */
 .demoTile .sapMText,
 .kpiTile .sapMText,
 .demoTile .sapMTileContent .sapMText,
 .demoTile .sapUiVBox .sapMText,
-.demoTile .sapMFlexBox .sapMText {
+.demoTile .sapMFlexBox .sapMText,
+.demoTile .sapMTileContent,
+.demoTile .sapUiVBox,
+.demoTile .sapMFlexBox,
+.sapMGenericTile .sapMText {
     white-space: normal !important;
     word-wrap: break-word !important;
     overflow: visible !important;
     text-overflow: clip !important;
     display: block !important;
     text-align: center;
-    line-height: 1.4 !important;
+    line-height: 1.5 !important;
     max-width: 100% !important;
     width: 100% !important;
     padding: 0.25rem 0.5rem !important;
+    height: auto !important;
 }
 
 /* Fix specific tile content containers */
 .demoTile .sapMTileContent,
 .demoTile .sapUiVBox,
-.demoTile .sapMFlexBox {
+.demoTile .sapMFlexBox,
+.sapMGenericTile .sapMTileContent {
     width: 100% !important;
     max-width: 100% !important;
     overflow: visible !important;
+    height: auto !important;
+    min-height: 8rem !important;
 }
 
 /* Fix icon container alignment */
 .demoTile .sapUiIcon {
     display: block !important;
-    margin: 0.5rem auto !important;
+    margin: 0.75rem auto 0.5rem !important;
+}
+
+/* Target SAP UI5 inner content specifically */
+.sapMGT .sapMTileContent,
+.sapMGT .sapMTileContent * {
+    overflow: visible !important;
+    text-overflow: clip !important;
+    white-space: normal !important;
 }
 
 /* Fix MessageStrip text truncation */

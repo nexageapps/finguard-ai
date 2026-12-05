@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Text Truncation Fix Test</title>
+    <script src="./js/fix-text-truncation.js"></script>
+    <style>
+        .test-box {
+            width: 200px;
+            border: 1px solid #ccc;
+            padding: 10px;
+            margin: 10px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+    </style>
+</head>
+<body>
+    <h1>Text Truncation Fix Test</h1>
+    <p>If the JavaScript is working, the text below should wrap (not truncate):</p>
+    
+    <div class="test-box">
+        This is a very long text that would normally be truncated with ellipsis
+    </div>
+    
+    <div class="test-box">
+        Supplier changed bank account within 30 days
+    </div>
+    
+    <button onclick="fixAllTextTruncation()">Manually Fix Text</button>
+    
+    <script>
+        setTimeout(() => {
+            console.log('Test: Checking if fix was applied...');
+            const boxes = document.querySelectorAll('.test-box');
+            boxes.forEach(box => {
+                const style = window.getComputedStyle(                const style = window.getComputedStyle(.whiteSpace, 'Overflow:', style.overflow);
+            });
+        }, 2000);
+    </script>
+</body>
+</html>
