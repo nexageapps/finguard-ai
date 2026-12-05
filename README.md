@@ -342,7 +342,8 @@ finguard-ai/
 ├── backend/
 │   ├── api/routes/          # FastAPI route handlers
 │   ├── core/                # Configuration and database lifecycle
-│   └── srv/                 # SAP CAP service assets
+│   ├── srv/                 # SAP CAP service assets
+│   └── server.js            # Optional Node.js/CAP server
 ├── frontend/
 │   └── webapp/              # SAP UI5 application
 │       ├── view/            # XML views
@@ -359,9 +360,11 @@ finguard-ai/
 │   └── services/            # Detection and vector-search services
 ├── tests/                   # Automated tests
 ├── docs/                    # Architecture and technical guides
+├── archive/                 # Historical files; not used at runtime
 ├── Dockerfile
 ├── docker-compose.yml
 ├── Makefile
+├── SECURITY.md              # Vulnerability reporting and data handling
 └── pyproject.toml
 ```
 
@@ -443,7 +446,7 @@ FinGuard AI is a reference implementation. It must be reviewed and adapted befor
 - Treat model output as decision support, not proof of fraud.
 - Require qualified human review before taking financial or supplier actions.
 
-For vulnerability reporting, see [SECURITY.md](docs/guides/SECURITY.md).
+For vulnerability reporting, see [SECURITY.md](SECURITY.md).
 
 ---
 

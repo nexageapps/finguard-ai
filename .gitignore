@@ -1,9 +1,13 @@
 # Environment & Credentials
-.env
-.env.local
-.env.production
+.env*
+!.env.example
+.envrc
 *.pem
 *.key
+*.p12
+*.pfx
+secrets/
+credentials/
 
 # Python
 .venv/
@@ -48,6 +52,7 @@ backend/db/data/*.csv.backup
 *.log
 app.log
 logs/
+archive/logs/
 
 # SAP CAP
 .cdsrc-private.json
