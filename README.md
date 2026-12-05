@@ -51,6 +51,10 @@ The application includes a showcase experience using synthetic invoice data. You
 
 > **Demo disclaimer:** Use synthetic data only in public demonstrations. Do not enter real supplier, employee, banking, invoice, or other confidential business information.
 
+![FinGuard AI investigation dashboard](assets/screenshots/finguard-dashboard.png)
+
+*Dashboard preview using synthetic showcase cases.*
+
 > **Model behavior:** Deterministic rules provide the baseline. Hugging Face classification and embedding models, and LLM-backed reasoning, are optional and require the relevant packages, configuration, and credentials. See [docs/HUGGINGFACE_STATUS.md](docs/HUGGINGFACE_STATUS.md) for details.
 
 ---
@@ -109,43 +113,35 @@ The workflow is designed to make the investigation stages explicit and extensibl
 FinGuard AI is organized into a UI layer, API layer, agent orchestration layer, integration middleware, and data services.
 
 ```mermaid
-flowchart TB
-    USER["Finance Investigator"]
-    UI["SAP UI5 / Fiori Web Application"]
-    API["FastAPI Application"]
-    RULES["Deterministic Fraud Rules"]
-    GRAPH["LangGraph Investigation Workflow"]
-    DOC["Document Agent"]
-    VENDOR["Vendor Agent"]
-    DETECT["Detection Agent"]
-    INTEL["Intelligence Agent"]
-    RISK["Risk Assessment Agent"]
-    AUDIT["Audit Agent"]
-    SAP["SAP S/4HANA OData"]
-    DB[("PostgreSQL")]
-    VECTOR[("pgvector")]
-    LLM["Optional LLM / Model Providers"]
+flowchart LR
+    PERSON["Finance reviewer"] --> UI["SAP UI5 web app"]
+    UI -->|"HTTP / JSON"| API["FastAPI<br/>serves UI and API"]
+    API --> ROUTES["Health · Cases · Assessments · Showcase"]
+    ROUTES --> RULES["Deterministic rules"]
+    ROUTES --> GRAPH["LangGraph investigation"]
 
-    USER --> UI
-    UI --> API
-    API --> RULES
-    API --> GRAPH
-    GRAPH --> DOC
-    DOC --> VENDOR
-    DOC --> DETECT
-    DOC --> INTEL
-    VENDOR --> RISK
+    GRAPH --> DOC["Document checks"]
+    DOC --> VENDOR["Supplier checks"]
+    DOC --> DETECT["Rules + optional text classifier"]
+    DOC --> INTEL["Advisory similarity search"]
+    VENDOR --> RISK["Risk synthesis"]
     DETECT --> RISK
     INTEL --> RISK
-    RISK --> AUDIT
-    VENDOR <--> SAP
-    INTEL <--> VECTOR
-    VECTOR --> DB
-    API <--> DB
-    DETECT <--> LLM
-    RISK <--> LLM
-    AUDIT --> DB
+    RISK --> AUDIT["Audit trail + review routing"]
+    AUDIT --> RESPONSE["Explainable assessment"]
+    RESPONSE --> UI
+
+    SAP["SAP S/4HANA OData<br/>(optional)\n"] -. "configured supplier lookup" .-> VENDOR
+    HF["Hugging Face Inference Providers<br/>(optional)\n"] -. "classification / embeddings / narrative" .-> DETECT
+    HF -.-> INTEL
+    HF -.-> RISK
+    DB[("PostgreSQL + pgvector<br/>(optional)\n")] -. "configured persistence" .-> API
+
+    classDef optional stroke-dasharray: 5 5;
+    class SAP,HF,DB optional;
 ```
+
+Dashed connections are optional integrations. The default showcase uses synthetic in-memory cases and deterministic fallbacks; it does not require SAP, PostgreSQL, or a Hugging Face token. The deployed FastAPI entry point serves both the UI and API. CAP assets are a separate optional path and are not started by the standard Docker or Hugging Face deployment.
 
 ### Technology stack
 

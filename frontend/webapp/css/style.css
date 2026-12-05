@@ -378,6 +378,125 @@ html, body, #content {
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
 }
 
+/* Keep dashboard cards aligned with the compact, low-emphasis Horizon look. */
+.finguardObjectPage .sapUxAPBlockContainer {
+    padding: 0.75rem 1.5rem 1.5rem;
+}
+
+.finguardObjectPage .sapUxAPObjectPageSectionHeader {
+    border-bottom: 1px solid var(--sapGroup_ContentBorderColor);
+    margin-bottom: 0.5rem;
+    padding-bottom: 0.25rem;
+}
+
+.finguardDashboardIntro {
+    border-radius: 0.5rem;
+    padding: 0.75rem 1rem;
+    box-shadow: none;
+}
+
+.kpiTile {
+    min-height: 8rem !important;
+    border: 1px solid var(--sapTile_BorderColor, var(--sapGroup_ContentBorderColor));
+    border-radius: 0.5rem;
+    background: var(--sapTile_Background);
+    box-shadow: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.kpiTile::after {
+    content: none;
+}
+
+.kpiTile:hover {
+    border-color: var(--sapButton_Emphasized_BorderColor);
+    box-shadow: 0 0.125rem 0.5rem rgba(0, 0, 0, 0.08);
+    transform: none;
+}
+
+.kpiTile:active {
+    transform: none;
+    box-shadow: none;
+}
+
+.kpiTile .sapMGTContent {
+    padding: 0.75rem 1rem;
+}
+
+.kpiTile .sapMTileContent {
+    min-height: 4rem !important;
+    padding: 0.5rem 0 0;
+}
+
+.kpiTile .sapMNCValue {
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    font-size: 2rem;
+    font-weight: 600;
+    letter-spacing: normal;
+}
+
+.kpiTile .sapMNCScale {
+    font-size: 1rem;
+}
+
+.kpiTile .sapMGTHdrTxt {
+    font-size: 0.875rem;
+    letter-spacing: 0.025em;
+    text-transform: none;
+}
+
+.finguardTableToolbar {
+    min-height: 3.25rem;
+    padding: 0.5rem 1rem;
+    background: var(--sapGroup_ContentBackground);
+    border-radius: 0.5rem 0.5rem 0 0;
+    box-shadow: none;
+}
+
+.finguardDataTable {
+    border-radius: 0 0 0.5rem 0.5rem;
+    box-shadow: none;
+}
+
+.finguardDataTable .sapMListTblHeaderCell {
+    padding: 0.75rem;
+    border-bottom-width: 1px;
+}
+
+.finguardDataTable .sapMListTblRow:hover {
+    box-shadow: inset 0.1875rem 0 0 var(--sapButton_Emphasized_BorderColor);
+}
+
+.sapMObjectStatus {
+    padding: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.sapMObjectStatus:hover {
+    box-shadow: none;
+}
+
+.sapMBtn {
+    border-radius: 0.25rem;
+}
+
+.sapMBtn:hover {
+    transform: none;
+    box-shadow: none;
+}
+
+@media (max-width: 600px) {
+    .finguardObjectPage .sapUxAPBlockContainer {
+        padding: 0.5rem 0.75rem 1rem;
+    }
+
+    .finguardTableToolbar > .sapMText {
+        display: none;
+    }
+}
+
 .sapMBtn.sapMBtnEmphasized {
     background: linear-gradient(135deg, var(--sapButton_Emphasized_Background) 0%, var(--sapButton_Emphasized_BorderColor) 100%);
     box-shadow: 0 2px 8px rgba(0, 112, 242, 0.25);

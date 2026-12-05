@@ -43,7 +43,7 @@ class FraudTextClassifier:
 
     Backends in priority order:
     1. Hugging Face Inference API (when ``HUGGINGFACE_API_KEY`` is set).
-    2. Local Hugging Face ``transformers`` pipeline (if ``transformers`` is installed).
+    2. An explicitly downloaded local Hugging Face model in FinGuard's model cache.
     3. Offline calibrated logistic cue scorer (deterministic fallback).
     """
 
@@ -79,10 +79,6 @@ class FraudTextClassifier:
             hf_result = self._score_via_hf_api(cleaned)
             if hf_result is not None:
                 return hf_result
-
-        local_result = self._score_via_local_transformers(cleaned)
-        if local_result is not None:
-            return local_result
 
         return self._score_offline_logistic(cleaned)
 
