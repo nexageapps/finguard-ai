@@ -35,7 +35,7 @@ The project is designed as an extensible reference application for exploring age
 ### What it does
 
 - Evaluates invoice and purchase-order information for potential anomalies.
-- Checks supplier information and bank-account change indicators when SAP connectivity is configured.
+- Includes a prototype SAP OData supplier lookup; bank-change and duplicate indicators are currently supplied as request fields.
 - Combines deterministic fraud rules with optional machine-learning classification.
 - Retrieves related fraud intelligence using semantic similarity.
 - Coordinates specialist investigation steps with LangGraph.
@@ -374,7 +374,6 @@ finguard-ai/
 │   └── services/            # Detection and vector-search services
 ├── tests/                   # Automated tests
 ├── docs/                    # Architecture and technical guides
-├── assets/screenshots/      # README UI preview
 ├── archive/                 # Historical files; not used at runtime
 ├── Dockerfile
 ├── docker-compose.yml

@@ -1,12 +1,11 @@
 """Database connection and session management."""
 
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from typing import AsyncGenerator, Optional
 
 try:
-    from psycopg_pool import AsyncConnectionPool
-    import psycopg
     from psycopg.rows import dict_row
+    from psycopg_pool import AsyncConnectionPool
     PSYCOPG_AVAILABLE = True
 except ImportError:
     PSYCOPG_AVAILABLE = False
@@ -18,9 +17,9 @@ from backend.core.config import settings
 class Database:
     """PostgreSQL database connection manager."""
     
-    def __init__(self, database_url: str = None):
+    def __init__(self, database_url: str | None = None):
         self.database_url = database_url or settings.database_url
-        self._pool: Optional[AsyncConnectionPool] = None
+        self._pool: AsyncConnectionPool | None = None
     
     async def connect(self):
         """Create connection pool."""
@@ -52,9 +51,8 @@ class Database:
     @asynccontextmanager
     async def get_cursor(self) -> AsyncGenerator:
         """Get database cursor."""
-        async with self.get_connection() as conn:
-            async with conn.cursor() as cur:
-                yield cur
+        async with self.get_connection() as conn, conn.cursor() as cur:
+            yield cur
 
 
 # Global database instance

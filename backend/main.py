@@ -18,7 +18,7 @@ async def lifespan(app: FastAPI):
     if settings.database_url and settings.app_env != "demo":
         try:
             await db.connect()
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - keep the demo UI available if optional DB startup fails
             print(f"Database connection failed: {exc}")
             print("Running in showcase/demo mode")
     yield
