@@ -51,7 +51,7 @@ The application includes a showcase experience using synthetic invoice data. You
 
 > **Demo disclaimer:** Use synthetic data only in public demonstrations. Do not enter real supplier, employee, banking, invoice, or other confidential business information.
 
-> **HuggingFace Models:** The app uses a **hybrid approach** - deterministic rules provide the foundation, with optional AI enhancement via HuggingFace models (FinBERT, Nemotron, BGE). Without an API key, the system runs reliably in rule-based mode. See [HUGGINGFACE_STATUS.md](HUGGINGFACE_STATUS.md) for details.
+> **HuggingFace Models:** The app uses a **hybrid approach** - deterministic rules provide the foundation, with optional AI enhancement via HuggingFace models (FinBERT, Nemotron, BGE). Without an API key, the system runs reliably in rule-based mode. See [docs/HUGGINGFACE_STATUS.md](docs/HUGGINGFACE_STATUS.md) for details.
 
 ---
 
@@ -308,7 +308,10 @@ The API is served by FastAPI. Interactive request and response schemas are avail
 | POST | `/api/v1/cases/` | Create a fraud case and run the LangGraph investigation workflow |
 | GET | `/api/v1/cases/{case_id}` | Retrieve a fraud case by UUID |
 | GET / POST | `/api/v1/Cases` | List or create showcase investigation cases for the UI5 app |
+| POST | `/api/v1/createInvestigation` | Create a new showcase investigation case from invoice inputs |
+| GET | `/api/v1/lookupInvoice/{invoice_id}` | Look up a synthetic invoice (`INV-50001` to `INV-50005`) |
 | POST | `/api/v1/runAssessment` | Run a full showcase assessment and store explainability findings |
+| GET / PUT | `/api/v1/settings` | Read or update runtime model and governance settings |
 | GET | `/api/v1/hf-models/status` | Inspect Hugging Face / local model cache status |
 | POST | `/api/v1/hf-models/download` | Download and activate a low-MB classification or embedding model locally |
 | POST | `/api/v1/hf-models/warmup` | Verify / warm up a configured model |
@@ -378,6 +381,14 @@ Or:
 pytest -v
 ```
 
+The test suite (`tests/`) covers:
+- **Deterministic rules & score fusion** (`tests/test_detection.py`): bank-change, PO-variance, and rule-floor blending (`max(rule_score, blended)`).
+- **Agents & advisory retrieval** (`tests/test_agents.py`): offline logistic fallback, Hugging Face Inference API parsing, and semantic advisory search.
+- **LangGraph orchestration** (`tests/test_graph.py`): parallel specialist branches and typed investigation workflow execution.
+- **API & showcase endpoints** (`tests/test_api.py`): health, assessments, case CRUD, showcase case creation, and model warmup/download.
+- **Model downloads, settings, results & explainability** (`tests/test_models_and_explainability.py`): all catalogued classification/embedding model downloads, validation/error handling, local `transformers` classifier scoring, before/after assessment findings, and deterministic/evidence-backed explainability narratives.
+- **SAP integration** (`tests/test_sap_integration.py`): OData client configuration and lifecycle.
+
 ### Run lint checks
 
 ```bash
@@ -390,7 +401,7 @@ make lint
 uvicorn backend.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-For contribution guidance, see [CONTRIBUTING.md](CONTRIBUTING.md).
+For contribution guidance, see [CONTRIBUTING.md](docs/guides/CONTRIBUTING.md).
 
 ---
 
@@ -400,7 +411,7 @@ For contribution guidance, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 The repository includes a Docker-based deployment path for Hugging Face Spaces. Configure the Space to use the Docker SDK and expose port **7860**.
 
-See the [Hugging Face deployment guide](HUGGINGFACE_DEPLOYMENT.md) for setup, environment variables, and deployment scripts.
+See the [Hugging Face deployment guide](docs/deployment/HUGGINGFACE_DEPLOYMENT.md) for setup, environment variables, and deployment scripts.
 
 ### Docker
 
@@ -432,7 +443,7 @@ FinGuard AI is a reference implementation. It must be reviewed and adapted befor
 - Treat model output as decision support, not proof of fraud.
 - Require qualified human review before taking financial or supplier actions.
 
-For vulnerability reporting, see [SECURITY.md](SECURITY.md).
+For vulnerability reporting, see [SECURITY.md](docs/guides/SECURITY.md).
 
 ---
 
@@ -455,10 +466,13 @@ The project is under active development. The following areas are useful next ste
 - [Frontend guide](docs/FRONTEND.md)
 - [SAP integration](docs/SAP_INTEGRATION.md)
 - [Technical specification](docs/TECHNICAL_SPEC.md)
+- [Project structure](docs/PROJECT_STRUCTURE.md)
+- [Quick reference](docs/QUICK_REFERENCE.md)
+- [Hugging Face status](docs/HUGGINGFACE_STATUS.md)
 - [Deployment guide](docs/DEPLOYMENT.md)
-- [Hugging Face deployment](HUGGINGFACE_DEPLOYMENT.md)
+- [Hugging Face deployment](docs/deployment/HUGGINGFACE_DEPLOYMENT.md)
 - [CAP Native AI guide](docs/CAP_NATIVE_AI.md)
-- [CAP AI quick start](CAP_AI_QUICKSTART.md)
+- [CAP AI quick start](docs/guides/CAP_AI_QUICKSTART.md)
 
 ---
 
@@ -472,7 +486,7 @@ Contributions, bug reports, and feature suggestions are welcome.
 4. Run `make lint` and `make test`.
 5. Submit a pull request describing the change and its validation.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for details.
+See [CONTRIBUTING.md](docs/guides/CONTRIBUTING.md) for details.
 
 ## License
 
