@@ -92,9 +92,10 @@ SAP_READ_ONLY=true
 NODE_ENV=development
 PORT=7860
 
-# No production credentials
-LLM_PROVIDER=offline
-# Uses mocked AI services
+# Add HUGGINGFACE_API_KEY as a Space Secret with Inference Providers access
+LLM_PROVIDER=huggingface
+LLM_MODEL=meta-llama/Llama-3.1-8B-Instruct:fastest
+# If no inference key is set, narratives use the deterministic fallback
 ```
 
 ## Testing After Deployment
@@ -254,7 +255,7 @@ Before deploying to public Space:
 - [ ] APP_ENV=demo in .env
 - [ ] DEMO_SHOWCASE_MODE=true
 - [ ] SAP_READ_ONLY=true
-- [ ] LLM_PROVIDER=offline (or configure HF Inference)
+- [ ] LLM_PROVIDER=huggingface and HUGGINGFACE_API_KEY is set as a Space Secret (or use offline fallback)
 - [ ] README includes demo disclaimer
 
 ## Updating the Space

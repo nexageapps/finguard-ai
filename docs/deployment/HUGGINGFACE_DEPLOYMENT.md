@@ -164,8 +164,10 @@ The deployment uses safe demo settings:
 APP_ENV=demo
 DEMO_SHOWCASE_MODE=true
 SAP_READ_ONLY=true
-LLM_PROVIDER=offline
-# No API keys - uses mocked services
+LLM_PROVIDER=huggingface
+LLM_MODEL=meta-llama/Llama-3.1-8B-Instruct:fastest
+# Add HUGGINGFACE_API_KEY as a Space Secret to enable remote narratives.
+# Without a key, deterministic explanations remain available.
 ```
 
 ## 🧪 Testing Before Deployment

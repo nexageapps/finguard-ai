@@ -10,27 +10,30 @@
     <Page
         id="settingsPage"
         class="finguardPage"
-        title="Administration &amp; Configuration"
+        title="Settings"
         showNavButton="true"
         navButtonPress="onNavBack">
         <headerContent>
-            <Button
-                id="refreshSettingsBtn"
-                icon="sap-icon://refresh"
-                text="Refresh Status"
-                press="onRefresh"/>
-            <Button
-                id="saveSettingsBtn"
-                icon="sap-icon://save"
-                text="Save Settings"
-                type="Emphasized"
-                press="onSaveSettings"/>
+            <OverflowToolbar>
+                <ToolbarSpacer/>
+                <Button
+                    id="refreshSettingsBtn"
+                    icon="sap-icon://refresh"
+                    tooltip="Refresh model and integration status"
+                    press="onRefresh"/>
+                <Button
+                    id="saveSettingsBtn"
+                    icon="sap-icon://save"
+                    tooltip="Save provider and risk settings"
+                    type="Emphasized"
+                    press="onSaveSettings"/>
+            </OverflowToolbar>
         </headerContent>
 
         <content>
             <VBox class="finguardSettingsIntro sapUiResponsiveContentPadding">
                 <Title text="Platform Configuration" level="H2"/>
-                <Text text="Manage AI providers, risk governance, connectivity and demo deployment settings. Changes apply to the configured environment."/>
+                <Text text="Manage AI providers, risk governance and connectivity. Settings changes apply to this running process; keep provider keys in environment secrets. Changes reset when the app restarts."/>
             </VBox>
             
             <IconTabBar

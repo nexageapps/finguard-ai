@@ -192,7 +192,7 @@ def _synthesize_with_huggingface(
         narrative.provider = "huggingface"
         narrative.model = settings.llm_model
         return narrative
-    except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError):
+    except (httpx.HTTPError, AttributeError, KeyError, IndexError, TypeError, ValueError):
         # Never log request headers or provider exception details; they can contain secrets.
         logger.warning("Hugging Face explanation unavailable; using deterministic explanation.")
         return None

@@ -247,8 +247,9 @@ POSTGRES_DB=finguard
 POSTGRES_USER=finguard
 POSTGRES_PASSWORD=finguard_local_only
 
-# AI Configuration (Mocked services - no API keys)
-LLM_PROVIDER=offline
+# AI Configuration (set HUGGINGFACE_API_KEY as a Space Secret for remote narrative generation)
+LLM_PROVIDER=huggingface
+LLM_MODEL=meta-llama/Llama-3.1-8B-Instruct:fastest
 HF_CLASSIFICATION_MODEL=ProsusAI/finbert
 HF_EMBEDDING_MODEL=BAAI/bge-small-en-v1.5
 

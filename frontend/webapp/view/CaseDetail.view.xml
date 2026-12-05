@@ -130,23 +130,25 @@
                                             <Text text="{= ${detail>/explainability/summary/explanationModel} || 'Rule-based fallback' }" class="sapUiTinyMarginBottom"/>
 
                                             <Label text="Assessment Type"/>
-                                            <Text text="{detail>/explainability/summary/backend}" class="sapUiTinyMarginBottom"/>
+                                            <Text text="{= ${detail>/explainability/summary/backend} || 'Not run for this case' }" class="sapUiTinyMarginBottom"/>
                                             
                                             <Label text="Model Used"/>
-                                            <Text text="{detail>/explainability/summary/model}" class="sapUiTinyMarginBottom"/>
+                                            <Text text="{= ${detail>/explainability/summary/model} || 'Deterministic rules' }" class="sapUiTinyMarginBottom"/>
                                             
-                                            <Label text="Confidence Level"/>
+                                            <Label text="Confidence Level" visible="{= ${detail>/explainability/summary/confidence} > 0 }"/>
                                             <ProgressIndicator
                                                 percentValue="{= ${detail>/explainability/summary/confidence} * 100 }"
                                                 displayValue="{= (${detail>/explainability/summary/confidence} * 100).toFixed(0) + '%' }"
                                                 state="Information"
-                                                class="sapUiTinyMarginBottom"/>
+                                                class="sapUiTinyMarginBottom"
+                                                visible="{= ${detail>/explainability/summary/confidence} > 0 }"/>
                                             
-                                            <Label text="ML Score Contribution"/>
+                                            <Label text="ML Score Contribution" visible="{= ${detail>/explainability/summary/mlScore} > 0 }"/>
                                             <ObjectNumber
                                                 number="{detail>/explainability/summary/mlScore}"
                                                 unit="/100"
-                                                state="{= ${detail>/explainability/summary/mlScore} >= 70 ? 'Error' : ${detail>/explainability/summary/mlScore} >= 40 ? 'Warning' : 'Success' }"/>
+                                                state="{= ${detail>/explainability/summary/mlScore} >= 70 ? 'Error' : ${detail>/explainability/summary/mlScore} >= 40 ? 'Warning' : 'Success' }"
+                                                visible="{= ${detail>/explainability/summary/mlScore} > 0 }"/>
                                         </VBox>
                                     </Panel>
                                 </layout:Grid>
@@ -154,15 +156,15 @@
                                 <!-- Reasoning & Recommendation -->
                                 <Panel headerText="Risk Analysis Reasoning" class="sapUiResponsiveMargin sapUiMediumMarginBottom">
                                     <MessageStrip
-                                        text="{detail>/explainability/reasoning}"
-                                        type="{= ${detail>/riskScore} >= 70 ? 'Error' : ${detail>/riskScore} >= 40 ? 'Warning' : 'Success' }"
+                                        text="{= ${detail>/explainability/reasoning} || 'Run an assessment to generate an evidence-based explanation from the available signals.' }"
+                                        type="Information"
                                         showIcon="true"
                                         class="sapUiSmallMargin"/>
                                     
                                     <VBox class="sapUiSmallMargin">
                                         <Label text="Recommendation" class="sapUiTinyMarginTop"/>
                                         <Text
-                                            text="{detail>/explainability/recommendation}"
+                                            text="{= ${detail>/explainability/recommendation} || 'Review the signals below and follow your normal independent approval controls.' }"
                                             class="sapUiSmallMarginTop"
                                             renderWhitespace="true"/>
                                     </VBox>

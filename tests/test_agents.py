@@ -107,6 +107,39 @@ def test_hf_explainability_uses_minimized_evidence(monkeypatch) -> None:
     assert "independent verification" in assessment.reasoning
 
 
+def test_hf_explainability_falls_back_without_a_key(monkeypatch) -> None:
+    monkeypatch.setattr(settings, "llm_provider", "huggingface")
+    monkeypatch.setattr(settings, "huggingface_api_key", "")
+
+    def unexpected_request(*args, **kwargs):
+        raise AssertionError("The app must not call Hugging Face without a token.")
+
+    monkeypatch.setattr("ai.agents.risk.agent.httpx.post", unexpected_request)
+    assessment, _ = run_risk_agent(
+        request=InvestigationRequest(
+            invoice_reference="INV-LOCAL",
+            supplier_id="SUP-LOCAL",
+            invoice_amount=15000,
+            purchase_order_amount=15000,
+        ),
+        rule_score=50,
+        signals=[
+            RiskSignal(
+                code="BANK_CHANGE_REQUIRES_VERIFICATION",
+                severity="high",
+                explanation="Verify the account change independently.",
+            )
+        ],
+        ml_score=None,
+        intel_matches=[],
+        prior_audit=[],
+    )
+
+    assert assessment.score == 50
+    assert assessment.explanation_provider == "deterministic"
+    assert assessment.explanation_model == "rule-based"
+
+
 def test_advisory_store_retrieves_relevant_bec_guidance() -> None:
     store = AdvisoryStore()
     matches = store.search("urgent bank account iban spoofing email", top_k=2)
