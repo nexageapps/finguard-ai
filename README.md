@@ -18,7 +18,7 @@ An open-source reference implementation that combines SAP Fiori-style UI, determ
   <a href="https://ui5.sap.com/"><img src="https://img.shields.io/badge/UI-SAP%20UI5-0FAAFF?logo=sap&logoColor=white" alt="SAP UI5"></a>
 </p>
 
-[Overview](#overview) · [Features](#features) · [Architecture](#architecture) · [Quick start](#quick-start) · [Configuration](#configuration) · [API](#api-reference) · [Deployment](#deployment) · [Roadmap](#roadmap)
+[Overview](#overview) · [Features](#features) · [Quick start](#quick-start) · [Configuration](#configuration) · [API](#api-reference) · [Deployment](#deployment)
 
 </div>
 
@@ -28,7 +28,7 @@ An open-source reference implementation that combines SAP Fiori-style UI, determ
 
 Invoice fraud can involve more than a suspicious amount. A changed supplier bank account, purchase-order mismatch, duplicate invoice reference, or a pattern reported by a fraud advisory source may each provide an important signal.
 
-**FinGuard AI** brings these checks into an investigation workflow. It evaluates invoice information, gathers evidence from specialist analysis steps, and produces a risk assessment with signals, reasoning, and recommendations for human review.
+**FinGuard AI** brings these checks into an investigation workflow. It evaluates invoice information, gathers evidence from specialist analysis steps, and returns a risk assessment with signals, reasoning, and recommendations for human review.
 
 The project is designed as an extensible reference application for exploring agentic AI in SAP finance scenarios. It is not a certified SAP product or an autonomous payment-control system.
 
@@ -47,11 +47,11 @@ The application includes a showcase experience using synthetic invoice data. You
 
 - **Live demo:** [FinGuard AI on Hugging Face Spaces](https://huggingface.co/spaces/HeisenbergLupenix/finguard-ai)
 - **Source code:** [nexageapps/finguard-ai](https://github.com/nexageapps/finguard-ai)
-- **Status:** ✅ **Fully functional** - Runs in deterministic mode (rule-based fraud detection) or AI-enhanced mode (with HuggingFace API key)
+- **Local demo:** Runs with deterministic fraud checks; external model and SAP integrations are optional.
 
 > **Demo disclaimer:** Use synthetic data only in public demonstrations. Do not enter real supplier, employee, banking, invoice, or other confidential business information.
 
-> **HuggingFace Models:** The app uses a **hybrid approach** - deterministic rules provide the foundation, with optional AI enhancement via HuggingFace models (FinBERT, Nemotron, BGE). Without an API key, the system runs reliably in rule-based mode. See [docs/HUGGINGFACE_STATUS.md](docs/HUGGINGFACE_STATUS.md) for details.
+> **Model behavior:** Deterministic rules provide the baseline. Hugging Face classification and embedding models, and LLM-backed reasoning, are optional and require the relevant packages, configuration, and credentials. See [docs/HUGGINGFACE_STATUS.md](docs/HUGGINGFACE_STATUS.md) for details.
 
 ---
 
@@ -211,10 +211,10 @@ Install the API, agent, database, and development dependencies:
 make install
 ```
 
-Or install the required groups directly (include `local-hf` to download and run low-MB Hugging Face models locally):
+To use locally downloaded Hugging Face models, install the additional `local-hf` group:
 
 ```bash
-pip install -e ".[agents,db,local-hf,dev]"
+pip install -e ".[agents,db,dev,local-hf]"
 ```
 
 ### 4. Configure environment variables
@@ -223,7 +223,7 @@ pip install -e ".[agents,db,local-hf,dev]"
 cp .env.example .env
 ```
 
-Review the values in `.env`. You can start with the demo or local configuration; external model and SAP credentials are only needed for the integrations you enable.
+Review the values in `.env`. The supplied local database URL is for local development only. External model and SAP credentials are only needed for integrations you enable.
 
 ### 5. Start the application
 
@@ -248,7 +248,7 @@ The repository includes a Dockerfile and Docker Compose configuration.
 docker compose up --build
 ```
 
-The container exposes the application on port **8000** on your host, mapped to port **7860** inside the container. PostgreSQL is available on port **5432**.
+The container exposes the application on port **8000** on your host, mapped to port **7860** inside the container. PostgreSQL is available on port **5432**. Compose reads `.env`, so create it from `.env.example` first.
 
 To stop the services:
 
@@ -256,7 +256,7 @@ To stop the services:
 docker compose down
 ```
 
-To stop services and remove the local database volume:
+To stop services and remove the local database volume and its data:
 
 ```bash
 docker compose down -v
@@ -281,7 +281,7 @@ FinGuard AI reads configuration from environment variables. Start with `.env.exa
 | `SAP_BASE_URL` | SAP S/4HANA OData base URL |
 | `SAP_CLIENT_ID` | SAP OAuth client ID |
 | `SAP_CLIENT_SECRET` | SAP OAuth client secret |
-| `LLM_PROVIDER` | Configured LLM provider |
+| `LLM_PROVIDER` | LLM provider selection |
 | `LLM_MODEL` | Model identifier |
 | `ANTHROPIC_API_KEY` | Optional Anthropic API key |
 | `OPENAI_API_KEY` | Optional OpenAI API key |
@@ -447,11 +447,10 @@ For vulnerability reporting, see [SECURITY.md](docs/guides/SECURITY.md).
 
 ---
 
-## Current scope and roadmap
+## Current scope
 
-The project is under active development. The following areas are useful next steps; they should not be interpreted as completed capabilities.
+The project is an actively developed reference implementation. Before using it with real financial data or operational workflows, review the security guidance and verify the integrations and controls for your environment. Areas still being developed include:
 
-- Complete persistent case-management API operations.
 - Strengthen authentication, authorization, and tenant isolation.
 - Expand automated integration and end-to-end test coverage.
 - Improve observability for agent execution and external model calls.
