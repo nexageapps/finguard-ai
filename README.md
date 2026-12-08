@@ -53,6 +53,10 @@ The application includes a showcase experience using synthetic invoice data. You
 
 > **Model behavior:** Deterministic rules provide the baseline. Hugging Face classification and embedding models, and LLM-backed reasoning, are optional and require the relevant packages, configuration, and credentials. See [docs/HUGGINGFACE_STATUS.md](docs/HUGGINGFACE_STATUS.md) for details.
 
+<p align="center">
+  <img src="assets/dashboard-screenshot.png" alt="FinGuard AI Investigation Dashboard" width="900" />
+</p>
+
 ---
 
 ## Features
