@@ -37,8 +37,9 @@
                         type="Emphasized"
                         press=".onRunAssessment"/>
                     <Button
-                        icon="sap-icon://action-settings"
-                        tooltip="More Actions"
+                        text="Resolve Case"
+                        icon="sap-icon://complete"
+                        type="Default"
                         press=".onMoreActions"/>
                 </uxap:actions>
             </uxap:ObjectPageDynamicHeaderTitle>
@@ -167,6 +168,16 @@
                                             text="{= ${detail>/explainability/recommendation} || 'Review the signals below and follow your normal independent approval controls.' }"
                                             class="sapUiSmallMarginTop"
                                             renderWhitespace="true"/>
+                                        <Label
+                                            text="Reviewer Note"
+                                            class="sapUiMediumMarginTop"
+                                            visible="{= !!${detail>/reviewer_note} }"/>
+                                        <MessageStrip
+                                            text="{detail>/reviewer_note}"
+                                            type="Success"
+                                            showIcon="true"
+                                            visible="{= !!${detail>/reviewer_note} }"
+                                            class="sapUiTinyMarginTop"/>
                                     </VBox>
                                 </Panel>
                                 

@@ -1,8 +1,27 @@
 """Deterministic fraud detection rules and score-fusion helpers."""
 
+from datetime import UTC, datetime
 from uuid import uuid4
 
-from shared.contracts.risk import DemoAssessmentRequest, RiskAssessment, RiskSignal
+from shared.contracts.risk import (
+    DemoAssessmentRequest,
+    InvestigationRequest,
+    RiskAssessment,
+    RiskSignal,
+)
+
+# Invoices submitted more than this many days after their stated date are flagged.
+_LATE_SUBMISSION_DAYS = 90
+
+
+def _days_since_invoice(invoice_date: str) -> int | None:
+    """Return number of calendar days since ``invoice_date`` (YYYY-MM-DD), or None if unparseable."""
+    try:
+        issued = datetime.strptime(invoice_date, "%Y-%m-%d").replace(tzinfo=UTC)
+        delta = datetime.now(UTC) - issued
+        return delta.days
+    except (ValueError, TypeError):
+        return None
 
 
 def evaluate_rule_signals(request: DemoAssessmentRequest) -> tuple[int, list[RiskSignal]]:
@@ -76,6 +95,23 @@ def evaluate_rule_signals(request: DemoAssessmentRequest) -> tuple[int, list[Ris
             )
         )
         score += 5
+
+    # Late submission check — only on InvestigationRequest which carries invoice_date.
+    if isinstance(request, InvestigationRequest) and request.invoice_date:
+        days_old = _days_since_invoice(request.invoice_date)
+        if days_old is not None and days_old > _LATE_SUBMISSION_DAYS:
+            signals.append(
+                RiskSignal(
+                    code="LATE_SUBMISSION",
+                    severity="medium",
+                    explanation=(
+                        f"Invoice is {days_old} days old (threshold: {_LATE_SUBMISSION_DAYS} days). "
+                        "Late submissions may indicate altered or reused invoice documents."
+                    ),
+                    source="rule-engine",
+                )
+            )
+            score += 20
 
     return min(score, 100), signals
 

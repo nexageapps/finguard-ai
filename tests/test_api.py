@@ -108,6 +108,60 @@ def test_cases_crud_lifecycle_and_filters() -> None:
     assert len(paginated.json()) == 1
 
 
+def test_case_patch_updates_status_and_reviewer_note() -> None:
+    """PATCH /api/v1/cases/{id} should update status and reviewer note without full replacement."""
+    from backend.api.routes.cases import _CASES_STORE
+
+    _CASES_STORE.clear()
+
+    create_resp = client.post(
+        "/api/v1/cases/",
+        json={
+            "invoice_id": "INV-PATCH-001",
+            "supplier_id": "VEND-7823",
+            "description": "Test case for patch endpoint.",
+        },
+    )
+    assert create_resp.status_code == 201
+    case_id = create_resp.json()["id"]
+
+    patch_resp = client.patch(
+        f"/api/v1/cases/{case_id}",
+        json={"status": "approved", "reviewer_note": "No anomaly confirmed after callback."},
+    )
+    assert patch_resp.status_code == 200
+    patched = patch_resp.json()
+    assert patched["status"] == "approved"
+    assert patched["reviewer_note"] == "No anomaly confirmed after callback."
+
+    # Only status changes — note should persist
+    patch_status_only = client.patch(
+        f"/api/v1/cases/{case_id}",
+        json={"status": "closed"},
+    )
+    assert patch_status_only.status_code == 200
+    assert patch_status_only.json()["status"] == "closed"
+    assert patch_status_only.json()["reviewer_note"] == "No anomaly confirmed after callback."
+
+
+def test_case_patch_rejects_invalid_status() -> None:
+    from backend.api.routes.cases import _CASES_STORE
+
+    _CASES_STORE.clear()
+
+    create_resp = client.post(
+        "/api/v1/cases/",
+        json={"invoice_id": "INV-PATCH-002", "supplier_id": "VEND-5612"},
+    )
+    case_id = create_resp.json()["id"]
+
+    bad_resp = client.patch(
+        f"/api/v1/cases/{case_id}",
+        json={"status": "not_a_status"},
+    )
+    assert bad_resp.status_code == 422
+
+
 def test_showcase_demo_case_and_hf_models_endpoints() -> None:
     create_resp = client.post(
         "/api/v1/Cases",
@@ -161,6 +215,65 @@ def test_showcase_demo_case_and_hf_models_endpoints() -> None:
         json={"modelType": "unknown"},
     )
     assert bad_warmup.status_code == 400
+
+
+def test_showcase_patch_case_status_and_note() -> None:
+    """PATCH /api/v1/Cases/{id} updates status and reviewer note on a showcase case."""
+    # Use an existing demo case ID
+    list_resp = client.get("/api/v1/Cases")
+    assert list_resp.status_code == 200
+    cases = list_resp.json()["value"]
+    assert cases, "No demo cases found"
+
+    case_id = cases[0]["ID"]
+
+    patch_resp = client.patch(
+        f"/api/v1/Cases/{case_id}",
+        json={"status": "approved", "reviewer_note": "Verified via phone callback."},
+    )
+    assert patch_resp.status_code == 200
+    patched = patch_resp.json()
+    assert patched["status"] == "approved"
+    assert patched["reviewer_note"] == "Verified via phone callback."
+
+    # Bad status is rejected
+    bad_resp = client.patch(
+        f"/api/v1/Cases/{case_id}",
+        json={"status": "not_a_valid_status"},
+    )
+    assert bad_resp.status_code == 422
+
+
+def test_showcase_assessment_document_analysis_populated() -> None:
+    """After running an assessment, the explainability findings include document analysis."""
+    create_resp = client.post(
+        "/api/v1/Cases",
+        json={
+            "invoiceId": "INV-50004",
+            "supplierId": "VEND-9234",
+            "supplierName": "Eastern Europe Logistics",
+            "invoiceAmount": 88000,
+            "currency": "USD",
+            "invoiceDate": "2024-02-18",
+            "status": "open",
+            "priority": "high",
+        },
+    )
+    assert create_resp.status_code == 201
+    case_id = create_resp.json()["ID"]
+
+    assess_resp = client.post(
+        "/api/v1/runAssessment",
+        json={"caseId": case_id, "assessmentType": "full"},
+    )
+    assert assess_resp.status_code == 200
+    findings = assess_resp.json()["findings"]
+
+    doc = findings.get("documentAnalysis")
+    assert doc is not None, "documentAnalysis must be present in findings"
+    assert doc["status"] == "completed"
+    assert "invoiceId" in doc
+    assert isinstance(doc["anomalies"], list)
 
 
 def test_hf_model_local_download_and_status(tmp_path, monkeypatch) -> None:

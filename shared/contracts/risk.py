@@ -28,6 +28,15 @@ class InvestigationRequest(DemoAssessmentRequest):
         description="Optional invoice line-item description or email change note.",
     )
     days_since_bank_change: int | None = Field(default=None, ge=0)
+    invoice_date: str | None = Field(
+        default=None,
+        description="Invoice date as ISO-8601 string (YYYY-MM-DD). Used to flag late submissions.",
+    )
+    reviewer_note: str | None = Field(
+        default=None,
+        max_length=2000,
+        description="Optional free-text note added by the AP reviewer.",
+    )
 
 
 class RiskSignal(BaseModel):

@@ -328,6 +328,26 @@ def _findings_from_assessment(case_item: dict, result: dict) -> dict:
         }
         for s in assessment.signals
     ]
+
+    # Build document analysis from the LangGraph result if available.
+    doc_analysis_raw = result.get("document_analysis", {})
+    inv_amount = float(case_item.get("invoiceAmount", 0))
+    po_mismatch = any(s.code == "PO_AMOUNT_MISMATCH" for s in assessment.signals)
+    anomalies = [
+        s.explanation
+        for s in assessment.signals
+        if s.source in {"document-agent", "rule-engine"}
+    ]
+    document_analysis = {
+        "status": doc_analysis_raw.get("status", "completed"),
+        "invoiceId": case_item.get("invoiceId", ""),
+        "amount": f"{case_item.get('currency', 'USD')} {inv_amount:,.2f}",
+        "poMismatchDetected": po_mismatch,
+        "anomalies": anomalies,
+        "variancePct": doc_analysis_raw.get("variance_pct"),
+        "varianceAmount": doc_analysis_raw.get("variance_amount"),
+    }
+
     return {
         "summary": {
             "finalScore": assessment.score,
@@ -342,6 +362,7 @@ def _findings_from_assessment(case_item: dict, result: dict) -> dict:
             "explanationModel": assessment.explanation_model,
             "decisionBoundary": assessment.decision_boundary,
         },
+        "documentAnalysis": document_analysis,
         "vendorVerification": {
             "status": "flagged" if vendor.get("blacklisted") else "verified",
             "supplierId": case_item["supplierId"],
@@ -463,6 +484,47 @@ async def get_showcase_case(case_id: str) -> dict:
     }
 
 
+_SHOWCASE_CASE_STATUSES = {"open", "investigating", "reviewing", "reviewed", "approved", "rejected", "closed"}
+
+
+class UpdateShowcaseCasePayload(BaseModel):
+    status: str | None = None
+    reviewer_note: str | None = Field(default=None, max_length=2000)
+    assignedTo: str | None = Field(default=None, max_length=255)
+
+
+@router.patch("/Cases/{case_id}")
+async def update_showcase_case(case_id: str, payload: UpdateShowcaseCasePayload) -> dict:
+    """Update status, reviewer note, or assignment on a showcase case."""
+    case_item = next((c for c in _DEMO_CASES if c["ID"] == case_id), None)
+    if not case_item:
+        raise HTTPException(status_code=404, detail="Case not found")
+
+    if payload.status is not None:
+        if payload.status not in _SHOWCASE_CASE_STATUSES:
+            raise HTTPException(
+                status_code=422,
+                detail=f"Invalid status '{payload.status}'. Must be one of: {sorted(_SHOWCASE_CASE_STATUSES)}",
+            )
+        case_item["status"] = payload.status
+
+    if payload.reviewer_note is not None:
+        case_item["reviewer_note"] = payload.reviewer_note
+
+    if payload.assignedTo is not None:
+        case_item["assignedTo"] = payload.assignedTo
+
+    case_item["updatedAt"] = datetime.now(UTC).isoformat()
+
+    vendor = _DEMO_VENDORS.get(case_item["supplierId"])
+    latest = case_item.get("latestAssessment")
+    return {
+        **case_item,
+        "vendor": vendor,
+        "explainability": latest["findings"] if latest else None,
+    }
+
+
 @router.post("/createInvestigation")
 async def create_showcase_investigation(payload: CreateInvestigationPayload) -> dict:
     po_amt = payload.poAmount if payload.poAmount is not None else payload.invoiceAmount
@@ -529,6 +591,7 @@ async def run_showcase_assessment(payload: RunAssessmentPayload) -> dict:
         bank_account_changed=has_bank,
         duplicate_reference=has_dup,
         invoice_text=invoice_text,
+        invoice_date=case_item.get("invoiceDate"),
     )
     result = await investigation_graph.ainvoke(
         {

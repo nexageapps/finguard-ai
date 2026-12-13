@@ -6,7 +6,13 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException, Query
 
 from ai.agents.orchestrator import investigation_graph
-from shared.contracts.case import CreateCaseRequest, FraudCase, FraudSignal
+from shared.contracts.case import (
+    CASE_STATUSES,
+    CreateCaseRequest,
+    FraudCase,
+    FraudSignal,
+    UpdateCaseRequest,
+)
 from shared.contracts.risk import InvestigationRequest
 
 router = APIRouter()
@@ -67,6 +73,36 @@ async def get_case(case_id: UUID) -> FraudCase:
     if case is None:
         raise HTTPException(status_code=404, detail="Case not found")
     return case
+
+
+@router.patch("/{case_id}", response_model=FraudCase)
+async def update_case(case_id: UUID, request: UpdateCaseRequest) -> FraudCase:
+    """Update case status, reviewer note, or assignment.
+
+    Only the fields present in the request body are changed; omitted fields keep
+    their current values.
+    """
+    case = _CASES_STORE.get(case_id)
+    if case is None:
+        raise HTTPException(status_code=404, detail="Case not found")
+
+    if request.status is not None and request.status not in CASE_STATUSES:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Invalid status '{request.status}'. Must be one of: {sorted(CASE_STATUSES)}",
+        )
+
+    updates: dict = {"updated_at": datetime.now(UTC)}
+    if request.status is not None:
+        updates["status"] = request.status
+    if request.reviewer_note is not None:
+        updates["reviewer_note"] = request.reviewer_note
+    if request.assigned_to is not None:
+        updates["assigned_to"] = request.assigned_to
+
+    updated = case.model_copy(update=updates)
+    _CASES_STORE[case_id] = updated
+    return updated
 
 
 @router.get("/", response_model=list[FraudCase])
