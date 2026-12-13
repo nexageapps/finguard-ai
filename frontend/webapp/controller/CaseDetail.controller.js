@@ -19,13 +19,21 @@ sap.ui.define([
             const oRouter = this.getOwnerComponent().getRouter();
             oRouter.getRoute("caseDetail").attachPatternMatched(this._onRouteMatched, this);
 
-            // Initialize detail model
+            // Explicit initial model so /busy is always present and bindings never go stale.
             const oModel = new JSONModel({
                 busy: false,
+                _caseId: "",        // canonical ID used for API calls; kept separately from API data
                 caseNumber: "",
                 status: "",
                 riskLevel: "",
                 riskScore: 0,
+                invoiceAmount: 0,
+                currency: "USD",
+                supplierName: "",
+                invoiceDate: "",
+                createdAt: "",
+                assignedTo: "",
+                reviewer_note: "",
                 signals: [],
                 explainability: {
                     summary: {},
@@ -46,6 +54,10 @@ sap.ui.define([
             this._loadCaseDetails(sCaseId);
         },
 
+        /**
+         * Load (or reload) the case from the API and merge into the detail model.
+         * We merge rather than replace so that /busy is never destroyed.
+         */
         _loadCaseDetails: async function (sCaseId) {
             const oModel = this.getView().getModel("detail");
             oModel.setProperty("/busy", true);
@@ -57,8 +69,21 @@ sap.ui.define([
                 }
 
                 const data = await response.json();
-                oModel.setData(data);
-                MessageToast.show("Case details loaded");
+
+                // Normalise: both /api/v1/Cases (showcase, uppercase ID) and
+                // /api/v1/cases (standard route, lowercase id) are handled.
+                const canonicalId = data.ID || data.id || sCaseId;
+
+                // Merge API data into the model while preserving /busy.
+                // setProperty on each key avoids a full setData() that would wipe /busy.
+                const merged = {
+                    ...oModel.getData(),
+                    ...data,
+                    _caseId: canonicalId,
+                    busy: false   // will be set to false in finally; include here for safety
+                };
+                oModel.setData(merged);
+
             } catch (error) {
                 MessageBox.error(`Failed to load case details: ${error.message}`);
             } finally {
@@ -72,7 +97,10 @@ sap.ui.define([
 
         onRunAssessment: async function () {
             const oModel = this.getView().getModel("detail");
-            const sCaseId = oModel.getProperty("/ID");
+            // Use the stored canonical ID, fall back to either casing from API data.
+            const sCaseId = oModel.getProperty("/_caseId")
+                || oModel.getProperty("/ID")
+                || oModel.getProperty("/id");
 
             MessageBox.confirm(
                 "Run AI-powered fraud assessment on this case?",
@@ -96,10 +124,7 @@ sap.ui.define([
                 const response = await fetch("/api/v1/runAssessment", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        caseId: sCaseId,
-                        assessmentType: "full"
-                    })
+                    body: JSON.stringify({ caseId: sCaseId, assessmentType: "full" })
                 });
 
                 if (!response.ok) {
@@ -107,7 +132,7 @@ sap.ui.define([
                 }
 
                 const result = await response.json();
-                MessageToast.show("Assessment started - analyzing case...");
+                MessageToast.show("Assessment started – analyzing case...");
                 this._pollAssessmentStatus(result.ID, sCaseId);
             } catch (error) {
                 MessageBox.error(`Failed to start assessment: ${error.message}`);
@@ -135,7 +160,7 @@ sap.ui.define([
                         oModel.setProperty("/busy", false);
                         this._loadCaseDetails(sCaseId);
                     } else if (attempts >= maxAttempts) {
-                        MessageBox.warning("Assessment is taking longer than expected. Please refresh the page.");
+                        MessageBox.warning("Assessment is taking longer than expected. Refresh to see results.");
                         oModel.setProperty("/busy", false);
                     } else {
                         setTimeout(checkStatus, 2000);
@@ -150,38 +175,52 @@ sap.ui.define([
         },
 
         /**
-         * Open the resolve / close case dialog.
+         * Open the resolve dialog, seeded with the current case status.
          */
-        onMoreActions: function (oEvent) {
+        onMoreActions: function () {
             if (!this._oResolveDialog) {
                 this._oResolveDialog = this._buildResolveDialog();
                 this.getView().addDependent(this._oResolveDialog);
             }
 
-            // Seed dialog with current status
             const oModel = this.getView().getModel("detail");
+            const currentStatus = oModel.getProperty("/status") || "";
+
+            // Seed the dialog model with the case's current status and clear the note.
             const oDialogModel = this._oResolveDialog.getModel("resolve");
-            oDialogModel.setProperty("/status", oModel.getProperty("/status") || "reviewed");
-            oDialogModel.setProperty("/reviewerNote", "");
+            // Pick a sensible default: keep the current status if it is a valid choice,
+            // otherwise default to "reviewing".
+            const validChoices = ["reviewing", "approved", "rejected", "closed"];
+            const seed = validChoices.includes(currentStatus) ? currentStatus : "reviewing";
+            oDialogModel.setData({ status: seed, reviewerNote: "" });
 
             this._oResolveDialog.open();
         },
 
         _buildResolveDialog: function () {
-            const oDialogModel = new JSONModel({
-                status: "reviewed",
-                reviewerNote: ""
-            });
+            const oDialogModel = new JSONModel({ status: "reviewing", reviewerNote: "" });
 
-            const oStatusSelect = new Select("resolveStatusSelect", {
-                selectedKey: "{resolve>/status}",
+            // Build Select imperatively; use the change event to write back into the
+            // model explicitly — imperative bindings on Select.selectedKey are one-way
+            // in some UI5 versions and the change event is the reliable path.
+            const oStatusSelect = new Select({
                 width: "100%",
                 items: [
                     new Item({ key: "reviewing", text: "Reviewing" }),
                     new Item({ key: "approved",  text: "Approved — no fraud found" }),
                     new Item({ key: "rejected",  text: "Rejected — fraud confirmed" }),
                     new Item({ key: "closed",    text: "Closed — no further action" })
-                ]
+                ],
+                change: function (oEvt) {
+                    oDialogModel.setProperty("/status", oEvt.getParameter("selectedItem").getKey());
+                }
+            });
+
+            // Keep the Select in sync when the model is seeded before open().
+            oDialogModel.attachPropertyChange(function (oEvt) {
+                if (oEvt.getParameter("path") === "/status") {
+                    oStatusSelect.setSelectedKey(oEvt.getParameter("value"));
+                }
             });
 
             const oNoteArea = new TextArea({
@@ -189,21 +228,24 @@ sap.ui.define([
                 width: "100%",
                 rows: 4,
                 placeholder: "Add a reviewer note (optional)…",
-                maxLength: 2000
+                maxLength: 2000,
+                liveChange: function (oEvt) {
+                    oDialogModel.setProperty("/reviewerNote", oEvt.getParameter("value"));
+                }
             });
 
             const oContent = new VBox({
                 items: [
-                    new Label({ text: "New Status", labelFor: "resolveStatusSelect" }),
+                    new Label({ text: "New Status" }),
                     oStatusSelect,
-                    new Label({ text: "Reviewer Note", labelFor: oNoteArea }).addStyleClass("sapUiSmallMarginTop"),
+                    new Label({ text: "Reviewer Note" }).addStyleClass("sapUiSmallMarginTop"),
                     oNoteArea
                 ]
             }).addStyleClass("sapUiSmallMargin");
 
             const oDialog = new Dialog({
                 title: "Resolve Case",
-                contentWidth: "420px",
+                contentWidth: "440px",
                 content: [oContent],
                 beginButton: new Button({
                     text: "Save",
@@ -223,12 +265,23 @@ sap.ui.define([
         _onResolveConfirm: async function () {
             const oDetailModel = this.getView().getModel("detail");
             const oDialogModel = this._oResolveDialog.getModel("resolve");
-            const sCaseId = oDetailModel.getProperty("/ID");
-            const sNewStatus = oDialogModel.getProperty("/status");
-            const sNote = (oDialogModel.getProperty("/reviewerNote") || "").trim();
+
+            // Use the stored canonical ID — handles both uppercase ID (showcase) and
+            // lowercase id (standard cases route) without depending on API key casing.
+            const sCaseId = oDetailModel.getProperty("/_caseId")
+                || oDetailModel.getProperty("/ID")
+                || oDetailModel.getProperty("/id");
+
+            const sNewStatus  = oDialogModel.getProperty("/status");
+            const sNote       = (oDialogModel.getProperty("/reviewerNote") || "").trim();
 
             if (!sCaseId) {
-                MessageToast.show("No case loaded");
+                MessageToast.show("No case loaded — cannot resolve.");
+                return;
+            }
+
+            if (!sNewStatus) {
+                MessageToast.show("Please select a status.");
                 return;
             }
 
@@ -253,6 +306,8 @@ sap.ui.define([
                 }
 
                 const updated = await response.json();
+
+                // Update only the fields that changed — no setData() so /busy is preserved.
                 oDetailModel.setProperty("/status", updated.status);
                 if (updated.reviewer_note !== undefined) {
                     oDetailModel.setProperty("/reviewer_note", updated.reviewer_note);
@@ -268,56 +323,43 @@ sap.ui.define([
 
         formatStatusState: function (sStatus) {
             const statusMap = {
-                "open": "Warning",
+                "open":          "Warning",
                 "investigating": "Information",
-                "reviewing": "Warning",
-                "reviewed": "Information",
-                "approved": "Success",
-                "rejected": "Error",
-                "closed": "None"
+                "reviewing":     "Warning",
+                "reviewed":      "Information",
+                "approved":      "Success",
+                "rejected":      "Error",
+                "closed":        "None"
             };
             return statusMap[sStatus] || "None";
         },
 
         formatRiskState: function (sRiskLevel) {
             const riskMap = {
-                "high": "Error",
-                "medium": "Warning",
-                "low": "Success",
+                "high":    "Error",
+                "medium":  "Warning",
+                "low":     "Success",
                 "unknown": "None"
             };
             return riskMap[sRiskLevel] || "None";
         },
 
         formatDate: function (sValue) {
-            if (!sValue) {
-                return "—";
-            }
+            if (!sValue) { return "—"; }
             const oDate = new Date(sValue);
-            if (isNaN(oDate.getTime())) {
-                return sValue;
-            }
+            if (isNaN(oDate.getTime())) { return sValue; }
             return oDate.toLocaleDateString(undefined, {
-                year: "numeric",
-                month: "short",
-                day: "2-digit"
+                year: "numeric", month: "short", day: "2-digit"
             });
         },
 
         formatDateTime: function (sValue) {
-            if (!sValue) {
-                return "—";
-            }
+            if (!sValue) { return "—"; }
             const oDate = new Date(sValue);
-            if (isNaN(oDate.getTime())) {
-                return sValue;
-            }
+            if (isNaN(oDate.getTime())) { return sValue; }
             return oDate.toLocaleString(undefined, {
-                year: "numeric",
-                month: "short",
-                day: "2-digit",
-                hour: "2-digit",
-                minute: "2-digit"
+                year: "numeric", month: "short", day: "2-digit",
+                hour: "2-digit", minute: "2-digit"
             });
         }
     });
