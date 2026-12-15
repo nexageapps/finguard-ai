@@ -481,6 +481,51 @@ async def get_showcase_case(case_id: str) -> dict:
         **case_item,
         "vendor": vendor,
         "explainability": latest["findings"] if latest else None,
+        "enrichment": case_item.get("enrichment"),
+    }
+
+
+class EnrichCasePayload(BaseModel):
+    """Optional hints for the enrichment call; all fields are optional."""
+    iban: str | None = Field(default=None, description="IBAN from a bank-change notification.")
+    supplier_name: str | None = Field(default=None, description="Override supplier name for checks.")
+
+
+@router.post("/Cases/{case_id}/enrich")
+async def enrich_showcase_case(case_id: str, payload: EnrichCasePayload | None = None) -> dict:
+    """
+    Run offline supplier enrichment checks (IBAN validation, sanctions screening,
+    company name heuristics) for a showcase case.
+
+    Returns enrichment findings and stores them on the case for display.
+    No network calls are made — all checks are deterministic and offline.
+    """
+    from shared.services.enrichment import SupplierEnrichmentService
+
+    case_item = next((c for c in _DEMO_CASES if c["ID"] == case_id), None)
+    if not case_item:
+        raise HTTPException(status_code=404, detail="Case not found")
+
+    supplier_name = (payload.supplier_name if payload else None) or case_item.get("supplierName")
+    iban = payload.iban if payload else None
+
+    # If bank account changed, pull the masked account as a hint (not a real IBAN but useful for demo)
+    svc = SupplierEnrichmentService()
+    result = svc.enrich(
+        supplier_id=case_item.get("supplierId", ""),
+        supplier_name=supplier_name,
+        iban=iban or None,
+    )
+
+    enrichment_dict = result.model_dump()
+    case_item["enrichment"] = enrichment_dict
+    case_item["updatedAt"] = datetime.now(UTC).isoformat()
+
+    return {
+        "caseId": case_id,
+        "enrichment": enrichment_dict,
+        "signalCount": len(result.enrichment_signals),
+        "hasFindings": len(result.enrichment_signals) > 0,
     }
 
 
@@ -639,6 +684,11 @@ async def get_admin_settings() -> dict:
             "hfTokenConfigured": False,
             "sapConfigured": bool(settings.sap_base_url and settings.sap_client_id),
             "postgresConfigured": False,
+        },
+        "enrichmentStatus": {
+            "ibanApiConfigured": bool(settings.iban_api_key),
+            "sanctionsApiConfigured": bool(settings.sanctions_api_key),
+            "companiesHouseConfigured": bool(settings.companies_house_api_key),
         },
         "services": {
             "capNodeBackend": "not_running",

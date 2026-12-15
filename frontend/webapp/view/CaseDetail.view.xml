@@ -41,6 +41,12 @@
                         icon="sap-icon://complete"
                         type="Default"
                         press=".onMoreActions"/>
+                    <Button
+                        text="Enrich Supplier"
+                        icon="sap-icon://search-next"
+                        type="Default"
+                        tooltip="Run IBAN validation, sanctions screening and company name checks"
+                        press=".onEnrichSupplier"/>
                 </uxap:actions>
             </uxap:ObjectPageDynamicHeaderTitle>
         </uxap:headerTitle>
@@ -326,6 +332,145 @@
                                     type="Error"
                                     showIcon="true"
                                     class="sapUiSmallMargin"/>
+                            </Panel>
+
+                            <!-- Supplier Enrichment Panel -->
+                            <Panel
+                                id="enrichmentPanel"
+                                class="sapUiResponsiveMargin finguardPanel">
+                                <headerToolbar>
+                                    <OverflowToolbar>
+                                        <Title text="Supplier Enrichment Checks" level="H4"/>
+                                        <ToolbarSpacer/>
+                                        <ObjectStatus
+                                            text="{= ${detail>/enrichment} ? (${detail>/enrichment/enrichment_signals}.length > 0 ? ${detail>/enrichment/enrichment_signals}.length + ' finding(s)' : 'Clean') : 'Not run' }"
+                                            state="{= ${detail>/enrichment} ? (${detail>/enrichment/enrichment_signals}.length > 0 ? 'Error' : 'Success') : 'None' }"
+                                            icon="{= ${detail>/enrichment} ? (${detail>/enrichment/enrichment_signals}.length > 0 ? 'sap-icon://warning' : 'sap-icon://sys-enter-2') : 'sap-icon://question-mark' }"/>
+                                        <Button
+                                            text="{= ${detail>/enrichmentBusy} ? 'Running...' : 'Run Enrichment' }"
+                                            icon="sap-icon://search-next"
+                                            type="Emphasized"
+                                            enabled="{= !${detail>/enrichmentBusy} }"
+                                            press=".onEnrichSupplier"/>
+                                    </OverflowToolbar>
+                                </headerToolbar>
+
+                                <!-- Not-yet-run state -->
+                                <MessageStrip
+                                    visible="{= !${detail>/enrichment} &amp;&amp; !${detail>/enrichmentBusy} }"
+                                    text="Click 'Run Enrichment' to check this supplier against IBAN validation, sanctions screening, and company name heuristics. All checks run offline — no data is sent externally."
+                                    type="Information"
+                                    showIcon="true"
+                                    class="sapUiSmallMargin"/>
+
+                                <!-- Running state -->
+                                <MessageStrip
+                                    visible="{detail>/enrichmentBusy}"
+                                    text="Running enrichment checks..."
+                                    type="Information"
+                                    showIcon="true"
+                                    class="sapUiSmallMargin"/>
+
+                                <!-- Results: clean -->
+                                <MessageStrip
+                                    visible="{= !!${detail>/enrichment} &amp;&amp; ${detail>/enrichment/enrichment_signals}.length === 0 }"
+                                    text="All enrichment checks passed — no IBAN, sanctions, or company name issues found."
+                                    type="Success"
+                                    showIcon="true"
+                                    class="sapUiSmallMargin"/>
+
+                                <!-- Results: findings -->
+                                <VBox
+                                    visible="{= !!${detail>/enrichment} &amp;&amp; ${detail>/enrichment/enrichment_signals}.length > 0 }"
+                                    class="sapUiSmallMargin">
+                                    <MessageStrip
+                                        text="Enrichment findings require human review before payment is released."
+                                        type="Warning"
+                                        showIcon="true"
+                                        class="sapUiTinyMarginBottom"/>
+                                    <List
+                                        items="{detail>/enrichment/enrichment_signals}"
+                                        showNoData="false">
+                                        <StandardListItem
+                                            title="{detail>}"
+                                            icon="sap-icon://alert"
+                                            type="Inactive"
+                                            infoState="Warning"/>
+                                    </List>
+                                </VBox>
+
+                                <!-- Per-check detail grid -->
+                                <layout:Grid
+                                    visible="{= !!${detail>/enrichment} }"
+                                    defaultSpan="L4 M6 S12"
+                                    hSpacing="1"
+                                    vSpacing="1"
+                                    class="sapUiSmallMarginTop sapUiSmallMargin">
+
+                                    <!-- IBAN Check -->
+                                    <VBox>
+                                        <HBox alignItems="Center" class="sapUiTinyMarginBottom">
+                                            <core:Icon
+                                                src="{= ${detail>/enrichment/iban_check} ? (${detail>/enrichment/iban_check/valid_format} ? 'sap-icon://sys-enter-2' : 'sap-icon://error') : 'sap-icon://question-mark' }"
+                                                color="{= ${detail>/enrichment/iban_check} ? (${detail>/enrichment/iban_check/valid_format} ? 'Positive' : 'Negative') : 'Neutral' }"
+                                                class="sapUiTinyMarginEnd"/>
+                                            <Label text="IBAN Validation"/>
+                                        </HBox>
+                                        <Text
+                                            text="{= ${detail>/enrichment/iban_check} ? (${detail>/enrichment/iban_check/valid_format} ? 'Valid format · Country: ' + (${detail>/enrichment/iban_check/country_code} || '—') : 'INVALID — failed ISO 13616 checksum') : 'No IBAN provided' }"
+                                            class="sapUiTinyMarginTop"/>
+                                        <ObjectStatus
+                                            visible="{= !!${detail>/enrichment/iban_check} }"
+                                            text="{= ${detail>/enrichment/iban_check/valid_format} ? 'Pass' : 'Fail' }"
+                                            state="{= ${detail>/enrichment/iban_check/valid_format} ? 'Success' : 'Error' }"
+                                            class="sapUiTinyMarginTop"/>
+                                    </VBox>
+
+                                    <!-- Sanctions Check -->
+                                    <VBox>
+                                        <HBox alignItems="Center" class="sapUiTinyMarginBottom">
+                                            <core:Icon
+                                                src="{= ${detail>/enrichment/sanctions_check} ? (${detail>/enrichment/sanctions_check/hit} ? 'sap-icon://warning' : 'sap-icon://sys-enter-2') : 'sap-icon://question-mark' }"
+                                                color="{= ${detail>/enrichment/sanctions_check} ? (${detail>/enrichment/sanctions_check/hit} ? 'Negative' : 'Positive') : 'Neutral' }"
+                                                class="sapUiTinyMarginEnd"/>
+                                            <Label text="Sanctions Screening"/>
+                                        </HBox>
+                                        <Text
+                                            text="{= ${detail>/enrichment/sanctions_check} ? (${detail>/enrichment/sanctions_check/hit} ? 'HIT: ' + (${detail>/enrichment/sanctions_check/matched_entry} || 'Pattern match') : 'No match found') : 'Not checked' }"
+                                            class="sapUiTinyMarginTop"/>
+                                        <ObjectStatus
+                                            visible="{= !!${detail>/enrichment/sanctions_check} }"
+                                            text="{= ${detail>/enrichment/sanctions_check/hit} ? 'Review Required' : 'Clear' }"
+                                            state="{= ${detail>/enrichment/sanctions_check/hit} ? 'Error' : 'Success' }"
+                                            class="sapUiTinyMarginTop"/>
+                                    </VBox>
+
+                                    <!-- Company Name Check -->
+                                    <VBox>
+                                        <HBox alignItems="Center" class="sapUiTinyMarginBottom">
+                                            <core:Icon
+                                                src="{= ${detail>/enrichment/company_check} ? (${detail>/enrichment/company_check/name_suspicious} ? 'sap-icon://alert' : 'sap-icon://sys-enter-2') : 'sap-icon://question-mark' }"
+                                                color="{= ${detail>/enrichment/company_check} ? (${detail>/enrichment/company_check/name_suspicious} ? 'Critical' : 'Positive') : 'Neutral' }"
+                                                class="sapUiTinyMarginEnd"/>
+                                            <Label text="Company Name Check"/>
+                                        </HBox>
+                                        <Text
+                                            text="{= ${detail>/enrichment/company_check} ? (${detail>/enrichment/company_check/name_suspicious} ? 'Flags: ' + ${detail>/enrichment/company_check/flags}.join('; ') : 'No name pattern issues') : 'Not checked' }"
+                                            class="sapUiTinyMarginTop"/>
+                                        <ObjectStatus
+                                            visible="{= !!${detail>/enrichment/company_check} }"
+                                            text="{= ${detail>/enrichment/company_check/name_suspicious} ? 'Suspicious' : 'Normal' }"
+                                            state="{= ${detail>/enrichment/company_check/name_suspicious} ? 'Warning' : 'Success' }"
+                                            class="sapUiTinyMarginTop"/>
+                                    </VBox>
+                                </layout:Grid>
+
+                                <MessageStrip
+                                    visible="{= !!${detail>/enrichment} }"
+                                    text="Enrichment checks are offline heuristics — not a certified compliance screening. A qualified reviewer must assess all findings before taking action."
+                                    type="Information"
+                                    showIcon="true"
+                                    class="sapUiSmallMarginTop sapUiSmallMargin"/>
                             </Panel>
                         </uxap:blocks>
                     </uxap:ObjectPageSubSection>

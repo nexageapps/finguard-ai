@@ -22,6 +22,11 @@ sap.ui.define([
                     huggingfaceConfigured: false,
                     sapConfigured: false
                 },
+                enrichmentStatus: {
+                    ibanApiConfigured: false,
+                    sanctionsApiConfigured: false,
+                    companiesHouseConfigured: false
+                },
                 services: {
                     capNodeBackend: "unknown",
                     postgres: "unknown",

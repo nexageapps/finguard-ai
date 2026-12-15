@@ -308,7 +308,101 @@
                         </Panel>
                     </IconTabFilter>
 
-                    <!-- Tab 3: System Health -->
+                    <!-- Tab 3: Enrichment APIs -->
+                    <IconTabFilter
+                        key="enrichment"
+                        icon="sap-icon://search-next"
+                        text="Enrichment APIs">
+                        <VBox class="sapUiSmallMargin">
+                            <MessageStrip
+                                text="Supplier enrichment checks run offline by default using built-in heuristics. Connect live API providers below for production-grade IBAN validation, sanctions screening, and company registry lookups."
+                                type="Information"
+                                showIcon="true"
+                                class="sapUiSmallMarginBottom"/>
+                            <Panel headerText="Available Enrichment Checks" expandable="false">
+                                <l:Grid defaultSpan="L4 M6 S12" hSpacing="1" vSpacing="1" class="sapUiSmallMarginTop">
+                                    <!-- IBAN Validation -->
+                                    <VBox class="finguardSettingCard">
+                                        <HBox justifyContent="SpaceBetween" alignItems="Center">
+                                            <Title text="IBAN Validation" level="H5"/>
+                                            <ObjectStatus
+                                                text="{= ${settings>/enrichmentStatus/ibanApiConfigured} ? 'Live API' : 'Offline (ISO 13616)' }"
+                                                state="{= ${settings>/enrichmentStatus/ibanApiConfigured} ? 'Success' : 'None' }"
+                                                icon="{= ${settings>/enrichmentStatus/ibanApiConfigured} ? 'sap-icon://sys-enter-2' : 'sap-icon://information' }"/>
+                                        </HBox>
+                                        <Text text="Validates IBAN format and MOD-97 checksum against ISO 13616. No data is sent externally in offline mode." class="sapUiTinyMarginTop"/>
+                                        <Text text="Env var: IBAN_API_KEY" class="sapUiTinyMarginTop" style="font-family: monospace; font-size: 0.75rem;"/>
+                                        <Text
+                                            text="{= ${settings>/enrichmentStatus/ibanApiConfigured} ? 'Live API key configured' : 'Set IBAN_API_KEY to enable live bank reachability checks' }"
+                                            class="sapUiTinyMarginTop"/>
+                                    </VBox>
+                                    <!-- Sanctions Screening -->
+                                    <VBox class="finguardSettingCard">
+                                        <HBox justifyContent="SpaceBetween" alignItems="Center">
+                                            <Title text="Sanctions Screening" level="H5"/>
+                                            <ObjectStatus
+                                                text="{= ${settings>/enrichmentStatus/sanctionsApiConfigured} ? 'Live API' : 'Offline (Heuristic)' }"
+                                                state="{= ${settings>/enrichmentStatus/sanctionsApiConfigured} ? 'Success' : 'None' }"
+                                                icon="{= ${settings>/enrichmentStatus/sanctionsApiConfigured} ? 'sap-icon://sys-enter-2' : 'sap-icon://information' }"/>
+                                        </HBox>
+                                        <Text text="Screens supplier names against OFAC SDN, EU Consolidated, and HM Treasury lists. Offline mode uses a heuristic pattern list only." class="sapUiTinyMarginTop"/>
+                                        <Text text="Env var: SANCTIONS_API_KEY" class="sapUiTinyMarginTop" style="font-family: monospace; font-size: 0.75rem;"/>
+                                        <Text
+                                            text="{= ${settings>/enrichmentStatus/sanctionsApiConfigured} ? 'Live screening API configured (e.g. ComplyAdvantage)' : 'Set SANCTIONS_API_KEY to enable full SDN / EU Consolidated screening' }"
+                                            class="sapUiTinyMarginTop"/>
+                                    </VBox>
+                                    <!-- Company Registry -->
+                                    <VBox class="finguardSettingCard">
+                                        <HBox justifyContent="SpaceBetween" alignItems="Center">
+                                            <Title text="Company Registry" level="H5"/>
+                                            <ObjectStatus
+                                                text="{= ${settings>/enrichmentStatus/companiesHouseConfigured} ? 'Live API' : 'Offline (Name Heuristics)' }"
+                                                state="{= ${settings>/enrichmentStatus/companiesHouseConfigured} ? 'Success' : 'None' }"
+                                                icon="{= ${settings>/enrichmentStatus/companiesHouseConfigured} ? 'sap-icon://sys-enter-2' : 'sap-icon://information' }"/>
+                                        </HBox>
+                                        <Text text="Verifies supplier registration against Companies House (UK), OpenCorporates, or similar. Offline mode applies shell-company name heuristics." class="sapUiTinyMarginTop"/>
+                                        <Text text="Env var: COMPANIES_HOUSE_API_KEY" class="sapUiTinyMarginTop" style="font-family: monospace; font-size: 0.75rem;"/>
+                                        <Text
+                                            text="{= ${settings>/enrichmentStatus/companiesHouseConfigured} ? 'Companies House API key configured' : 'Set COMPANIES_HOUSE_API_KEY to enable live registry lookup' }"
+                                            class="sapUiTinyMarginTop"/>
+                                    </VBox>
+                                </l:Grid>
+                            </Panel>
+                            <Panel headerText="SAP API Hub" expandable="true" class="sapUiSmallMarginTop">
+                                <VBox class="sapUiSmallMargin">
+                                    <Text text="The following SAP S/4HANA APIs are used by the vendor agent when SAP credentials are configured. All calls are read-only." class="sapUiSmallMarginBottom"/>
+                                    <List>
+                                        <StandardListItem
+                                            title="API_BUSINESS_PARTNER — Supplier master"
+                                            description="/sap/opu/odata/sap/API_BUSINESS_PARTNER/A_Supplier"
+                                            icon="sap-icon://business-partner"
+                                            info="{= ${settings>/secretsStatus/sapConfigured} ? 'Configured' : 'Not configured' }"
+                                            infoState="{= ${settings>/secretsStatus/sapConfigured} ? 'Success' : 'None' }"/>
+                                        <StandardListItem
+                                            title="API_SUPPLIERINVOICE_PROCESS_SRV — Supplier invoices"
+                                            description="/sap/opu/odata/sap/API_SUPPLIERINVOICE_PROCESS_SRV/A_SupplierInvoice"
+                                            icon="sap-icon://document"
+                                            info="{= ${settings>/secretsStatus/sapConfigured} ? 'Configured' : 'Not configured' }"
+                                            infoState="{= ${settings>/secretsStatus/sapConfigured} ? 'Success' : 'None' }"/>
+                                        <StandardListItem
+                                            title="API_PURCHASEORDER_PROCESS_SRV — Purchase orders"
+                                            description="/sap/opu/odata/sap/API_PURCHASEORDER_PROCESS_SRV/A_PurchaseOrder"
+                                            icon="sap-icon://cart"
+                                            info="{= ${settings>/secretsStatus/sapConfigured} ? 'Configured' : 'Not configured' }"
+                                            infoState="{= ${settings>/secretsStatus/sapConfigured} ? 'Success' : 'None' }"/>
+                                    </List>
+                                    <MessageStrip
+                                        visible="{= !${settings>/secretsStatus/sapConfigured} }"
+                                        text="Set SAP_BASE_URL, SAP_CLIENT_ID, and SAP_CLIENT_SECRET in your environment to enable live SAP lookups. The OAuth flow must be validated for your landscape before use."
+                                        type="Information"
+                                        showIcon="true"
+                                        class="sapUiSmallMarginTop"/>
+                                </VBox>
+                            </Panel>
+                        </VBox>
+                    </IconTabFilter>
+
+                    <!-- Tab 4: System Health -->
                     <IconTabFilter
                         key="connectivity"
                         icon="sap-icon://connected"

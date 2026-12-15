@@ -22,6 +22,8 @@ sap.ui.define([
             // Explicit initial model so /busy is always present and bindings never go stale.
             const oModel = new JSONModel({
                 busy: false,
+                enrichmentBusy: false,
+                enrichment: null,
                 _caseId: "",        // canonical ID used for API calls; kept separately from API data
                 caseNumber: "",
                 status: "",
@@ -74,12 +76,16 @@ sap.ui.define([
                 // /api/v1/cases (standard route, lowercase id) are handled.
                 const canonicalId = data.ID || data.id || sCaseId;
 
-                // Merge API data into the model while preserving /busy.
+                // Merge API data into the model while preserving /busy, /enrichment, /enrichmentBusy.
                 // setProperty on each key avoids a full setData() that would wipe /busy.
                 const merged = {
                     ...oModel.getData(),
                     ...data,
                     _caseId: canonicalId,
+                    // Carry forward enrichment results if the API response includes them,
+                    // otherwise keep whatever was already in the model.
+                    enrichment: data.enrichment ?? oModel.getProperty("/enrichment"),
+                    enrichmentBusy: false,
                     busy: false   // will be set to false in finally; include here for safety
                 };
                 oModel.setData(merged);
@@ -172,6 +178,50 @@ sap.ui.define([
             };
 
             checkStatus();
+        },
+
+        /**
+         * Run offline supplier enrichment (IBAN, sanctions, company name checks).
+         */
+        onEnrichSupplier: async function () {
+            const oModel = this.getView().getModel("detail");
+            const sCaseId = oModel.getProperty("/_caseId")
+                || oModel.getProperty("/ID")
+                || oModel.getProperty("/id");
+
+            if (!sCaseId) {
+                MessageToast.show("No case loaded.");
+                return;
+            }
+
+            oModel.setProperty("/enrichmentBusy", true);
+
+            try {
+                const response = await fetch(`/api/v1/Cases/${sCaseId}/enrich`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({})   // no IBAN hint in base flow; extend via dialog if needed
+                });
+
+                if (!response.ok) {
+                    const err = await response.json().catch(() => ({}));
+                    throw new Error(err.detail || `HTTP ${response.status}`);
+                }
+
+                const result = await response.json();
+                oModel.setProperty("/enrichment", result.enrichment);
+
+                const count = result.signalCount || 0;
+                if (count > 0) {
+                    MessageToast.show(`Enrichment complete — ${count} finding(s) require review.`);
+                } else {
+                    MessageToast.show("Enrichment complete — no issues found.");
+                }
+            } catch (error) {
+                MessageBox.error(`Enrichment failed: ${error.message}`);
+            } finally {
+                oModel.setProperty("/enrichmentBusy", false);
+            }
         },
 
         /**

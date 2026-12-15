@@ -47,5 +47,10 @@ class Settings(BaseSettings):
     n8n_base_url: str = ""
     n8n_webhook_secret: str = ""
 
+    # External enrichment APIs (all optional — offline fallbacks are always active)
+    iban_api_key: str = ""          # e.g. IBAN.com or open-banking endpoint
+    sanctions_api_key: str = ""     # e.g. ComplyAdvantage, Dow Jones Risk & Compliance
+    companies_house_api_key: str = ""  # Companies House UK REST API
+
 
 settings = Settings()
